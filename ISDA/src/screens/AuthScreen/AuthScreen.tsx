@@ -25,7 +25,10 @@ export const AuthScreen = ({
   onForgotPassword,
   reauthEmail,
   onDone,
+  initialSignUp = false,
 }: {
+  /** Open on "Create account" (from Welcome → Get started). */
+  initialSignUp?: boolean;
   /** Opens the reset-password request, prefilled with the typed email. */
   onForgotPassword?: (email: string) => void;
   /**
@@ -42,7 +45,7 @@ export const AuthScreen = ({
   const notice = authState.status === 'signedOut' ? authState.notice : undefined;
   const [canResend, setCanResend] = useState(false);
   const [resending, setResending] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(initialSignUp && reauthEmail === undefined);
   const [email, setEmail] = useState(reauthEmail ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');

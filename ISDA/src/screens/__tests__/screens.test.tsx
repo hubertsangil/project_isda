@@ -186,12 +186,12 @@ test('new password: rule up front, mismatch caught, server errors in plain words
   expect(authService.cancelPasswordReset).toHaveBeenCalled();
 });
 
-test('settings: shows the account, cloud paused, and logs out after confirming', async () => {
+test('settings: shows the account, cloud paused, and signs out after confirming', async () => {
   mockAuthState = {
     status: 'signedIn',
     account: { userId: 'u', email: 'ana@example.com', cloudPaused: true },
   };
-  // Jest runs as iOS: confirm through the action sheet (index 0 is Log out).
+  // Jest runs as iOS: confirm through the action sheet (index 0 is Sign out).
   const { ActionSheetIOS } = require('react-native');
   const alert = jest
     .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
@@ -204,10 +204,10 @@ test('settings: shows the account, cloud paused, and logs out after confirming',
   expect(t).toContain('ana@example.com');
   expect(t).toContain('Sign in again to back up.');
   await ReactTestRenderer.act(async () => {
-    await pressable(tree, 'Log out').props.onPress();
+    await pressable(tree, 'Sign out').props.onPress();
   });
   expect((alert.mock.calls[0][0] as { message: string }).message).toContain(
-    'You’ll need internet to log back in.',
+    'You’ll need internet to sign back in.',
   );
   expect(authService.signOut).toHaveBeenCalled();
   alert.mockRestore();

@@ -37,9 +37,10 @@ afterEach(async () => {
   authService.stop();
 });
 
-test('signed out: shows sign-in', async () => {
+test('signed out: opens on Welcome', async () => {
   const tree = await renderApp();
-  expect(textOf(tree)).toContain('Sign in');
+  expect(textOf(tree)).toContain('Get started');
+  expect(textOf(tree)).toContain('I already have an account');
   expect(textOf(tree)).not.toContain('Main tabs');
 });
 
