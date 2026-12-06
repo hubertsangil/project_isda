@@ -4,34 +4,41 @@
  * Implements schema from PRD Section 6.3
  */
 
-import { openDatabase } from '@op-engineering/op-sqlite';
+import { open, type Transaction } from '@op-engineering/op-sqlite';
 import type { SpeciesProfile, Survey, SurveyRecommendation, AppMeta } from '../types/database';
 
 const DB_NAME = 'isda.db';
 const SCHEMA_VERSION = 1;
 
-let db: ReturnType<typeof openDatabase> | null = null;
+type QueryExecutor = Pick<Transaction, 'execute'>;
+let db: ReturnType<typeof open> | null = null;
+let initialization: Promise<void> | null = null;
 
 export const initDatabase = async (): Promise<void> => {
   if (db) return;
-
-  db = openDatabase(DB_NAME);
-
-  // Enable foreign keys
-  await db.execute('PRAGMA foreign_keys = ON;');
-
-  // Create tables
-  await createTables();
-
-  // Run migrations if needed
-  await runMigrations();
-
-  // Seed species profiles if empty
-  await seedSpeciesProfiles();
+  initialization ??= initialize().finally(() => {
+    initialization = null;
+  });
+  await initialization;
 };
 
-const createTables = async (): Promise<void> => {
-  if (!db) throw new Error('Database not initialized');
+const initialize = async (): Promise<void> => {
+  const connection = open({name: DB_NAME});
+  try {
+    await connection.execute('PRAGMA foreign_keys = ON;');
+    await connection.transaction(async tx => {
+      await createTables(tx);
+      await runMigrations(tx);
+      await seedSpeciesProfiles(tx);
+    });
+    db = connection;
+  } catch (error) {
+    connection.close();
+    throw error;
+  }
+};
+
+const createTables = async (db: QueryExecutor): Promise<void> => {
 
   // Species profiles table (local cache of cloud master)
   await db.execute(`
@@ -111,12 +118,11 @@ const createTables = async (): Promise<void> => {
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_recommendations_species_id ON survey_recommendations(species_id);`);
 };
 
-const runMigrations = async (): Promise<void> => {
-  if (!db) throw new Error('Database not initialized');
+const runMigrations = async (db: QueryExecutor): Promise<void> => {
 
   // Get current schema version
   const result = await db.execute(
-    'SELECT value FROM app_meta WHERE key = "schema_version";'
+    `SELECT value FROM app_meta WHERE key = 'schema_version';`
   );
 
   const currentVersion = result.rows.length > 0 ? parseInt(result.rows[0].value) : 0;
@@ -125,14 +131,13 @@ const runMigrations = async (): Promise<void> => {
     // Migration logic would go here for future versions
     // For now, just set the version
     await db.execute(
-      'INSERT OR REPLACE INTO app_meta (key, value) VALUES ("schema_version", ?);',
+      `INSERT OR REPLACE INTO app_meta (key, value) VALUES ('schema_version', ?);`,
       [SCHEMA_VERSION.toString()]
     );
   }
 };
 
-const seedSpeciesProfiles = async (): Promise<void> => {
-  if (!db) throw new Error('Database not initialized');
+const seedSpeciesProfiles = async (db: QueryExecutor): Promise<void> => {
 
   // Check if already seeded
   const result = await db.execute('SELECT COUNT(*) as count FROM species_profiles;');
@@ -264,7 +269,7 @@ const seedSpeciesProfiles = async (): Promise<void> => {
 
   // Set seed version
   await db.execute(
-    'INSERT OR REPLACE INTO app_meta (key, value) VALUES ("seed_version", "1");'
+    `INSERT OR REPLACE INTO app_meta (key, value) VALUES ('seed_version', '1');`
   );
 };
 
@@ -314,25 +319,34 @@ export const getSurveys = async (ownerUid: string): Promise<Survey[]> => {
   return result.rows as Survey[];
 };
 
-export const getSurvey = async (surveyId: string): Promise<Survey | null> => {
+export const getSurvey = async (surveyId: string, ownerUid: string): Promise<Survey | null> => {
   if (!db) throw new Error('Database not initialized');
   const result = await db.execute(
-    'SELECT * FROM surveys WHERE survey_id = ?;',
-    [surveyId]
+    'SELECT * FROM surveys WHERE survey_id = ? AND owner_uid = ?;',
+    [surveyId, ownerUid]
   );
   return result.rows.length > 0 ? (result.rows[0] as Survey) : null;
 };
 
-export const updateSurvey = async (survey: Partial<Survey> & { survey_id: string }): Promise<void> => {
+export const updateSurveyNotes = async (
+  surveyId: string,
+  ownerUid: string,
+  notes: string,
+): Promise<boolean> => {
   if (!db) throw new Error('Database not initialized');
-  const fields = Object.keys(survey).filter(k => k !== 'survey_id');
-  const values = fields.map(f => survey[f as keyof Survey]);
-  const setClause = fields.map(f => `${f} = ?`).join(', ');
+  const trimmed = notes.trim();
+  if (Array.from(trimmed).length > 500) {
+    throw new Error('Survey notes must be at most 500 characters');
+  }
 
-  await db.execute(
-    `UPDATE surveys SET ${setClause}, updated_at = ? WHERE survey_id = ?;`,
-    [...values, new Date().toISOString(), survey.survey_id]
+  const result = await db.execute(
+    `UPDATE surveys
+     SET notes = ?, sync_status = 'pending', updated_at = ?
+     WHERE survey_id = ? AND owner_uid = ?
+     RETURNING survey_id;`,
+    [trimmed, new Date().toISOString(), surveyId, ownerUid],
   );
+  return result.rows.length > 0;
 };
 
 export const createRecommendations = async (recommendations: SurveyRecommendation[]): Promise<void> => {
@@ -347,15 +361,19 @@ export const createRecommendations = async (recommendations: SurveyRecommendatio
   }
 };
 
-export const getRecommendations = async (surveyId: string): Promise<SurveyRecommendation[]> => {
+export const getRecommendations = async (
+  surveyId: string,
+  ownerUid: string,
+): Promise<SurveyRecommendation[]> => {
   if (!db) throw new Error('Database not initialized');
   const result = await db.execute(
     `SELECT sr.*, sp.common_name, sp.local_name, sp.scientific_name
      FROM survey_recommendations sr
+     JOIN surveys s ON sr.survey_id = s.survey_id
      JOIN species_profiles sp ON sr.species_id = sp.species_id
-     WHERE sr.survey_id = ?
+     WHERE sr.survey_id = ? AND s.owner_uid = ?
      ORDER BY sr.rank;`,
-    [surveyId]
+    [surveyId, ownerUid]
   );
   return result.rows as (SurveyRecommendation & { common_name: string; local_name: string; scientific_name: string })[];
 };
@@ -363,18 +381,26 @@ export const getRecommendations = async (surveyId: string): Promise<SurveyRecomm
 export const getPendingSurveys = async (ownerUid: string): Promise<Survey[]> => {
   if (!db) throw new Error('Database not initialized');
   const result = await db.execute(
-    'SELECT * FROM surveys WHERE owner_uid = ? AND sync_status = "pending" ORDER BY captured_at;',
+    `SELECT * FROM surveys WHERE owner_uid = ? AND sync_status = 'pending' ORDER BY captured_at;`,
     [ownerUid]
   );
   return result.rows as Survey[];
 };
 
-export const markSurveySynced = async (surveyId: string): Promise<void> => {
+export const markSurveySynced = async (
+  surveyId: string,
+  ownerUid: string,
+  uploadedAtVersion: string,
+): Promise<boolean> => {
   if (!db) throw new Error('Database not initialized');
-  await db.execute(
-    'UPDATE surveys SET sync_status = "synced", updated_at = ? WHERE survey_id = ?;',
-    [new Date().toISOString(), surveyId]
+  const result = await db.execute(
+    `UPDATE surveys SET sync_status = 'synced'
+     WHERE survey_id = ? AND owner_uid = ? AND updated_at = ?
+       AND sync_status = 'pending'
+     RETURNING survey_id;`,
+    [surveyId, ownerUid, uploadedAtVersion],
   );
+  return result.rows.length > 0;
 };
 
 export const getAppMeta = async (key: string): Promise<string | null> => {
@@ -392,8 +418,9 @@ export const setAppMeta = async (key: string, value: string): Promise<void> => {
 };
 
 export const closeDatabase = async (): Promise<void> => {
+  await initialization;
   if (db) {
-    await db.close();
+    db.close();
     db = null;
   }
 };
