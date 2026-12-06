@@ -29,6 +29,13 @@ npm test -- --watchAll=false
 3. Restart Metro with a clean cache so the new values are picked up: `npm start -- --reset-cache`. `react-native-dotenv` inlines the values at build time (see `babel.config.js`), and Metro caches the result. Only `SUPABASE_URL` and `SUPABASE_ANON_KEY` are allowed in; Jest never reads `.env`.
 4. Validation lives in `src/config/runtimeConfig.ts`. Missing, placeholder, or secret keys produce an explicit unconfigured state without logging key values.
 
+### Supabase Auth settings the app expects
+
+Set these in the Supabase dashboard so the server and the app agree:
+
+- **Authentication → Providers → Email:** *Confirm email* on, *Minimum password length* **8**, *Password requirements* **Letters and digits**. This is the PRD F-01 rule the app shows up front (`src/screens/AuthScreen/authCopy.ts`); keep both in step.
+- **Authentication → URL Configuration → Redirect URLs:** add `linaw://auth/confirm` and `linaw://auth/reset`. Confirmation and password-reset emails return to these, and the app opens them (Android intent filter, iOS URL type).
+
 ## Android Development Build (`SET-07`)
 
 ### Required Toolchain

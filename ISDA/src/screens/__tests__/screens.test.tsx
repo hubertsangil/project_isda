@@ -48,6 +48,7 @@ import { ForgotPasswordScreen } from '../AuthScreen/ForgotPasswordScreen';
 import { SetNewPasswordScreen } from '../AuthScreen/SetNewPasswordScreen';
 import { SettingsScreen } from '../SettingsScreen/SettingsScreen';
 import { authService } from '../../services/AuthService';
+import { PASSWORD_RE } from '../AuthScreen/authCopy';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
@@ -195,8 +196,11 @@ test('settings: shows the account, cloud paused, and logs out after confirming',
   const alert = jest
     .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
     .mockImplementation((...args: unknown[]) => (args[1] as (i: number) => void)(0));
-  const tree = render(<SettingsScreen />);
+  const onSignInAgain = jest.fn();
+  const tree = render(<SettingsScreen onSignInAgain={onSignInAgain} />);
   const t = textOf(tree);
+  ReactTestRenderer.act(() => pressable(tree, 'Sign in').props.onPress());
+  expect(onSignInAgain).toHaveBeenCalled();
   expect(t).toContain('ana@example.com');
   expect(t).toContain('Sign in again to back up.');
   await ReactTestRenderer.act(async () => {
@@ -208,4 +212,30 @@ test('settings: shows the account, cloud paused, and logs out after confirming',
   expect(authService.signOut).toHaveBeenCalled();
   alert.mockRestore();
   mockAuthState = { status: 'signedOut' };
+});
+
+test('password rule matches PRD F-01: 8+ characters, a letter and a number, anything else allowed', () => {
+  expect(PASSWORD_RE.test('fishpond7')).toBe(true);
+  expect(PASSWORD_RE.test('tilapia-2024!')).toBe(true);
+  expect(PASSWORD_RE.test('ilog 2 sa bayan')).toBe(true);
+  expect(PASSWORD_RE.test('short1')).toBe(false);
+  expect(PASSWORD_RE.test('nonumbers')).toBe(false);
+  expect(PASSWORD_RE.test('12345678')).toBe(false);
+});
+
+test('sign in again: prefilled, sign-in only, returns when done', async () => {
+  (authService.signIn as jest.Mock).mockResolvedValueOnce({ ok: true });
+  const onDone = jest.fn();
+  const tree = render(<AuthScreen reauthEmail="ana@example.com" onDone={onDone} />);
+  const t = textOf(tree);
+  expect(t).toContain('Sign in again');
+  expect(t).toContain('Your surveys on this phone are safe.');
+  expect(t).not.toContain('Create an account');
+  expect(input(tree, 'Email').props.value).toBe('ana@example.com');
+  ReactTestRenderer.act(() => input(tree, 'Password').props.onChangeText('fishpond7'));
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Sign in').props.onPress();
+  });
+  expect(authService.signIn).toHaveBeenLastCalledWith('ana@example.com', 'fishpond7');
+  expect(onDone).toHaveBeenCalled();
 });

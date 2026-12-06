@@ -471,7 +471,7 @@ For #88 (local) and #96 (cloud). Physical types and indexes stay in those issues
 **Scaffold issues these rules expose** (for the owning issues, not this one):
 
 - `AuthService.initialize` clears the offline session on any session-less auth event (§1.4) — #87.
-- `AuthService.isValidPassword` demands upper case, lower case and a symbol, stricter than the PRD's letters-and-numbers rule — #87.
+- `AuthService.isValidPassword` demands upper case, lower case and a symbol, stricter than the PRD's letters-and-numbers rule — #87. *Resolved in #87: the app and Supabase both use the PRD rule (8+ characters, a letter and a number; see ISDA/README).*
 - `uploadSurveyBackup` is a plain upsert that sets `updated_at` from the client at upload time, which loses the edit time and cannot detect a stale write (§4.3) — #96.
 - `subscribeToSurveyBackups` opens a realtime channel that v1 does not need (§4.1) — #96.
 - `sync_status` has two states and is global; it needs the per-survey fields in §4.2 and per-account metadata in §1.5 — #88.

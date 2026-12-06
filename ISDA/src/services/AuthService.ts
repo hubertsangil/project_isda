@@ -370,6 +370,10 @@ export class AuthService {
       });
       if (error)
         return { ok: false, error: { kind: classifyAuthError(error) } };
+      // With email confirmation on, Supabase hides an existing account behind
+      // a placeholder user with no identities instead of returning an error.
+      if (data.user && data.user.identities?.length === 0)
+        return { ok: false, error: { kind: 'alreadyRegistered' } };
       // With email confirmation on there is no session: the user is not active yet.
       if (!data.session || !data.user)
         return { ok: true, needsConfirmation: true };

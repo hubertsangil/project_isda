@@ -452,3 +452,29 @@ describe('AuthService per-account work', () => {
     expect(cleanup).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('AuthService duplicate sign-up', () => {
+  it('reports an existing account that Supabase hides behind a placeholder user', async () => {
+    const { service, auth } = setup();
+    auth.signUp.mockResolvedValue({
+      data: { user: { ...user, identities: [] }, session: null },
+      error: null,
+    });
+    await expect(service.signUp('a@example.com', 'password1')).resolves.toEqual({
+      ok: false,
+      error: { kind: 'alreadyRegistered' },
+    });
+  });
+
+  it('still asks a new user to confirm their email', async () => {
+    const { service, auth } = setup();
+    auth.signUp.mockResolvedValue({
+      data: { user: { ...user, identities: [{ id: 'i' }] }, session: null },
+      error: null,
+    });
+    await expect(service.signUp('a@example.com', 'password1')).resolves.toEqual({
+      ok: true,
+      needsConfirmation: true,
+    });
+  });
+});
