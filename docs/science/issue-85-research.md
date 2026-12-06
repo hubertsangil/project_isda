@@ -379,6 +379,12 @@ Generic, not species-specific, guidance:
 
 ## 5. References (all URLs/DOIs used)
 
+Additional sources reviewed for the #88 profile decisions:
+
+- Nile tilapia temperature. A systematic review reports a 27–32 °C optimal range, with the best performance toward the upper end. [Systematic review](https://doi.org/10.1111/raq.12331)
+- Milkfish salinity. A 90-day fry trial included freshwater and reported the highest growth at 25 ppt. A WorldFish trial reported growth at 0, 20 and 35 ppt and found no statistically significant difference, with limited replication. [Fry trial](https://doi.org/10.1111/j.1439-0426.2006.00698.x) · [WorldFish report, p. 32](https://digitalarchive.worldfishcenter.org/server/api/core/bitstreams/13983fef-7a56-4b77-9528-a2b10ddde071/content#page=32)
+- Striped snakehead salinity. Huong and Trinh (2013) included 15 ppt in their three-month growth and survival trial and reported increasing plasma osmolality and ion concentrations across 15–24 ppt in a separate trial. A temperature–salinity experiment reported adaptation at 6 ppt without reduced growth under its test conditions. In a fry trial, growth was higher at 0 and 3 ppt than in the higher-salinity treatments. [Huong and Trinh (2013)](https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/49) · [Temperature and salinity experiment](https://doi.org/10.22144/ctu.jvn.2019.051) · [Fry trial](https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/3636)
+
 1. Novoa S, Wernand MR, van der Woerd HJ (2015) WACODI. L&O Methods 13:697-711. https://doi.org/10.1002/lom3.10059 ([PDF read](https://www.vliz.be/imisdocs/publications/96/282796.pdf))
 2. Novoa S, Wernand MR, van der Woerd HJ (2013) The Forel-Ule scale revisited spectrally. JEOS:RP 8:13057. https://doi.org/10.2971/jeos.2013.13057 ([PDF read](https://www.vliz.be/imisdocs/publications/77/259477.pdf))
 3. van der Woerd HJ, Wernand MR (2015) True colour classification of natural waters… Sensors 15:25663. https://doi.org/10.3390/s151025663
