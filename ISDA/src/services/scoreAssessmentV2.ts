@@ -1,4 +1,5 @@
 import type { open } from '@op-engineering/op-sqlite';
+import { validateProfileCurve } from './profileCurve';
 import { saveAssessmentV2, type CompletedAssessment, type RankedRecommendation } from './saveAssessmentV2';
 
 type Breakpoint = readonly [input: number, suitability: number];
@@ -8,22 +9,7 @@ type AssessmentConnection = Pick<ReturnType<typeof open>, 'execute' | 'transacti
 export const HSI_MODEL_VERSION = 'hsi-ts-1';
 
 function readCurve(value: unknown): Breakpoint[] {
-  const curve: unknown = typeof value === 'string' ? JSON.parse(value) : null;
-  if (!Array.isArray(curve) || curve.length < 2) {
-    throw new Error('A profile is missing its suitability curve');
-  }
-  let previous = -Infinity;
-  for (const point of curve) {
-    if (
-      !Array.isArray(point) || point.length !== 2 ||
-      typeof point[0] !== 'number' || !Number.isFinite(point[0]) || point[0] <= previous ||
-      typeof point[1] !== 'number' || !Number.isFinite(point[1]) || point[1] < 0 || point[1] > 1
-    ) {
-      throw new Error('A profile has an invalid suitability curve');
-    }
-    previous = point[0];
-  }
-  return curve as Breakpoint[];
+  return validateProfileCurve(typeof value === 'string' ? JSON.parse(value) : null);
 }
 
 function evaluateCurve(curve: readonly Breakpoint[], input: number): number {
