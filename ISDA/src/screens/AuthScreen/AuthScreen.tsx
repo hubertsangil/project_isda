@@ -1,66 +1,74 @@
 /**
- * AuthScreen - F-01: Authentication Screen
- * Sign In / Sign Up with email and password validation
+ * AuthScreen - F-01: Sign in / create account.
+ * Built on the Linaw kit (.claude/skills/linaw-design-system).
  */
 
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
-import { authService, AuthResult } from '../../services/AuthService';
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ActionBar, Banner, Button, Text, TextField, type TextFieldRef } from '../../components';
+import { createStyles, space } from '../../theme';
+import { authService, type AuthResult } from '../../services/AuthService';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Mirrors AuthService.isValidPassword so the rule is shown before the server rejects it. */
+const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+const PASSWORD_RULE = '8 or more characters, with an uppercase and a lowercase letter, a number and one of @ $ ! % * ? &';
+
+type FieldErrors = { email?: string; password?: string; confirm?: string };
+
+/** Plain-language versions of known auth errors (case study A15, Appendix A). */
+function friendlyAuthError(message: string, isSignUp: boolean): string {
+  const m = message.toLowerCase();
+  if (m.includes('invalid login credentials')) return 'Email or password is incorrect. Check them and try again.';
+  if (m.includes('email not confirmed')) return 'Please confirm your email first. Open the link we sent you.';
+  if (m.includes('already registered') || m.includes('already exists'))
+    return 'An account with this email already exists. Sign in instead.';
+  if (m.includes('network') || m.includes('fetch'))
+    return isSignUp
+      ? 'You need internet once to create your account. Connect and try again.'
+      : 'You need internet to sign in the first time. Connect and try again.';
+  return isSignUp ? 'Couldn’t create your account. Try again.' : 'Couldn’t sign in. Try again.';
+}
 
 export const AuthScreen = (): React.ReactElement => {
+  const s = useStyles();
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
 
-  const validateForm = (): string | null => {
-    if (!email.trim()) return 'Email is required';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Invalid email format';
-    if (!password) return 'Password is required';
-    if (password.length < 8) return 'Password must be at least 8 characters';
-    if (isSignUp && password !== confirmPassword) return 'Passwords do not match';
-    return null;
+  const passwordRef = useRef<TextFieldRef>(null);
+  const confirmRef = useRef<TextFieldRef>(null);
+
+  const validate = (): FieldErrors => {
+    const errors: FieldErrors = {};
+    if (!email.trim()) errors.email = 'Enter your email address.';
+    else if (!EMAIL_RE.test(email.trim())) errors.email = 'Enter an email address like name@example.com.';
+    if (!password) errors.password = 'Enter your password.';
+    else if (isSignUp && !PASSWORD_RE.test(password)) errors.password = `Use ${PASSWORD_RULE}.`;
+    if (isSignUp && password && password !== confirmPassword) errors.confirm = 'The passwords don’t match.';
+    return errors;
   };
 
   const handleSubmit = async (): Promise<void> => {
-    const validationError = validateForm();
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
+    if (loading) return;
+    const errors = validate();
+    setFieldErrors(errors);
+    setFormError(null);
+    if (Object.keys(errors).length) return;
 
     setLoading(true);
-    setError(null);
-
     try {
-      let result: AuthResult;
-      if (isSignUp) {
-        result = await authService.signUp(email.trim(), password);
-      } else {
-        result = await authService.signIn(email.trim(), password);
-      }
-
-      if (result.error) {
-        setError(result.error.message);
-      } else {
-        // Success - navigation will be handled by auth state listener in App.tsx
-        setError(null);
-      }
+      const result: AuthResult = isSignUp
+        ? await authService.signUp(email.trim(), password)
+        : await authService.signIn(email.trim(), password);
+      // Success: navigation is handled by the auth state listener.
+      if (result.error) setFormError(friendlyAuthError(result.error.message, isSignUp));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed');
+      setFormError(friendlyAuthError(err instanceof Error ? err.message : '', isSignUp));
     } finally {
       setLoading(false);
     }
@@ -68,215 +76,115 @@ export const AuthScreen = (): React.ReactElement => {
 
   const toggleMode = (): void => {
     setIsSignUp(prev => !prev);
-    setError(null);
+    setFieldErrors({});
+    setFormError(null);
     setConfirmPassword('');
   };
 
+  /** Clear a field's error as soon as the user edits it (validation reappears on submit). */
+  const edit = (key: keyof FieldErrors, set: (v: string) => void) => (v: string) => {
+    set(v);
+    if (fieldErrors[key]) setFieldErrors(prev => ({ ...prev, [key]: undefined }));
+  };
+
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.logoContainer}>
-          <Text style={styles.appName}>ISDA</Text>
-          <Text style={styles.appTagline}>Inland Suitability Decision App</Text>
-        </View>
-
-        <View style={styles.formContainer}>
-          <Text style={styles.title}>
-            {isSignUp ? 'Create Account' : 'Sign In'}
+    <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <View style={s.header}>
+          <Text variant="largeTitle" accessibilityRole="header">
+            {isSignUp ? 'Create account' : 'Sign in'}
           </Text>
-
-          <Text style={styles.subtitle}>
+          <Text variant="body" color="slate">
             {isSignUp
-              ? 'Register to start surveying water bodies'
-              : 'Access your surveys and settings'}
+              ? 'You need internet once to create your account. After that, Linaw works offline.'
+              : 'Sign in to see your surveys. After the first sign-in, Linaw works offline.'}
           </Text>
+        </View>
 
-          {error && (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
+        {formError ? <Banner tone="error" title={formError} /> : null}
 
-          <View style={styles.inputGroup}>
-            <TextInput
-              style={styles.input}
-              placeholder="Email"
-              value={email}
-              onChangeText={setEmail}
+        <View style={s.fields}>
+          <TextField
+            label="Email"
+            value={email}
+            onChangeText={edit('email', setEmail)}
+            error={fieldErrors.email}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType={isSignUp ? 'emailAddress' : 'username'}
+            returnKeyType="next"
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            submitBehavior="submit"
+          />
+          <TextField
+            ref={passwordRef}
+            label="Password"
+            secure
+            value={password}
+            onChangeText={edit('password', setPassword)}
+            error={fieldErrors.password}
+            helper={isSignUp ? PASSWORD_RULE : undefined}
+            autoCapitalize="none"
+            autoComplete={isSignUp ? 'new-password' : 'password'}
+            textContentType={isSignUp ? 'newPassword' : 'password'}
+            returnKeyType={isSignUp ? 'next' : 'go'}
+            onSubmitEditing={isSignUp ? () => confirmRef.current?.focus() : handleSubmit}
+            submitBehavior={isSignUp ? 'submit' : 'blurAndSubmit'}
+          />
+          {isSignUp ? (
+            <TextField
+              ref={confirmRef}
+              label="Confirm password"
+              secure
+              value={confirmPassword}
+              onChangeText={edit('confirm', setConfirmPassword)}
+              error={fieldErrors.confirm}
               autoCapitalize="none"
-              autoCompleteType="email"
-              keyboardType="email-address"
-              textContentType={isSignUp ? 'email' : 'username'}
-              returnKeyType="next"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="go"
+              onSubmitEditing={handleSubmit}
             />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <TextInput
-              style={styles.input}
-              placeholder="Password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCompleteType={isSignUp ? 'new-password' : 'password'}
-              textContentType={isSignUp ? 'new-password' : 'password'}
-              returnKeyType={isSignUp ? 'next' : 'go'}
-              onSubmitEditing={isSignUp ? () => {} : handleSubmit}
-            />
-          </View>
-
-          {isSignUp && (
-            <View style={styles.inputGroup}>
-              <TextInput
-                style={styles.input}
-                placeholder="Confirm Password"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
-                autoCompleteType="new-password"
-                textContentType="new-password"
-                returnKeyType="go"
-                onSubmitEditing={handleSubmit}
-              />
-            </View>
-          )}
-
-          <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={handleSubmit}
-            disabled={loading}
-            activeOpacity={0.8}
-          >
-            {loading ? (
-              <ActivityIndicator size="large" color="white" />
-            ) : (
-              <Text style={styles.buttonText}>
-                {isSignUp ? 'Create Account' : 'Sign In'}
-              </Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toggleButton} onPress={toggleMode}>
-            <Text style={styles.toggleText}>
-              {isSignUp ? "Already have an account? " : "Don't have an account? "}
-              <Text style={styles.toggleLink}>{isSignUp ? 'Sign In' : 'Sign Up'}</Text>
-            </Text>
-          </TouchableOpacity>
+          ) : null}
         </View>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            By continuing, you agree to our Terms of Service and Privacy Policy
-          </Text>
-        </View>
+        <Button
+          variant="plain"
+          label={isSignUp ? 'I have an account' : 'Create an account'}
+          onPress={toggleMode}
+          disabled={loading}
+        />
+
+        <Text variant="footnote" color="slate" align="center">
+          By continuing, you agree to the Terms of Service and Privacy Policy.
+        </Text>
       </ScrollView>
+
+      <ActionBar
+        primary={
+          <Button
+            label={isSignUp ? 'Create account' : 'Sign in'}
+            busy={loading}
+            busyLabel={isSignUp ? 'Creating account…' : 'Signing in…'}
+            onPress={handleSubmit}
+          />
+        }
+      />
     </KeyboardAvoidingView>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  scrollContent: {
+const useStyles = createStyles(t => ({
+  screen: { flex: 1, backgroundColor: t.colors.bg },
+  content: {
     flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingVertical: 40,
-    justifyContent: 'center',
+    paddingHorizontal: space.gutter,
+    paddingTop: space[64],
+    paddingBottom: space[24],
+    gap: space[24],
   },
-  logoContainer: {
-    alignItems: 'center',
-    marginBottom: 48,
-  },
-  appName: {
-    fontSize: 48,
-    fontWeight: '700',
-    color: '#007AFF',
-    letterSpacing: 2,
-  },
-  appTagline: {
-    fontSize: 14,
-    color: '#8E8E93',
-    marginTop: 4,
-  },
-  formContainer: {
-    width: '100%',
-    maxWidth: 400,
-    alignSelf: 'center',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '600',
-    color: '#1D1D1F',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#8E8E93',
-    marginBottom: 32,
-  },
-  errorContainer: {
-    backgroundColor: '#FFEBEB',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-  },
-  errorText: {
-    color: '#D0021B',
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  inputGroup: {
-    marginBottom: 16,
-  },
-  input: {
-    backgroundColor: '#F2F2F7',
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: '#1D1D1F',
-  },
-  button: {
-    backgroundColor: '#007AFF',
-    borderRadius: 10,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonDisabled: {
-    backgroundColor: '#8E8E93',
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  toggleButton: {
-    marginTop: 24,
-    alignItems: 'center',
-  },
-  toggleText: {
-    fontSize: 15,
-    color: '#8E8E93',
-  },
-  toggleLink: {
-    color: '#007AFF',
-    fontWeight: '600',
-  },
-  footer: {
-    marginTop: 40,
-    alignItems: 'center',
-    paddingBottom: 20,
-  },
-  footerText: {
-    fontSize: 12,
-    color: '#8E8E93',
-    textAlign: 'center',
-  },
-});
+  header: { gap: space[8] },
+  fields: { gap: space[16] },
+}));

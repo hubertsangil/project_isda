@@ -1,0 +1,45 @@
+/**
+ * Motion tokens — Linaw design system §8.
+ * Animate transform/opacity only, on the native driver.
+ */
+import { Easing } from 'react-native';
+
+export const motion = {
+  /** Button press: scale 0.97 over 120 ms. Rows highlight instead (no scale). */
+  press: { scale: 0.97, duration: 120, reducedOpacity: 0.85 },
+  /** Banner: fade + 8 pt rise, 200 ms. */
+  banner: { duration: 200, rise: 8, easing: Easing.bezier(0.23, 1, 0.32, 1) },
+  /** Results crossfade in. */
+  crossfade: { duration: 200 },
+  /** App-triggered exits are faster than entrances. */
+  exit: { duration: 150 },
+  /** GPS bar progress toward 20 m (scaleX only). */
+  progress: { duration: 300, easing: Easing.bezier(0.23, 1, 0.32, 1) },
+  /** First save ✔ stroke draw, once. */
+  checkDraw: { duration: 300 },
+  /** Stepper press-and-hold. */
+  repeat: { delay: 400, interval: 80 },
+  /** Sheet presented by the app: critically damped, no overshoot. */
+  sheetPresent: { dampingRatio: 1.0, response: 0.35 },
+  /** After a drag release that carried velocity. */
+  sheetRelease: { dampingRatio: 0.8, response: 0.3 },
+} as const;
+
+/** Convert an iOS-style (dampingRatio, response) spring to stiffness/damping for mass 1. */
+export function springConfig({ dampingRatio, response }: { dampingRatio: number; response: number }) {
+  const stiffness = Math.pow((2 * Math.PI) / response, 2);
+  const damping = (4 * Math.PI * dampingRatio) / response;
+  return { stiffness, damping, mass: 1 };
+}
+
+const DECELERATION = 0.998;
+
+/** Where a released drag would come to rest. Pick the detent from this, not the release point. */
+export function projectRelease(position: number, velocityPerSecond: number): number {
+  return position + ((velocityPerSecond / 1000) * DECELERATION) / (1 - DECELERATION);
+}
+
+/** Rubber-band offset past the top detent; never a hard stop. d = dimension (e.g. sheet height). */
+export function rubberBand(offset: number, dimension: number, coefficient = 0.55): number {
+  return (offset * dimension * coefficient) / (dimension + coefficient * Math.abs(offset));
+}

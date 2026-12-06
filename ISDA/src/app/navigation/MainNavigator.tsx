@@ -11,6 +11,7 @@ import { SurveyListScreen } from '../../screens/SurveyListScreen/SurveyListScree
 import { MapScreen } from '../../screens/MapScreen/MapScreen';
 import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTheme } from '../../theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -52,6 +53,7 @@ const SettingsStack = (): React.ReactElement => {
 };
 
 export const MainNavigator = (): React.ReactElement => {
+  const { colors } = useTheme();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -68,8 +70,11 @@ export const MainNavigator = (): React.ReactElement => {
           }
           return <MaterialCommunityIcons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: '#007AFF',
-        tabBarInactiveTintColor: 'gray',
+        // Accent = active state; inactive tabs stay slate (no light grey in sunlight).
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.slate,
+        // Bars float; the material separates, so no hairline on top.
+        tabBarStyle: { backgroundColor: colors.bg, borderTopWidth: 0 },
         headerShown: false,
       })}
     >

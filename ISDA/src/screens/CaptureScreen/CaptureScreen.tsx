@@ -1,32 +1,38 @@
 /**
- * CaptureScreen - F-02: Photo Capture with GPS + Framing Reticle
- * VisionCamera + GPS + framing reticle for water body surveys
+ * CaptureScreen - F-02: photo capture with GPS and a framing reticle.
+ * Built on the Linaw kit (.claude/skills/linaw-design-system).
+ *
+ * States: permission needed → camera → review (not saved yet) → saved.
+ * GPS runs while framing; the shutter is never blocked by GPS, but saving is,
+ * until accuracy reaches ±20 m. The photo is kept while waiting (§7.1).
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Camera, useCameraDevice, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
+import Geolocation from '@react-native-community/geolocation';
+import { v4 as uuidv4 } from 'uuid';
 import {
-  View,
+  ActionBar,
+  Banner,
+  Button,
+  CameraHint,
+  CameraIconButton,
+  CameraIconSlot,
+  Card,
+  GPS_TARGET_M,
+  GpsChip,
+  Icon,
+  Material,
+  Reticle,
+  Shutter,
   Text,
-  StyleSheet,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  Platform,
-  Dimensions,
-  SafeAreaView,
-} from 'react-native';
-import { Camera, useCameraDevice, useFrameProcessor } from 'react-native-vision-camera';
-import * as Location from '@react-native-community/geolocation';
+  type IconName,
+} from '../../components';
+import { createStyles, fixedColors, haptics, hairline, lanes, radius, space, touch } from '../../theme';
 import { initDatabase, createSurvey } from '../../services/database';
 import { authService } from '../../services/AuthService';
-import { v4 as uuidv4 } from 'uuid';
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-
-// Reticle configuration
-const RETICLE_SIZE = 200;
-const RETICLE_THICKNESS = 2;
-const GPS_ACCURACY_THRESHOLD = 20; // meters
 
 interface GPSLocation {
   latitude: number;
@@ -35,660 +41,505 @@ interface GPSLocation {
   timestamp: number;
 }
 
-interface SurveyData {
-  photoUri: string;
-  gpsLocation: GPSLocation;
-  waterTempC: number | null;
-  salinityPpt: number | null;
-  waterBodyType: string;
-  notes: string;
+interface Capture {
+  /** Native file path (stored in the database). */
+  path: string;
+  capturedAt: number;
 }
 
-export const CaptureScreen = (): React.ReactElement => {
-  const device = useCameraDevice('wide-angle-camera');
-  const [permissionGranted, setPermissionGranted] = useState(false);
-  const [gpsLocation, setGpsLocation] = useState<GPSLocation | null>(null);
-  const [gpsLoading, setGpsLoading] = useState(true);
-  const [gpsError, setGpsError] = useState<string | null>(null);
+type Phase = 'camera' | 'review' | 'saved';
+type LocationProblem = 'denied' | 'unavailable' | null;
+
+const CAPTURE_TIPS = 'Sun behind you · Tilt phone down · Only water in the frame · Stand back from the edge';
+
+interface Props {
+  /** Shown as the Cancel button when the screen is presented as the assessment modal. */
+  onCancel?: () => void;
+  /** Opens the Photo tips sheet. */
+  onPhotoTips?: () => void;
+}
+
+export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElement => {
+  const device = useCameraDevice('back');
+  const permission = useCameraPermission();
+  const photoOutput = usePhotoOutput({ quality: 1 });
+
+  const [phase, setPhase] = useState<Phase>('camera');
+  const [gps, setGps] = useState<GPSLocation | null>(null);
+  const [locationProblem, setLocationProblem] = useState<LocationProblem>(null);
+  const [capture, setCapture] = useState<Capture | null>(null);
   const [capturing, setCapturing] = useState(false);
-  const [previewUri, setPreviewUri] = useState<string | null>(null);
-  const [surveyData, setSurveyData] = useState<SurveyData | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
+  const [captureFailed, setCaptureFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedFix, setSavedFix] = useState<GPSLocation | null>(null);
 
-  // Camera ref for frame processor
-  const cameraRef = useRef<Camera>(null);
+  const watchId = useRef<number | null>(null);
 
-  // Request camera and location permissions
+  // GPS starts as soon as the screen mounts, so the wait overlaps framing.
   useEffect(() => {
-    const requestPermissions = async () => {
-      try {
-        // Request camera permission
-        const cameraPermission = await Camera.requestCameraPermission();
-        setPermissionGranted(cameraPermission === 'granted');
+    const onPosition = (p: { coords: { latitude: number; longitude: number; accuracy: number }; timestamp: number }) =>
+      setGps({
+        latitude: p.coords.latitude,
+        longitude: p.coords.longitude,
+        accuracy: p.coords.accuracy,
+        timestamp: p.timestamp,
+      });
 
-        // Request location permission
-        if (Platform.OS === 'android') {
-          const locationPermission = await Location.requestAuthorization();
-          if (locationPermission !== 'granted') {
-            setGpsError('Location permission denied');
-          }
-        }
-
-        // Start GPS tracking
-        startGpsTracking();
-      } catch (error) {
-        console.error('Permission error:', error);
-        setGpsError('Failed to request permissions');
-      }
-    };
-
-    requestPermissions();
+    Geolocation.requestAuthorization(
+      () => {
+        setLocationProblem(null);
+        Geolocation.getCurrentPosition(onPosition, () => {}, {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 10000,
+        });
+        watchId.current = Geolocation.watchPosition(onPosition, () => setLocationProblem('unavailable'), {
+          enableHighAccuracy: true,
+          distanceFilter: 5,
+        });
+      },
+      () => setLocationProblem('denied'),
+    );
 
     return () => {
-      stopGpsTracking();
+      if (watchId.current !== null) Geolocation.clearWatch(watchId.current);
+      watchId.current = null;
     };
   }, []);
 
-  // GPS tracking
-  const gpsWatchId = useRef<number | null>(null);
+  const gpsReady = gps !== null && gps.accuracy <= GPS_TARGET_M;
 
-  const startGpsTracking = useCallback(() => {
-    setGpsLoading(true);
-    setGpsError(null);
-
-    // Get initial position
-    Location.getCurrentPosition(
-      (position) => {
-        setGpsLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          timestamp: position.timestamp,
-        });
-        setGpsLoading(false);
-      },
-      (error) => {
-        setGpsError(`GPS Error: ${error.message}`);
-        setGpsLoading(false);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 10000,
-      }
-    );
-
-    // Watch for position updates
-    gpsWatchId.current = Location.watchPosition(
-      (position) => {
-        setGpsLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          timestamp: position.timestamp,
-        });
-      },
-      (error) => {
-        console.warn('GPS watch error:', error);
-      },
-      {
-        enableHighAccuracy: true,
-        distanceFilter: 10, // Update every 10 meters
-      }
-    );
-  }, []);
-
-  const stopGpsTracking = useCallback(() => {
-    if (gpsWatchId.current !== null) {
-      Location.clearWatch(gpsWatchId.current);
-      gpsWatchId.current = null;
-    }
-  }, []);
-
-  // Check GPS accuracy
-  const isGpsAccurate = gpsLocation !== null && gpsLocation.accuracy <= GPS_ACCURACY_THRESHOLD;
-
-  // Frame processor for real-time analysis (placeholder for F-03)
-  const frameProcessor = useFrameProcessor((frame) => {
-    // TODO: F-03 - Implement optical classification here
-    // For now, just pass through
-    frame;
-  }, []);
-
-  // Capture photo
-  const capturePhoto = useCallback(async () => {
-    if (!device || !cameraRef.current || capturing) return;
-
-    // Validate GPS
-    if (!gpsLocation) {
-      Alert.alert('GPS Required', 'Waiting for GPS location...');
-      return;
-    }
-
-    if (!isGpsAccurate) {
-      Alert.alert(
-        'GPS Accuracy Low',
-        `GPS accuracy is ${gpsLocation.accuracy.toFixed(1)}m. Required: ≤${GPS_ACCURACY_THRESHOLD}m. Move to open area for better signal.`
-      );
-      return;
-    }
-
+  const takePhoto = useCallback(async () => {
+    if (capturing) return;
     setCapturing(true);
-
+    setCaptureFailed(false);
     try {
-      const photo = await cameraRef.current.takePhoto({
-        flash: 'off',
-        enableShutterSound: true,
-        enableAutoRedEyeReduction: true,
-        enableAutoStabilization: true,
-      });
-
-      setPreviewUri(photo.path);
-      setSurveyData({
-        photoUri: photo.path,
-        gpsLocation,
-        waterTempC: null, // TODO: F-03 sensor input
-        salinityPpt: null, // TODO: F-03 sensor input
-        waterBodyType: 'pond', // Default, user can change in preview
-        notes: '',
-      });
-      setShowPreview(true);
+      const file = await photoOutput.capturePhotoToFile({ flashMode: 'off', enableShutterSound: true }, {});
+      setCapture({ path: file.filePath, capturedAt: Date.now() });
+      setSaveError(null);
+      setPhase('review');
     } catch (error) {
       console.error('Capture error:', error);
-      Alert.alert('Capture Failed', 'Failed to take photo. Please try again.');
+      setCaptureFailed(true);
     } finally {
       setCapturing(false);
     }
-  }, [device, gpsLocation, isGpsAccurate]);
+  }, [capturing, photoOutput]);
 
-  // Save survey
   const saveSurvey = useCallback(async () => {
-    if (!surveyData) return;
-
+    if (!capture || !gps || !gpsReady || saving) return;
     setSaving(true);
-
+    setSaveError(null);
     try {
-      // Initialize database
       await initDatabase();
-
-      // Get current user
       const user = await authService.getCurrentUser();
       if (!user) {
-        Alert.alert('Authentication Required', 'Please sign in to save surveys.');
-        setSaving(false);
+        setSaveError('Sign in to save this survey. Your photo is kept.');
+        haptics.error();
         return;
       }
-
-      const surveyId = uuidv4();
       const now = new Date().toISOString();
-
-      const survey = {
-        survey_id: surveyId,
+      await createSurvey({
+        survey_id: uuidv4(),
         owner_uid: user.id,
-        captured_at: now,
-        latitude: surveyData.gpsLocation.latitude,
-        longitude: surveyData.gpsLocation.longitude,
-        gps_accuracy_m: surveyData.gpsLocation.accuracy,
-        photo_uri: surveyData.photoUri,
+        captured_at: new Date(capture.capturedAt).toISOString(),
+        latitude: gps.latitude,
+        longitude: gps.longitude,
+        gps_accuracy_m: gps.accuracy,
+        photo_uri: capture.path,
         fu_index: null, // TODO: F-03
         hue_angle: null, // TODO: F-03
         turbidity_index: null, // TODO: F-03
         glare_ratio: null, // TODO: F-03
-        water_temp_c: surveyData.waterTempC,
-        salinity_ppt: surveyData.salinityPpt,
-        water_body_type: surveyData.waterBodyType,
-        notes: surveyData.notes,
+        water_temp_c: null, // TODO: Confirm conditions screen
+        salinity_ppt: null, // TODO: Confirm conditions screen
+        // TODO(D-07): water body must be chosen by the user on Confirm conditions; no default.
+        water_body_type: 'pond',
+        notes: '',
         sync_status: 'pending' as const,
         updated_at: now,
-      };
-
-      await createSurvey(survey);
-
-      Alert.alert('Success', 'Survey saved locally. It will sync when online.');
-      setShowPreview(false);
-      setPreviewUri(null);
-      setSurveyData(null);
+      });
+      setSavedFix(gps);
+      haptics.success();
+      setPhase('saved');
     } catch (error) {
       console.error('Save error:', error);
-      Alert.alert('Save Failed', 'Failed to save survey. Please try again.');
+      setSaveError('Couldn’t save. Nothing was lost.');
+      haptics.error();
     } finally {
       setSaving(false);
     }
-  }, [surveyData]);
+  }, [capture, gps, gpsReady, saving]);
 
-  // Retake photo
-  const retakePhoto = useCallback(() => {
-    setShowPreview(false);
-    setPreviewUri(null);
-    setSurveyData(null);
+  const retake = useCallback(() => {
+    setCapture(null);
+    setSaveError(null);
+    setPhase('camera');
   }, []);
 
-  if (!permissionGranted) {
+  const newSurvey = useCallback(() => {
+    setCapture(null);
+    setSavedFix(null);
+    setPhase('camera');
+  }, []);
+
+  if (!permission.hasPermission) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.permissionContainer}>
-          <Text style={styles.permissionTitle}>Camera Permission Required</Text>
-          <Text style={styles.permissionText}>
-            ISDA needs camera access to capture water body photos for analysis.
-          </Text>
-          <TouchableOpacity style={styles.permissionButton} onPress={() => Camera.requestCameraPermission()}>
-            <Text style={styles.permissionButtonText}>Grant Permission</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <PermissionNeeded
+        canAsk={permission.canRequestPermission}
+        onContinue={() =>
+          permission.canRequestPermission ? permission.requestPermission() : Linking.openSettings()
+        }
+        onCancel={onCancel}
+      />
     );
   }
 
-  if (!device) {
+  if (phase === 'saved' && capture && savedFix) {
+    return <Saved capture={capture} fix={savedFix} onNewSurvey={newSurvey} />;
+  }
+
+  if (phase === 'review' && capture) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
-          <Text style={styles.loadingText}>Loading camera...</Text>
-        </View>
-      </SafeAreaView>
+      <Review
+        capture={capture}
+        gps={gps}
+        gpsReady={gpsReady}
+        locationProblem={locationProblem}
+        saving={saving}
+        saveError={saveError}
+        onRetake={retake}
+        onSave={saveSurvey}
+      />
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Camera View */}
-      <Camera
-        ref={cameraRef}
-        style={styles.camera}
-        device={device}
-        isActive={!showPreview}
-        frameProcessor={frameProcessor}
-        videoStabilizationMode="cinematicExtended"
-      />
-
-      {/* GPS Status Bar */}
-      <View style={styles.gpsStatusBar}>
-        <View style={styles.gpsIndicator}>
-          <View
-            style={[
-              styles.gpsDot,
-              {
-                backgroundColor: gpsLoading
-                  ? '#FF9F0A'
-                  : isGpsAccurate
-                  ? '#34C759'
-                  : gpsError || !gpsLocation
-                  ? '#FF3B30'
-                  : '#FF9F0A',
-              },
-            ]}
-          />
-          <Text style={styles.gpsText}>
-            {gpsLoading
-              ? 'Acquiring GPS...'
-              : gpsError
-              ? 'GPS Error'
-              : !gpsLocation
-              ? 'No GPS'
-              : isGpsAccurate
-              ? `GPS: ±${gpsLocation.accuracy.toFixed(1)}m ✓`
-              : `GPS: ±${gpsLocation.accuracy.toFixed(1)}m (need ≤${GPS_ACCURACY_THRESHOLD}m)`}
-          </Text>
-        </View>
-      </View>
-
-      {/* Framing Reticle */}
-      {!showPreview && (
-        <View style={styles.reticleContainer}>
-          <View style={styles.reticle}>
-            {/* Corner brackets */}
-            <View style={styles.corner} />
-            <View style={[styles.corner, styles.cornerTopRight]} />
-            <View style={[styles.corner, styles.cornerBottomLeft]} />
-            <View style={[styles.corner, styles.cornerBottomRight]} />
-            {/* Center crosshair */}
-            <View style={styles.crosshairHorizontal} />
-            <View style={styles.crosshairVertical} />
-          </View>
-          <Text style={styles.reticleLabel}>Center water body in frame</Text>
-          <Text style={styles.reticleHint}>Keep device steady • Avoid glare</Text>
-        </View>
-      )}
-
-      {/* Capture Button / Controls */}
-      {!showPreview ? (
-        <View style={styles.bottomControls}>
-          <TouchableOpacity
-            style={[
-              styles.captureButton,
-              !isGpsAccurate && styles.captureButtonDisabled,
-            ]}
-            onPress={capturePhoto}
-            disabled={capturing || !isGpsAccurate || gpsLoading}
-            activeOpacity={0.8}
-          >
-            {capturing ? (
-              <ActivityIndicator size="large" color="white" />
-            ) : (
-              <View style={styles.captureButtonInner} />
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.hintContainer}>
-            <Text style={styles.hintText}>
-              {gpsLoading
-                ? 'Acquiring GPS signal...'
-                : !gpsLocation
-                ? 'Waiting for GPS...'
-                : !isGpsAccurate
-                ? `Move to improve GPS accuracy (currently ±${gpsLocation.accuracy.toFixed(1)}m)`
-                : 'Tap to capture'}
-            </Text>
-          </View>
-        </View>
-      ) : (
-        // Preview Mode
-        <View style={styles.previewOverlay}>
-          <View style={styles.previewImageContainer}>
-            {previewUri && (
-              <Image source={{ uri: previewUri }} style={styles.previewImage} resizeMode="cover" />
-            )}
-            <View style={styles.previewInfo}>
-              <Text style={styles.previewInfoLabel}>
-                GPS: {surveyData?.gpsLocation.latitude.toFixed(6)}, {surveyData?.gpsLocation.longitude.toFixed(6)}
-              </Text>
-              <Text style={styles.previewInfoLabel}>
-                Accuracy: ±{surveyData?.gpsLocation.accuracy.toFixed(1)}m
-              </Text>
-              <Text style={styles.previewInfoLabel}>
-                Time: {new Date(surveyData?.gpsLocation.timestamp || Date.now()).toLocaleString()}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.previewActions}>
-            <TouchableOpacity style={[styles.actionButton, styles.actionButtonSecondary]} onPress={retakePhoto} disabled={saving}>
-              <Text style={styles.actionButtonText}>Retake</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.actionButton, styles.actionButtonPrimary]} onPress={saveSurvey} disabled={saving}>
-              {saving ? (
-                <ActivityIndicator size="large" color="white" />
-              ) : (
-                <Text style={styles.actionButtonText}>Save Survey</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-    </SafeAreaView>
+    <CameraView
+      hasDevice={device !== undefined}
+      active={phase === 'camera'}
+      photoOutput={photoOutput}
+      gpsAccuracy={gps?.accuracy ?? null}
+      locationProblem={locationProblem}
+      capturing={capturing}
+      captureFailed={captureFailed}
+      onShutter={takePhoto}
+      onCancel={onCancel}
+      onPhotoTips={onPhotoTips}
+    />
   );
 };
 
-// Need to import Image for preview
-import { Image } from 'react-native';
+/* ---------------------------------------------------------------- camera */
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#000000',
+function CameraView({
+  hasDevice,
+  active,
+  photoOutput,
+  gpsAccuracy,
+  locationProblem,
+  capturing,
+  captureFailed,
+  onShutter,
+  onCancel,
+  onPhotoTips,
+}: {
+  hasDevice: boolean;
+  active: boolean;
+  photoOutput: ReturnType<typeof usePhotoOutput>;
+  gpsAccuracy: number | null;
+  locationProblem: LocationProblem;
+  capturing: boolean;
+  captureFailed: boolean;
+  onShutter: () => void;
+  onCancel?: () => void;
+  onPhotoTips?: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+
+  const hint = captureFailed
+    ? 'The photo didn’t save. Tap the shutter to take it again.'
+    : locationProblem === 'denied'
+    ? 'Linaw saves where each photo was taken. Turn on Precise location in Settings.'
+    : CAPTURE_TIPS;
+
+  return (
+    <View style={cameraStyles.screen}>
+      {hasDevice ? (
+        <Camera style={StyleSheet.absoluteFill} device="back" isActive={active} outputs={[photoOutput]} />
+      ) : null}
+
+      <View style={[cameraStyles.top, { paddingTop: insets.top + space[4] }]}>
+        {onCancel ? (
+          <CameraIconButton icon="close" accessibilityLabel="Cancel" onPress={onCancel} />
+        ) : (
+          <CameraIconSlot />
+        )}
+        <View style={cameraStyles.chip}>
+          <GpsChip on="dark" accuracy={gpsAccuracy} helper={`Need ±${GPS_TARGET_M} m to save · keep framing`} />
+        </View>
+        <CameraIconSlot />
+      </View>
+
+      <View style={cameraStyles.viewfinder}>
+        {hasDevice ? (
+          <Reticle />
+        ) : (
+          <Text variant="body" weight="500" tint={fixedColors.white}>
+            Starting camera…
+          </Text>
+        )}
+      </View>
+
+      <View style={cameraStyles.hint}>
+        <CameraHint icon={captureFailed || locationProblem ? 'warning' : 'info'}>{hint}</CameraHint>
+      </View>
+
+      <Material kind="dark" style={[cameraStyles.bottom, { paddingBottom: Math.max(insets.bottom, space[16]) }]}>
+        <View style={cameraStyles.side}>
+          {onPhotoTips ? (
+            <Button label="Photo tips" variant="plain" tone="onDark" icon="info" fit onPress={onPhotoTips} />
+          ) : null}
+        </View>
+        <Shutter busy={capturing} onPress={onShutter} />
+        <View style={cameraStyles.side} />
+      </Material>
+    </View>
+  );
+}
+
+const cameraStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: fixedColors.black },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space[12],
+    paddingHorizontal: space[16],
   },
-  camera: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-  },
-  permissionContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-    backgroundColor: '#000000',
-  },
-  permissionTitle: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '600',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  permissionText: {
-    color: '#8E8E93',
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  permissionButton: {
-    backgroundColor: '#007AFF',
-    borderRadius: 10,
-    paddingVertical: 16,
-    paddingHorizontal: 32,
-  },
-  permissionButtonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#FFFFFF',
-    marginTop: 16,
-    fontSize: 16,
-  },
-  gpsStatusBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    paddingTop: 50,
-    paddingHorizontal: 16,
-    zIndex: 10,
-  },
-  gpsIndicator: {
+  chip: { flex: 1 },
+  viewfinder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  hint: { paddingHorizontal: space[24], paddingBottom: space.gutter },
+  bottom: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    alignSelf: 'center',
+    paddingTop: space[16],
+    paddingHorizontal: space.gutter,
   },
-  gpsDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 8,
-  },
-  gpsText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  reticleContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    pointerEvents: 'none',
-  },
-  reticle: {
-    width: RETICLE_SIZE,
-    height: RETICLE_SIZE,
-    borderWidth: RETICLE_THICKNESS,
-    borderColor: '#007AFF',
-    borderStyle: 'solid',
-    position: 'relative',
-  },
-  corner: {
-    position: 'absolute',
-    width: 24,
-    height: 24,
-    borderWidth: 3,
-    borderColor: '#007AFF',
-    borderStyle: 'solid',
-  },
-  cornerTopRight: {
-    top: -3,
-    right: -3,
-    borderLeftWidth: 0,
-    borderBottomWidth: 0,
-  },
-  cornerBottomLeft: {
-    bottom: -3,
-    left: -3,
-    borderTopWidth: 0,
-    borderRightWidth: 0,
-  },
-  cornerBottomRight: {
-    bottom: -3,
-    right: -3,
-    borderTopWidth: 0,
-    borderLeftWidth: 0,
-  },
-  crosshairHorizontal: {
-    position: 'absolute',
-    left: '50%',
-    top: '50%',
-    transform: [{ translateX: '-50%' }, { translateY: '-50%' }],
-    width: 30,
-    height: 1,
-    backgroundColor: '#007AFF',
-  },
-  crosshairVertical: {
-    position: 'absolute',
-    left: '50%',
-    top: '50%',
-    transform: [{ translateX: '-50%' }, { translateY: '-50%' }],
-    width: 1,
-    height: 30,
-    backgroundColor: '#007AFF',
-  },
-  reticleLabel: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '500',
-    marginTop: 16,
-    textShadowColor: 'rgba(0,0,0,0.75)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-  },
-  reticleHint: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 12,
-    marginTop: 4,
-    textShadowColor: 'rgba(0,0,0,0.75)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-  },
-  bottomControls: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingBottom: 50,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-  },
-  captureButton: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  captureButtonDisabled: {
-    backgroundColor: 'rgba(255,255,255,0.5)',
-  },
-  captureButtonInner: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 3,
-    borderColor: '#007AFF',
-  },
-  hintContainer: {
-    marginTop: 16,
-    paddingHorizontal: 16,
-  },
-  hintText: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 13,
-    textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.75)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-  },
-  previewOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: '#000000',
-    zIndex: 20,
-  },
-  previewImageContainer: {
-    flex: 1,
-    position: 'relative',
-  },
-  previewImage: {
-    flex: 1,
-    width: '100%',
-  },
-  previewInfo: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 16,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-  },
-  previewInfoLabel: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    marginBottom: 4,
-  },
-  previewActions: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 24,
-    paddingBottom: 50,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  actionButton: {
-    flex: 1,
-    borderRadius: 10,
-    paddingVertical: 16,
-    alignItems: 'center',
-    minWidth: 140,
-  },
-  actionButtonPrimary: {
-    backgroundColor: '#007AFF',
-    marginLeft: 12,
-  },
-  actionButtonSecondary: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
-  },
-  actionButtonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '600',
-  },
+  side: { flex: 1, alignItems: 'flex-start' },
 });
 
-export default CaptureScreen;
+/* ------------------------------------------------------- permission state */
+
+function PermissionNeeded({
+  canAsk,
+  onContinue,
+  onCancel,
+}: {
+  canAsk: boolean;
+  onContinue: () => void;
+  onCancel?: () => void;
+}) {
+  const s = useStyles();
+  return (
+    <View style={s.screen}>
+      <ScrollView contentContainerStyle={s.content}>
+        <Card padding="content">
+          <Icon name="info" size={28} />
+          <Text variant="title2" accessibilityRole="header">
+            Linaw needs the camera
+          </Text>
+          <Text variant="body">
+            To check your water, Linaw needs the camera. Only the photo you take is used, and it stays on this phone.
+          </Text>
+          {!canAsk ? (
+            <Text variant="body" color="slate">
+              Camera access is off. Turn it on for Linaw in Settings.
+            </Text>
+          ) : null}
+        </Card>
+      </ScrollView>
+      <ActionBar
+        secondary={onCancel ? <Button label="Not now" variant="secondary" fit onPress={onCancel} /> : undefined}
+        primary={<Button label={canAsk ? 'Continue' : 'Open Settings'} onPress={onContinue} />}
+      />
+    </View>
+  );
+}
+
+/* ----------------------------------------------------------- review state */
+
+function Review({
+  capture,
+  gps,
+  gpsReady,
+  locationProblem,
+  saving,
+  saveError,
+  onRetake,
+  onSave,
+}: {
+  capture: Capture;
+  gps: GPSLocation | null;
+  gpsReady: boolean;
+  locationProblem: LocationProblem;
+  saving: boolean;
+  saveError: string | null;
+  onRetake: () => void;
+  onSave: () => void;
+}) {
+  const s = useStyles();
+  return (
+    <View style={s.screen}>
+      <ScrollView contentContainerStyle={s.content}>
+        <Text variant="largeTitle" accessibilityRole="header">
+          Your photo
+        </Text>
+
+        {saveError ? (
+          <Banner
+            tone="error"
+            title={saveError}
+            action={saveError.startsWith('Couldn’t save') ? { label: 'Try again', onPress: onSave } : undefined}
+          />
+        ) : (
+          <Banner tone="warning" title="Not saved yet" />
+        )}
+
+        <Image
+          source={{ uri: `file://${capture.path}` }}
+          style={s.photo}
+          resizeMode="cover"
+          accessibilityLabel="The water photo you just took"
+        />
+
+        {gpsReady ? null : <GpsChip accuracy={gps?.accuracy ?? null} />}
+        {locationProblem === 'denied' ? (
+          <Text variant="body" color="slate">
+            Linaw saves where each photo was taken so results match the right pond. Turn on Precise location in
+            Settings.
+          </Text>
+        ) : null}
+
+        <Card padding="list">
+          <SummaryRow
+            icon="location"
+            title={gps ? formatCoords(gps) : 'Finding location…'}
+            detail={gps ? `±${Math.round(gps.accuracy)} m${gpsReady ? '' : ` · need ±${GPS_TARGET_M} m`}` : undefined}
+            selectable
+          />
+          <SummaryRow icon="clock" title={formatTime(capture.capturedAt)} detail="Photo taken" last />
+        </Card>
+      </ScrollView>
+
+      <ActionBar
+        secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} disabled={saving} />}
+        primary={<Button label="Save survey" busy={saving} disabled={!gpsReady && !saving} onPress={onSave} />}
+      />
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------ saved state */
+
+function Saved({ capture, fix, onNewSurvey }: { capture: Capture; fix: GPSLocation; onNewSurvey: () => void }) {
+  const s = useStyles();
+  return (
+    <View style={s.screen}>
+      <ScrollView contentContainerStyle={s.content}>
+        <View style={s.confirmation}>
+          <View style={s.savedMark} accessible accessibilityLabel="Saved">
+            <Icon name="check" size={34} color="onAccent" strokeWidth={3.4} />
+          </View>
+          <Text variant="largeTitle" accessibilityRole="header">
+            Saved on this phone
+          </Text>
+          <Text variant="body" color="slate">
+            Find it later in History or on the Map.
+          </Text>
+        </View>
+        <Card padding="list">
+          <SummaryRow icon="location" title={formatCoords(fix)} detail={`±${Math.round(fix.accuracy)} m`} selectable />
+          <SummaryRow icon="clock" title={formatTime(capture.capturedAt)} detail="Photo taken" last />
+        </Card>
+      </ScrollView>
+      <ActionBar primary={<Button label="New survey" onPress={onNewSurvey} />} />
+    </View>
+  );
+}
+
+/* --------------------------------------------------------------- helpers */
+
+function SummaryRow({
+  icon,
+  title,
+  detail,
+  selectable,
+  last,
+}: {
+  icon: IconName;
+  title: string;
+  detail?: string;
+  selectable?: boolean;
+  last?: boolean;
+}) {
+  const s = useStyles();
+  return (
+    <View style={[s.row, last ? null : s.rowDivider]}>
+      <View style={s.rowIcon}>
+        <Icon name={icon} size={22} />
+      </View>
+      <View style={s.rowText}>
+        <Text variant="headline" tabular selectable={selectable}>
+          {title}
+        </Text>
+        {detail ? (
+          <Text variant="subhead" weight="400" color="slate" tabular>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const formatCoords = (g: GPSLocation) => `${g.latitude.toFixed(5)}, ${g.longitude.toFixed(5)}`;
+
+const formatTime = (ms: number) =>
+  new Date(ms).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+const SAVED_MARK = 72;
+
+const useStyles = createStyles(t => ({
+  screen: { flex: 1, backgroundColor: t.colors.bg },
+  content: {
+    paddingHorizontal: space.gutter,
+    paddingTop: space[64],
+    paddingBottom: space[24],
+    gap: space[24],
+  },
+  photo: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: radius.card,
+    backgroundColor: t.colors.surface,
+  },
+  confirmation: { gap: space[12], paddingTop: space[24] },
+  savedMark: {
+    width: SAVED_MARK,
+    height: SAVED_MARK,
+    borderRadius: radius.full,
+    backgroundColor: t.colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[12], minHeight: touch.primary },
+  rowDivider: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
+  rowIcon: { width: lanes.glyph, alignItems: 'center' },
+  rowText: { flex: 1 },
+}));
