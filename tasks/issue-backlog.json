@@ -2,7 +2,7 @@
   "repository": "hubertsangil/project_isda",
   "source_commit": "7d8cb81",
   "created_date": "2026-12-06",
-  "status": "draft-not-published",
+  "status": "published",
   "issues": [
     {
       "id": "SET-01",
@@ -12,7 +12,12 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Team",
-      "parent_draft": "DEC-01 / APP-01"
+      "parent_draft": "DEC-01 / APP-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "SET-02",
@@ -24,7 +29,12 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Team",
-      "parent_draft": "APP-01"
+      "parent_draft": "APP-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "SET-03",
@@ -36,7 +46,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "San Gil",
-      "parent_draft": "APP-01"
+      "parent_draft": "APP-01",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "SET-04",
@@ -48,7 +61,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay",
-      "parent_draft": "APP-01 / AUTH-01"
+      "parent_draft": "APP-01 / AUTH-01",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "SET-05",
@@ -62,7 +78,11 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "San Gil + Cuasay",
-      "parent_draft": "APP-01 / AUTH-01"
+      "parent_draft": "APP-01 / AUTH-01",
+      "assignees": [
+        "hubertsangil",
+        "jimcsy"
+      ]
     },
     {
       "id": "SET-06",
@@ -74,7 +94,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay",
-      "parent_draft": "APP-02"
+      "parent_draft": "APP-02",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "SET-07",
@@ -86,7 +109,12 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Team",
-      "parent_draft": "APP-01"
+      "parent_draft": "APP-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "SET-08",
@@ -98,7 +126,12 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Team",
-      "parent_draft": "APP-01"
+      "parent_draft": "APP-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "MOD-01",
@@ -108,7 +141,10 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Cuasay",
-      "parent_draft": "DEC-02"
+      "parent_draft": "DEC-02",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "MOD-02",
@@ -120,7 +156,11 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Cuasay + San Gil",
-      "parent_draft": "DEC-02 / QA-02"
+      "parent_draft": "DEC-02 / QA-02",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "MOD-03",
@@ -130,7 +170,11 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Busque + Cuasay",
-      "parent_draft": "DEC-03"
+      "parent_draft": "DEC-03",
+      "assignees": [
+        "NeoTato",
+        "jimcsy"
+      ]
     },
     {
       "id": "MOD-04",
@@ -143,7 +187,11 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Busque + Cuasay",
-      "parent_draft": "DEC-03"
+      "parent_draft": "DEC-03",
+      "assignees": [
+        "NeoTato",
+        "jimcsy"
+      ]
     },
     {
       "id": "POL-01",
@@ -153,7 +201,11 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "DEC-04"
+      "parent_draft": "DEC-04",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "POL-02",
@@ -163,7 +215,12 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Team",
-      "parent_draft": "DEC-04"
+      "parent_draft": "DEC-04",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "POL-03",
@@ -177,7 +234,11 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Busque + Cuasay",
-      "parent_draft": "DEC-03 / DEC-06"
+      "parent_draft": "DEC-03 / DEC-06",
+      "assignees": [
+        "NeoTato",
+        "jimcsy"
+      ]
     },
     {
       "id": "POL-04",
@@ -190,7 +251,11 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "DEC-06"
+      "parent_draft": "DEC-06",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "POL-05",
@@ -202,7 +267,11 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "DEC-06"
+      "parent_draft": "DEC-06",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "POL-06",
@@ -215,7 +284,12 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "Team",
-      "parent_draft": "DEC-04 / PRIV-01"
+      "parent_draft": "DEC-04 / PRIV-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "AUTH-01",
@@ -228,7 +302,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay",
-      "parent_draft": "AUTH-01"
+      "parent_draft": "AUTH-01",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "AUTH-02",
@@ -240,7 +317,11 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay + San Gil",
-      "parent_draft": "AUTH-01"
+      "parent_draft": "AUTH-01",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "AUTH-03",
@@ -252,7 +333,11 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay",
-      "parent_draft": "AUTH-02"
+      "parent_draft": "AUTH-02",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "AUTH-04",
@@ -265,7 +350,11 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay + San Gil",
-      "parent_draft": "AUTH-02"
+      "parent_draft": "AUTH-02",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "AUTH-05",
@@ -278,7 +367,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay",
-      "parent_draft": "AUTH-01 / AUTH-03"
+      "parent_draft": "AUTH-01 / AUTH-03",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "AUTH-06",
@@ -291,7 +383,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay",
-      "parent_draft": "AUTH-03"
+      "parent_draft": "AUTH-03",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "DATA-01",
@@ -303,7 +398,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Busque",
-      "parent_draft": "DATA-01 / HSI-01"
+      "parent_draft": "DATA-01 / HSI-01",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "DATA-02",
@@ -316,7 +414,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Busque",
-      "parent_draft": "DATA-01"
+      "parent_draft": "DATA-01",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "DATA-03",
@@ -329,7 +430,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Busque",
-      "parent_draft": "DATA-01"
+      "parent_draft": "DATA-01",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "DATA-04",
@@ -342,7 +446,11 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "DATA-01 / PROF-01"
+      "parent_draft": "DATA-01 / PROF-01",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "DATA-05",
@@ -355,7 +463,10 @@
       "priority": "P0",
       "phase": "M1",
       "suggested_owner": "Busque",
-      "parent_draft": "AUTH-03"
+      "parent_draft": "AUTH-03",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "DATA-06",
@@ -369,7 +480,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Busque",
-      "parent_draft": "DATA-02"
+      "parent_draft": "DATA-02",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "CAP-01",
@@ -382,7 +496,11 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Cuasay + San Gil",
-      "parent_draft": "CAP-01 / APP-01"
+      "parent_draft": "CAP-01 / APP-01",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "CAP-02",
@@ -394,7 +512,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "San Gil",
-      "parent_draft": "CAP-01"
+      "parent_draft": "CAP-01",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "CAP-03",
@@ -406,7 +527,11 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "San Gil + Cuasay",
-      "parent_draft": "CAP-01"
+      "parent_draft": "CAP-01",
+      "assignees": [
+        "hubertsangil",
+        "jimcsy"
+      ]
     },
     {
       "id": "CAP-04",
@@ -418,7 +543,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "San Gil",
-      "parent_draft": "CAP-01"
+      "parent_draft": "CAP-01",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "CAP-05",
@@ -430,7 +558,11 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Busque + San Gil",
-      "parent_draft": "CAP-02"
+      "parent_draft": "CAP-02",
+      "assignees": [
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "OPT-01",
@@ -443,7 +575,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Cuasay",
-      "parent_draft": "OPT-01"
+      "parent_draft": "OPT-01",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "OPT-02",
@@ -455,7 +590,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Cuasay",
-      "parent_draft": "OPT-01"
+      "parent_draft": "OPT-01",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "OPT-03",
@@ -467,7 +605,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Cuasay",
-      "parent_draft": "OPT-02"
+      "parent_draft": "OPT-02",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "OPT-04",
@@ -480,7 +621,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Cuasay",
-      "parent_draft": "OPT-02"
+      "parent_draft": "OPT-02",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "HSI-01",
@@ -494,7 +638,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Busque",
-      "parent_draft": "HSI-01"
+      "parent_draft": "HSI-01",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "HSI-02",
@@ -506,7 +653,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Busque",
-      "parent_draft": "HSI-01"
+      "parent_draft": "HSI-01",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "HSI-03",
@@ -520,7 +670,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Busque",
-      "parent_draft": "HSI-01"
+      "parent_draft": "HSI-01",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "FLOW-01",
@@ -534,7 +687,11 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "San Gil + Busque",
-      "parent_draft": "FLOW-01"
+      "parent_draft": "FLOW-01",
+      "assignees": [
+        "hubertsangil",
+        "NeoTato"
+      ]
     },
     {
       "id": "FLOW-02",
@@ -548,7 +705,11 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Busque + Cuasay",
-      "parent_draft": "FLOW-01"
+      "parent_draft": "FLOW-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy"
+      ]
     },
     {
       "id": "FLOW-03",
@@ -562,7 +723,11 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Busque + San Gil",
-      "parent_draft": "FLOW-01 / DATA-02"
+      "parent_draft": "FLOW-01 / DATA-02",
+      "assignees": [
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "FLOW-04",
@@ -574,7 +739,10 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "San Gil",
-      "parent_draft": "FLOW-01"
+      "parent_draft": "FLOW-01",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "REC-01",
@@ -587,7 +755,11 @@
       "priority": "P0",
       "phase": "M3",
       "suggested_owner": "Busque + San Gil",
-      "parent_draft": "REC-01"
+      "parent_draft": "REC-01",
+      "assignees": [
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "REC-02",
@@ -600,7 +772,11 @@
       "priority": "P0",
       "phase": "M3",
       "suggested_owner": "Busque + San Gil",
-      "parent_draft": "REC-01"
+      "parent_draft": "REC-01",
+      "assignees": [
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "REC-03",
@@ -613,7 +789,11 @@
       "priority": "P0",
       "phase": "M3",
       "suggested_owner": "Busque + San Gil",
-      "parent_draft": "REC-01"
+      "parent_draft": "REC-01",
+      "assignees": [
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "REC-04",
@@ -627,7 +807,11 @@
       "priority": "P0",
       "phase": "M3",
       "suggested_owner": "Busque + San Gil",
-      "parent_draft": "REC-02"
+      "parent_draft": "REC-02",
+      "assignees": [
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "PROF-01",
@@ -640,7 +824,11 @@
       "priority": "P0",
       "phase": "M3",
       "suggested_owner": "Cuasay + San Gil",
-      "parent_draft": "PROF-01"
+      "parent_draft": "PROF-01",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "MAP-01",
@@ -652,7 +840,10 @@
       "priority": "P0",
       "phase": "M0",
       "suggested_owner": "San Gil",
-      "parent_draft": "DEC-05"
+      "parent_draft": "DEC-05",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "MAP-02",
@@ -665,7 +856,10 @@
       "priority": "P1",
       "phase": "M3",
       "suggested_owner": "San Gil",
-      "parent_draft": "MAP-01"
+      "parent_draft": "MAP-01",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "MAP-03",
@@ -678,7 +872,10 @@
       "priority": "P1",
       "phase": "M3",
       "suggested_owner": "San Gil",
-      "parent_draft": "MAP-01"
+      "parent_draft": "MAP-01",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "MAP-04",
@@ -691,7 +888,10 @@
       "priority": "P1",
       "phase": "M3",
       "suggested_owner": "San Gil",
-      "parent_draft": "MAP-02"
+      "parent_draft": "MAP-02",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "MAP-05",
@@ -703,7 +903,10 @@
       "priority": "P1",
       "phase": "M3",
       "suggested_owner": "San Gil",
-      "parent_draft": "MAP-02"
+      "parent_draft": "MAP-02",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "EXP-01",
@@ -716,7 +919,10 @@
       "priority": "P1",
       "phase": "M3",
       "suggested_owner": "Busque",
-      "parent_draft": "EXP-01"
+      "parent_draft": "EXP-01",
+      "assignees": [
+        "NeoTato"
+      ]
     },
     {
       "id": "EXP-02",
@@ -728,7 +934,11 @@
       "priority": "P1",
       "phase": "M3",
       "suggested_owner": "Busque + San Gil",
-      "parent_draft": "EXP-01"
+      "parent_draft": "EXP-01",
+      "assignees": [
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "CLOUD-01",
@@ -742,7 +952,10 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay",
-      "parent_draft": "CLOUD-01"
+      "parent_draft": "CLOUD-01",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "CLOUD-02",
@@ -754,7 +967,10 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay",
-      "parent_draft": "CLOUD-01"
+      "parent_draft": "CLOUD-01",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "CLOUD-03",
@@ -767,7 +983,10 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay",
-      "parent_draft": "CLOUD-01"
+      "parent_draft": "CLOUD-01",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "PROF-02",
@@ -780,7 +999,10 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay",
-      "parent_draft": "PROF-02"
+      "parent_draft": "PROF-02",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "PROF-03",
@@ -794,7 +1016,12 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "PROF-02"
+      "parent_draft": "PROF-02",
+      "assignees": [
+        "jimcsy",
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "SYNC-01",
@@ -808,7 +1035,11 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay + San Gil",
-      "parent_draft": "SYNC-01"
+      "parent_draft": "SYNC-01",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "SYNC-02",
@@ -822,7 +1053,11 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "SYNC-01"
+      "parent_draft": "SYNC-01",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "SYNC-03",
@@ -835,7 +1070,11 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "SYNC-01"
+      "parent_draft": "SYNC-01",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "SYNC-04",
@@ -848,7 +1087,10 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay",
-      "parent_draft": "SYNC-01"
+      "parent_draft": "SYNC-01",
+      "assignees": [
+        "jimcsy"
+      ]
     },
     {
       "id": "SYNC-05",
@@ -861,7 +1103,12 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "SYNC-02"
+      "parent_draft": "SYNC-02",
+      "assignees": [
+        "jimcsy",
+        "NeoTato",
+        "hubertsangil"
+      ]
     },
     {
       "id": "SYNC-06",
@@ -875,7 +1122,11 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "SYNC-03"
+      "parent_draft": "SYNC-03",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "PRIV-01",
@@ -888,7 +1139,11 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "San Gil + Cuasay",
-      "parent_draft": "PRIV-01"
+      "parent_draft": "PRIV-01",
+      "assignees": [
+        "hubertsangil",
+        "jimcsy"
+      ]
     },
     {
       "id": "PRIV-02",
@@ -901,7 +1156,11 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay + San Gil",
-      "parent_draft": "PRIV-01"
+      "parent_draft": "PRIV-01",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "PRIV-03",
@@ -914,12 +1173,16 @@
       "priority": "P1",
       "phase": "M4",
       "suggested_owner": "Cuasay + San Gil",
-      "parent_draft": "PRIV-01"
+      "parent_draft": "PRIV-01",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "UX-01",
       "title": "[UX-01] Apply approved Linaw navigation and reusable field controls",
-      "body": "## Outcome\n\nApply approved Linaw navigation and reusable field controls.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Scaffold uses hardcoded colors and four tabs while design/PRD define five destinations. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §8; docs/DESIGN_SYSTEM.md.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** San Gil\n\n**Refines previous draft:** FLOW-01 / REC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Reconcile Capture/Map/History/Species/Settings labels and shared controls with the approved design system.\n- [ ] Use consistent offline/busy/error/save-status wording without implying unfinished features are available.\n\n## Verification\n\nReview actual rendered navigation/controls against design references on both platforms.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-05** (replace with actual issue link on publication).\n- Blocked by **FLOW-04** (replace with actual issue link on publication).\n- Blocked by **REC-01** (replace with actual issue link on publication).\n- Blocked by **PROF-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nnavigation labels/theme; shared field/status components\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:UX-01 -->\n",
+      "body": "## Outcome\n\nApply approved Linaw navigation and reusable field controls.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Scaffold uses hardcoded colors and four tabs while design/PRD define five destinations. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §8; docs/DESIGN_SYSTEM.md.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** San Gil\n\n**Refines previous draft:** FLOW-01 / REC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Reconcile Capture/Map/History/Species/Settings labels and shared controls with the approved design system.\n- [ ] Use consistent offline/busy/error/save-status wording without implying unfinished features are available.\n\n## Verification\n\nReview actual rendered navigation/controls against design references on both platforms.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-05** (replace with actual issue link on publication).\n- Blocked by **FLOW-04** (replace with actual issue link on publication).\n- Blocked by **REC-01** (replace with actual issue link on publication).\n- Blocked by **PROF-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nnavigation labels/theme; shared field/status components\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n**Update (f655479):** the theme tokens and the shared component kit (`ISDA/src/components`) have landed, and Auth/Capture now use them. What's left is the five-tab navigation and the screens that don't exist yet.\n\n<!-- linaw-fine-task:UX-01 -->\n",
       "depends_on": [
         "SET-05",
         "FLOW-04",
@@ -929,7 +1192,10 @@
       "priority": "P1",
       "phase": "M3",
       "suggested_owner": "San Gil",
-      "parent_draft": "FLOW-01 / REC-01"
+      "parent_draft": "FLOW-01 / REC-01",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "UX-02",
@@ -943,7 +1209,10 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "San Gil",
-      "parent_draft": "QA-01 / QA-03"
+      "parent_draft": "QA-01 / QA-03",
+      "assignees": [
+        "hubertsangil"
+      ]
     },
     {
       "id": "QA-01",
@@ -962,7 +1231,12 @@
       "priority": "P0",
       "phase": "M2",
       "suggested_owner": "Team",
-      "parent_draft": "QA-01"
+      "parent_draft": "QA-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "QA-02",
@@ -975,7 +1249,11 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "QA-02"
+      "parent_draft": "QA-02",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "QA-03",
@@ -990,7 +1268,11 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "Busque + Cuasay",
-      "parent_draft": "QA-02"
+      "parent_draft": "QA-02",
+      "assignees": [
+        "NeoTato",
+        "jimcsy"
+      ]
     },
     {
       "id": "QA-04",
@@ -1005,7 +1287,11 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "Cuasay + Busque",
-      "parent_draft": "QA-03"
+      "parent_draft": "QA-03",
+      "assignees": [
+        "jimcsy",
+        "NeoTato"
+      ]
     },
     {
       "id": "QA-05",
@@ -1021,7 +1307,12 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "Team",
-      "parent_draft": "QA-03"
+      "parent_draft": "QA-03",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "REL-01",
@@ -1034,7 +1325,12 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "Team",
-      "parent_draft": "REL-01"
+      "parent_draft": "REL-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "REL-02",
@@ -1047,7 +1343,12 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "Team",
-      "parent_draft": "REL-01"
+      "parent_draft": "REL-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     },
     {
       "id": "REL-03",
@@ -1061,7 +1362,11 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "Busque + Cuasay",
-      "parent_draft": "REL-01"
+      "parent_draft": "REL-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy"
+      ]
     },
     {
       "id": "REL-04",
@@ -1078,7 +1383,12 @@
       "priority": "P1",
       "phase": "M5",
       "suggested_owner": "Team; San Gil compiles",
-      "parent_draft": "REL-01"
+      "parent_draft": "REL-01",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ]
     }
   ]
 }

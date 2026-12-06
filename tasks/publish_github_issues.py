@@ -99,11 +99,36 @@ def resolved_body(task, published):
     return body
 
 
+AREA_NAMES = {
+    "SET": "setup", "POL": "policy", "MOD": "science-model", "AUTH": "auth",
+    "DATA": "data", "HSI": "hsi", "CAP": "capture", "OPT": "optics",
+    "FLOW": "assessment-flow", "REC": "records", "PROF": "profiles", "MAP": "map",
+    "EXP": "export", "CLOUD": "cloud", "SYNC": "sync", "PRIV": "privacy",
+    "UX": "ux", "QA": "qa", "REL": "release",
+}
+
+
+def task_labels(task):
+    return [f"phase:{task['phase']}", f"priority:{task['priority']}",
+            f"area:{AREA_NAMES[task['id'].split('-')[0]]}"]
+
+
+def ensure_labels(tasks):
+    existing = set(gh(["label", "list", "--repo", REPOSITORY, "--limit", "500",
+                       "--json", "name", "--jq", ".[].name"]).splitlines())
+    colors = {"phase": "c5def5", "priority": "d93f0b", "area": "0e8a16"}
+    for label in sorted({l for t in tasks for l in task_labels(t)}):
+        if label not in existing:
+            gh(["label", "create", label, "--repo", REPOSITORY,
+                "--color", colors[label.split(":")[0]]])
+
+
 def publish(tasks):
     if not shutil.which("gh"):
         raise RuntimeError("Install GitHub CLI, then explicitly authenticate with gh auth login.")
     gh(["auth", "status", "--hostname", "github.com"])
     remote = read_remote_issues()
+    ensure_labels(tasks)
     state = {"repository": REPOSITORY, "issues": {}}
     if STATE_FILE.exists():
         state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
@@ -126,6 +151,7 @@ def publish(tasks):
                     output = gh([
                         "issue", "create", "--repo", REPOSITORY,
                         "--title", task["title"], "--body-file", str(body_file),
+                        "--label", ",".join(task_labels(task)),
                     ])
                     match = re.search(
                         rf"https://github\.com/{re.escape(REPOSITORY)}/issues/(\d+)", output

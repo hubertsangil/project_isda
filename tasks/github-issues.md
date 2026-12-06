@@ -1,6 +1,6 @@
 # Project Linaw — Prepared GitHub issue backlog
 
-Status: **Drafted locally; no issues have been created on GitHub.**
+Status: **Superseded.** The live backlog is the 17 coarse issues #84–#100 (see [coarse-backlog.json](coarse-backlog.json) and [coarsen_backlog.py](coarsen_backlog.py)). The fine-grained #1–#83 are closed.
 
 **December 6 update:** use [issue-backlog.md](issue-backlog.md) and its structured manifest for the current 83-task refinement against the committed application scaffold. The 35 broad drafts below are retained as parent/context references; do not publish both backlogs. GitHub publication remains blocked and no real issue numbers are claimed.
 
