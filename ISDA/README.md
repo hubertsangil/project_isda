@@ -70,7 +70,7 @@ npm run ios
 ```
 
 ### Verification Status
-- **Blocker (2026-12-06):** Local dev machine currently has only Xcode CommandLineTools active (`/Library/Developer/CommandLineTools`) and no CocoaPods environment. Update this section with commit SHA, Xcode/macOS version, and simulator/physical-device evidence once verified.
+- **Verified (2026-12-06):** Built and launched cleanly on **iOS 27.2 Simulator** (`iPhone Duo`, `arm64`) using **Xcode 27.2 (`27B52`)**, **Ruby 2.6.10**, and **CocoaPods 1.15.2** (`98` pods installed, including `VisionCamera 5.2.5`, `NitroModules 0.37.2`, `NitroImage 0.15.2`, `MapLibreReactNative 11.5.2` via `$MLRN.post_install(installer)`, `react-native-skia 2.14.0`, and `op-sqlite 19.0.7`). Physical-device smoke test pending USB signing verification.
 
 ## What CI Does Not Prove
 GitHub Actions (`.github/workflows/ci.yml`) runs `npm ci`, `npm run typecheck`, `npm run lint`, and `npm test` on Ubuntu. It does **not** prove native Android/iOS compilation, camera/GPS hardware permissions, or physical-device behavior.
