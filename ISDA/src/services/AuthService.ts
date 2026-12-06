@@ -14,7 +14,6 @@ import {
 import * as SecureStore from 'react-native-keychain';
 import type { User } from '@supabase/supabase-js';
 
-const AUTH_TOKEN_KEY = 'auth_tokens';
 const OFFLINE_SESSION_KEY = 'offline_session';
 
 export interface AuthResult {
@@ -88,7 +87,6 @@ class AuthService {
     try {
       const credentials = await SecureStore.getGenericPassword({
         service: 'isda-auth',
-        account: OFFLINE_SESSION_KEY,
       });
 
       if (credentials) {
@@ -117,7 +115,6 @@ class AuthService {
     try {
       await SecureStore.resetGenericPassword({
         service: 'isda-auth',
-        account: OFFLINE_SESSION_KEY,
       });
     } catch (error) {
       console.warn('Failed to clear cached session:', error);
