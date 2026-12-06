@@ -246,7 +246,8 @@ The retry row makes uploads idempotent: the server stores the last applied `(dev
 
 Notes on the table:
 
-- `acked_rev` never goes backwards, and a response whose `submitted_rev` is at or below the current `acked_rev` is a late duplicate and is ignored.
+- `acked_rev` never goes backwards. **For note-write outcomes only** (`applied` and `superseded`), a response whose `submitted_rev` is at or below the current `acked_rev` is a late duplicate and is ignored.
+- `deleted` and `backup_cleared` are **never** dropped on the basis of `submitted_rev`, because they report a state of the survey or account, not of the revision that was sent; a repeat can legitimately carry an already-acknowledged revision. They are always applied by their own rules, both of which are idempotent: `deleted` by §5.2 (deleting a survey that is already gone does nothing), and `backup_cleared` by §6.3, keyed on the epoch (a response whose epoch the phone has already adopted does nothing).
 - Only the response's own fields change. A response never overwrites local notes newer than `submitted_rev`.
 - In the `superseded` case with no newer edit, survey detail shows: "These notes were replaced by a newer edit from another device." with **Use my notes** (which makes a new local edit) and **Dismiss**. No text is lost silently.
 - A batch is up to 50 surveys (F-09). Each item has its own result, so a partial failure retries only the failed items.
