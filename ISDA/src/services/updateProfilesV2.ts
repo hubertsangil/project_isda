@@ -1,4 +1,4 @@
-import type { DB } from '@op-engineering/op-sqlite';
+import type { DB, Transaction } from '@op-engineering/op-sqlite';
 import { validateProfileCurve } from './profileCurve';
 
 function nonEmptyText(value: unknown): string {
@@ -35,11 +35,30 @@ function prepareProfile(input: unknown) {
     commonName: nonEmptyText(profile.common_name),
     localName: nonEmptyText(profile.local_name),
     scientificName: nonEmptyText(profile.scientific_name),
-    temperature: JSON.stringify(temperature),
-    salinity: JSON.stringify(salinity),
-    citations: JSON.stringify(citations),
+    temperature,
+    salinity,
+    citations: citations as string[],
     publishedAt,
   };
+}
+
+export async function readCurrentProfilesV2(db: Pick<Transaction, 'execute'>) {
+  const {rows} = await db.execute(
+    `SELECT species_id, profile_version, common_name, local_name, scientific_name,
+            temperature_breakpoints, salinity_breakpoints, citations, published_at
+     FROM species_profiles WHERE is_current = 1 ORDER BY common_name, species_id`,
+  );
+  if (rows.length !== 5) throw new Error('Five current species profiles are required');
+  const profiles = rows.map(row => prepareProfile({
+    ...row,
+    temperature_breakpoints: JSON.parse(String(row.temperature_breakpoints)),
+    salinity_breakpoints: JSON.parse(String(row.salinity_breakpoints)),
+    citations: JSON.parse(String(row.citations)),
+  }));
+  if (new Set(profiles.map(profile => profile.id)).size !== 5) {
+    throw new Error('Five distinct current species profiles are required');
+  }
+  return profiles;
 }
 
 export async function applyProfileUpdateV2(db: Pick<DB, 'transaction'>, payload: unknown): Promise<void> {
@@ -77,7 +96,8 @@ export async function applyProfileUpdateV2(db: Pick<DB, 'transaction'>, payload:
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
         [
           profile.id, profile.version, profile.commonName, profile.localName, profile.scientificName,
-          profile.temperature, profile.salinity, profile.citations, profile.publishedAt,
+          JSON.stringify(profile.temperature), JSON.stringify(profile.salinity),
+          JSON.stringify(profile.citations), profile.publishedAt,
         ],
       );
     }

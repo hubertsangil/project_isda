@@ -1,5 +1,5 @@
 import type { Transaction } from '@op-engineering/op-sqlite';
-import { applyProfileUpdateV2 } from './updateProfilesV2';
+import { applyProfileUpdateV2, readCurrentProfilesV2 } from './updateProfilesV2';
 
 const speciesIds = ['tilapia_nile', 'milkfish', 'catfish_african', 'snakehead_striped', 'carp_common'];
 const profiles = speciesIds.map(speciesId => ({
@@ -59,4 +59,24 @@ test('rejects a stale or unknown version before changing the current set', async
       .rejects.toThrow('Every species');
     expect(db.execute).toHaveBeenCalledTimes(1);
   }
+});
+
+test('reads and validates the current SQLite profiles for display', async () => {
+  const rows = profiles.map(profile => ({
+    ...profile,
+    temperature_breakpoints: JSON.stringify(profile.temperature_breakpoints),
+    salinity_breakpoints: JSON.stringify(profile.salinity_breakpoints),
+    citations: JSON.stringify(profile.citations),
+  }));
+  const db = {execute: jest.fn(async () => ({rows, rowsAffected: 0}))};
+  const current = await readCurrentProfilesV2(db);
+  expect(db.execute).toHaveBeenCalledWith(expect.stringContaining('WHERE is_current = 1'));
+  expect(current[0]).toMatchObject({
+    id: speciesIds[0],
+    version: 2,
+    temperature: profiles[0].temperature_breakpoints,
+    citations: profiles[0].citations,
+  });
+  rows[0].salinity_breakpoints = '[[0,2],[20,0]]';
+  await expect(readCurrentProfilesV2(db)).rejects.toThrow('invalid suitability curve');
 });
