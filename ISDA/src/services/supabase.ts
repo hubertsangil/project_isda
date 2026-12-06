@@ -29,18 +29,18 @@ export const supabase: SupabaseClient = createClient(
     storage: {
       getItem: async (key: string) => {
         try {
-          const credentials = await SecureStore.getGenericPassword({ service: 'supabase-auth', account: key });
+          const credentials = await SecureStore.getGenericPassword({ service: `supabase-auth:${key}` });
           return credentials ? credentials.password : null;
         } catch {
           return null;
         }
       },
       setItem: async (key: string, value: string) => {
-        await SecureStore.setGenericPassword(key, value, { service: 'supabase-auth' });
+        await SecureStore.setGenericPassword(key, value, { service: `supabase-auth:${key}` });
       },
       removeItem: async (key: string) => {
         try {
-          await SecureStore.resetGenericPassword({ service: 'supabase-auth', account: key });
+          await SecureStore.resetGenericPassword({ service: `supabase-auth:${key}` });
         } catch {
           // Ignore errors
         }
