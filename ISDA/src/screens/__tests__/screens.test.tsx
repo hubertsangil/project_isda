@@ -35,6 +35,7 @@ jest.mock('../../services/AuthService', () => ({
 
 import { AuthScreen } from '../AuthScreen/AuthScreen';
 import { CaptureScreen } from '../CaptureScreen/CaptureScreen';
+import { SpeciesScreen } from '../SpeciesScreen/SpeciesScreen';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
@@ -55,6 +56,23 @@ const pressable = (tree: ReactTestRenderer.ReactTestRenderer, label: string) =>
   tree.root.find(n => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function');
 const input = (tree: ReactTestRenderer.ReactTestRenderer, label: string) =>
   tree.root.find(n => n.props.accessibilityLabel === label && typeof n.props.onChangeText === 'function');
+
+test('species: displays all five offline profiles and reveals their provenance', () => {
+  const tree = render(<SpeciesScreen />);
+  for (const label of ['Nile Tilapia, Tilapia', 'Milkfish, Bangus', 'African Catfish, Hito', 'Striped Snakehead, Dalag', 'Common Carp, Carpa']) {
+    expect(pressable(tree, label).props.accessibilityState.expanded).toBe(false);
+  }
+  ReactTestRenderer.act(() => pressable(tree, 'Milkfish, Bangus').props.onPress());
+  expect(pressable(tree, 'Milkfish, Bangus').props.accessibilityState.expanded).toBe(true);
+  expect(textOf(tree)).toContain('Profile version');
+  expect(textOf(tree)).toContain('https://www.seafdec.org.ph/milkfish/');
+  expect(textOf(tree)).toContain('ppt');
+  expect(textOf(tree)).toContain('°C');
+  ReactTestRenderer.act(() => pressable(tree, 'Striped Snakehead, Dalag').props.onPress());
+  expect(pressable(tree, 'Milkfish, Bangus').props.accessibilityState.expanded).toBe(false);
+  expect(textOf(tree)).toContain('https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/49');
+  ReactTestRenderer.act(() => tree.unmount());
+});
 
 test('auth: labelled fields, one primary, plain-language errors', async () => {
   const tree = render(<AuthScreen />);
