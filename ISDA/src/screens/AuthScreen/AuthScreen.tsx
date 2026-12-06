@@ -23,17 +23,27 @@ const friendlyAuthError = (kind: Parameters<typeof friendly>[0], isSignUp: boole
 
 export const AuthScreen = ({
   onForgotPassword,
+  reauthEmail,
+  onDone,
 }: {
   /** Opens the reset-password request, prefilled with the typed email. */
   onForgotPassword?: (email: string) => void;
+  /**
+   * "Sign in again" from cloud paused (DATA_POLICY §1.4): sign-in only,
+   * prefilled. The same account clears the pause; another one is a switch.
+   */
+  reauthEmail?: string;
+  /** Reauth only: called after signing in, and by Cancel. */
+  onDone?: () => void;
 }): React.ReactElement => {
+  const reauth = reauthEmail !== undefined;
   const s = useStyles();
   const authState = useAuthState();
   const notice = authState.status === 'signedOut' ? authState.notice : undefined;
   const [canResend, setCanResend] = useState(false);
   const [resending, setResending] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(reauthEmail ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -79,6 +89,7 @@ export const AuthScreen = ({
         }
       } else {
         const result = await authService.signIn(email.trim(), password);
+        if (result.ok) onDone?.();
         if (!result.ok) {
           setFormError(friendlyAuthError(result.error.kind, false));
           setCanResend(result.error.kind === 'emailNotConfirmed');
@@ -128,12 +139,14 @@ export const AuthScreen = ({
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <View style={s.header}>
           <Text variant="largeTitle" accessibilityRole="header">
-            {isSignUp ? 'Create account' : 'Sign in'}
+            {isSignUp ? 'Create account' : reauth ? 'Sign in again' : 'Sign in'}
           </Text>
           <Text variant="body" color="slate">
             {isSignUp
               ? 'You need internet once to create your account. After that, Linaw works offline.'
-              : 'Sign in to see your surveys. After the first sign-in, Linaw works offline.'}
+              : reauth
+                ? 'Sign in to back up your surveys again. Your surveys on this phone are safe.'
+                : 'Sign in to see your surveys. After the first sign-in, Linaw works offline.'}
           </Text>
         </View>
 
@@ -230,12 +243,16 @@ export const AuthScreen = ({
           />
         ) : null}
 
-        <Button
-          variant="plain"
-          label={isSignUp ? 'I have an account' : 'Create an account'}
-          onPress={toggleMode}
-          disabled={loading}
-        />
+        {reauth ? (
+          <Button variant="plain" label="Cancel" onPress={() => onDone?.()} disabled={loading} />
+        ) : (
+          <Button
+            variant="plain"
+            label={isSignUp ? 'I have an account' : 'Create an account'}
+            onPress={toggleMode}
+            disabled={loading}
+          />
+        )}
 
         <Text variant="footnote" color="slate" align="center">
           By continuing, you agree to the Terms of Service and Privacy Policy.

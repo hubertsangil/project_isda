@@ -5,10 +5,14 @@
 import type { AuthErrorKind, AuthNotice } from '../../services/AuthService';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** The password rule, shown up front so the server never has to reject it. */
-export const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-export const PASSWORD_RULE =
-  '8 or more characters, with an uppercase and a lowercase letter, a number and one of @ $ ! % * ? &';
+/**
+ * The password rule (PRD F-01): 8 or more characters with at least one letter
+ * and one number; any other characters are allowed. Supabase must match:
+ * Auth → Providers → Email → minimum length 8, "Letters and digits" (README).
+ * Shown up front so the server never has to reject it.
+ */
+export const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/s;
+export const PASSWORD_RULE = '8 or more characters, with at least one letter and one number';
 
 export type AuthAction = 'signIn' | 'signUp' | 'reset' | 'newPassword' | 'resend';
 

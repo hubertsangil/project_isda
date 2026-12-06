@@ -7,9 +7,14 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackScreenProps,
+} from '@react-navigation/native-stack';
 import { CaptureScreen } from '../../screens/CaptureScreen/CaptureScreen';
 import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
+import { AuthScreen } from '../../screens/AuthScreen/AuthScreen';
+import { useAuthState } from '../auth/AuthProvider';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon, type IconName } from '../../components/Icon';
 import { useTheme } from '../../theme';
@@ -72,6 +77,31 @@ const SpeciesPlaceholder = (): React.ReactElement => (
   />
 );
 
+type SettingsStackParamList = { SettingsHome: undefined; SignInAgain: undefined };
+const SettingsStackNav = createNativeStackNavigator<SettingsStackParamList>();
+
+const SettingsHome = ({
+  navigation,
+}: NativeStackScreenProps<SettingsStackParamList, 'SettingsHome'>): React.ReactElement => (
+  <SettingsScreen onSignInAgain={() => navigation.navigate('SignInAgain')} />
+);
+
+/** DATA_POLICY §1.4: from cloud paused, sign in online to resume backup. */
+const SignInAgain = ({
+  navigation,
+}: NativeStackScreenProps<SettingsStackParamList, 'SignInAgain'>): React.ReactElement => {
+  const state = useAuthState();
+  const email = state.status === 'signedIn' ? state.account.email : '';
+  return <AuthScreen reauthEmail={email} onDone={() => navigation.goBack()} />;
+};
+
+const SettingsStack = (): React.ReactElement => (
+  <SettingsStackNav.Navigator screenOptions={{ headerShown: false }}>
+    <SettingsStackNav.Screen name="SettingsHome" component={SettingsHome} />
+    <SettingsStackNav.Screen name="SignInAgain" component={SignInAgain} />
+  </SettingsStackNav.Navigator>
+);
+
 const CaptureStack = (): React.ReactElement => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="CaptureHome" component={CaptureScreen} />
@@ -106,7 +136,7 @@ export const MainNavigator = (): React.ReactElement => {
       <Tab.Screen name="Surveys" component={SurveysPlaceholder} options={{ title: 'Surveys' }} />
       <Tab.Screen name="Map" component={MapPlaceholder} options={{ title: 'Map' }} />
       <Tab.Screen name="Species" component={SpeciesPlaceholder} options={{ title: 'Species' }} />
-      <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
+      <Tab.Screen name="Settings" component={SettingsStack} options={{ title: 'Settings' }} />
     </Tab.Navigator>
   );
 };

@@ -36,7 +36,12 @@ function confirmLogout(): Promise<boolean> {
   });
 }
 
-export const SettingsScreen = (): React.ReactElement => {
+export const SettingsScreen = ({
+  onSignInAgain,
+}: {
+  /** Opens "Sign in again" when cloud work is paused. */
+  onSignInAgain?: () => void;
+} = {}): React.ReactElement => {
   const s = useStyles();
   const insets = useSafeAreaInsets();
   const authService = useAuthService();
@@ -66,7 +71,12 @@ export const SettingsScreen = (): React.ReactElement => {
       <SectionLabel first>Account</SectionLabel>
       <View style={s.section}>
         {account?.cloudPaused ? (
-          <Banner tone="warning" title="Sign in again to back up." detail="Your surveys on this phone are safe." />
+          <Banner
+            tone="warning"
+            title="Sign in again to back up."
+            detail="Your surveys on this phone are safe."
+            action={onSignInAgain ? { label: 'Sign in', onPress: onSignInAgain } : undefined}
+          />
         ) : null}
         <Card>
           <Text variant="callout" color="slate">
