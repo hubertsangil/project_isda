@@ -27,8 +27,12 @@ const initialize = async (): Promise<void> => {
   try {
     await connection.execute('PRAGMA foreign_keys = ON;');
     await connection.transaction(async tx => {
+      const currentVersion = await readSchemaVersion(tx);
+      if (currentVersion > SCHEMA_VERSION) {
+        throw new Error('This data was made by a newer version of Linaw');
+      }
       await createTables(tx);
-      await runMigrations(tx);
+      await runMigrations(tx, currentVersion);
       await seedSpeciesProfiles(tx);
     });
     db = connection;
@@ -118,14 +122,25 @@ const createTables = async (db: QueryExecutor): Promise<void> => {
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_recommendations_species_id ON survey_recommendations(species_id);`);
 };
 
-const runMigrations = async (db: QueryExecutor): Promise<void> => {
-
-  // Get current schema version
+const readSchemaVersion = async (db: QueryExecutor): Promise<number> => {
+  const meta = await db.execute(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'app_meta';",
+  );
+  if (meta.rows.length === 0) return 0;
   const result = await db.execute(
     `SELECT value FROM app_meta WHERE key = 'schema_version';`
   );
+  if (result.rows.length === 0) return 0;
 
-  const currentVersion = result.rows.length > 0 ? parseInt(result.rows[0].value) : 0;
+  const value = result.rows[0].value;
+  const version = Number(value);
+  if (!/^[1-9]\d*$/.test(String(value)) || !Number.isSafeInteger(version)) {
+    throw new Error('Invalid local database schema version');
+  }
+  return version;
+};
+
+const runMigrations = async (db: QueryExecutor, currentVersion: number): Promise<void> => {
 
   if (currentVersion < SCHEMA_VERSION) {
     // Migration logic would go here for future versions
@@ -338,10 +353,7 @@ export const updateSurveyNotes = async (
   notes: string,
 ): Promise<boolean> => {
   if (!db) throw new Error('Database not initialized');
-  const trimmed = notes.trim();
-  if (Array.from(trimmed).length > 500) {
-    throw new Error('Survey notes must be at most 500 characters');
-  }
+  const trimmed = normalizeNotes(notes);
 
   const result = await db.execute(
     `UPDATE surveys
@@ -372,6 +384,14 @@ const insertRecommendations = async (
   }
 };
 
+const normalizeNotes = (notes: string): string => {
+  const trimmed = notes.trim();
+  if (Array.from(trimmed).length > 500) {
+    throw new Error('Survey notes must be at most 500 characters');
+  }
+  return trimmed;
+};
+
 export const saveAssessment = async (
   ownerUid: string,
   survey: Survey,
@@ -380,6 +400,17 @@ export const saveAssessment = async (
   if (!db) throw new Error('Database not initialized');
   if (!ownerUid.trim() || survey.owner_uid !== ownerUid) {
     throw new Error('Assessment owner must match the active account');
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(survey.survey_id)) {
+    throw new Error('Assessment requires a version 4 survey UUID');
+  }
+  const capturedAt = new Date(survey.captured_at);
+  if (
+    !Number.isFinite(capturedAt.getTime()) ||
+    (capturedAt.toISOString() !== survey.captured_at &&
+      capturedAt.toISOString().replace('.000Z', 'Z') !== survey.captured_at)
+  ) {
+    throw new Error('Assessment requires a valid UTC capture timestamp');
   }
   const inRange = (value: number | null, min: number, max: number) =>
     value !== null && Number.isFinite(value) && value >= min && value <= max;
@@ -411,9 +442,17 @@ export const saveAssessment = async (
     throw new Error('Assessment requires five distinct ranked recommendations');
   }
 
+  const pendingSurvey: Survey = {
+    ...survey,
+    captured_at: capturedAt.toISOString(),
+    notes: survey.notes === null ? null : normalizeNotes(survey.notes),
+    sync_status: 'pending',
+    updated_at: new Date().toISOString(),
+  };
+  const results = recommendations.map(result => ({...result}));
   await db.transaction(async tx => {
-    await insertSurvey(tx, {...survey, sync_status: 'pending'});
-    await insertRecommendations(tx, recommendations);
+    await insertSurvey(tx, pendingSurvey);
+    await insertRecommendations(tx, results);
   });
 };
 
