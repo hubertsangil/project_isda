@@ -4,7 +4,7 @@
 | --- | --- |
 | Full name | Image-based Water Assessment and Fish Habitat Suitability Mapping System |
 | Name | *Linaw* (Filipino: "clarity", as in clear water). Renamed from "Project ISDA" in v0.3 because the earlier name and "Species Determination" suggested fish identification from images, which is a non-goal (§2). |
-| Version | 0.3 — implementation baseline draft (renamed to Linaw) |
+| Version | 0.4 — implementation baseline draft (science model proposed) |
 | Date | December 6, 2026 |
 | Status | Draft for team review; no feature is claimed as implemented or tested |
 | Product owners | Busque, Eon Maxell P.; Cuasay, Genesis Jim C.; San Gil, Hubert Ross O. |
@@ -23,7 +23,7 @@ Existing feature IDs are retained. Requirements inherited from the report are th
 
 Fishpond operators and municipal fisheries staff need an inexpensive way to record water-body observations, compare candidate fish species and share geotagged assessment records. Field connectivity is unreliable, and a photograph alone cannot establish all conditions needed for successful stocking.
 
-Project Linaw will let a previously authenticated user capture a water-surface photograph, obtain a GPS fix, estimate Forel-Ule water color and relative turbidity on the phone, enter temperature and salinity, and receive five ranked habitat-suitability estimates. The app will save the assessment locally, display it on a map and export it for desktop GIS. Supabase Auth provides the required online sign-in, which is needed once before offline use. Optional cloud services provide reference-profile updates and backup of survey records without photographs.
+Project Linaw will let a previously authenticated user capture a water-surface photograph, obtain a GPS fix, estimate Forel-Ule water color on the phone, enter temperature and salinity, and receive five ranked habitat-suitability estimates. The app will save the assessment locally, display it on a map and export it for desktop GIS. Supabase Auth provides the required online sign-in, which is needed once before offline use. Optional cloud services provide reference-profile updates and backup of survey records without photographs.
 
 ### Goals
 
@@ -62,7 +62,7 @@ All F-01–F-09 features are in the intended version 1 scope. P0 identifies the 
 | local-data | F-05; database setup, migrations, profile seed, survey/recommendation persistence and account filtering | None | P0 |
 | identity | F-01; online accounts, secure session storage, offline access and account lifecycle | None | P0 |
 | capture | F-02; camera, capture guidance, GPS and temporary-photo lifecycle | None | P0 |
-| optical-analysis | F-03; ROI validation, glare/shadow rejection, FU and relative turbidity | None; accepts capture output | P0 |
+| optical-analysis | F-03; ROI validation, glare/dark rejection, WACODI hue angle and FU class | None; accepts capture output | P0 |
 | species-profiles | F-08; read validated local profiles and apply validated newer profiles | local-data | P0 seed/read; P1 updates |
 | recommendations | F-04; suitability functions, HSI calculation and ranking | species-profiles | P0 |
 | assessment-workflow | F-02–F-05; orchestrate capture, analysis, manual input, scoring and atomic save | identity, capture, optical-analysis, recommendations, local-data | P0 |
@@ -82,7 +82,7 @@ Dependency direction is from each module to its listed providers. Providers do n
 | Striped Snakehead | Dalag | Channa striata |
 | Common Carp | — (none given in the report) | Cyprinus carpio |
 
-Tolerance values in Appendix E of the report are provisional inputs requiring confirmation, not approved scientific truth. Version 1 must use exactly five validated profiles.
+Tolerance values in Appendix E of the report were provisional and several were wrong; the cited replacement curves are in [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md) §3 (issue #85). Version 1 must use exactly five validated profiles.
 
 ## 5. Core journeys and application states
 
@@ -98,9 +98,9 @@ Tolerance values in Appendix E of the report are provisional inputs requiring co
 
 1. User opens Capture and follows the reticle/daylight/glare guidance.
 2. Capture a JPEG and obtain coordinates with reported accuracy ≤ 20 m within a 30-second location timeout.
-3. Extract the intended ROI; reject unusable input before computing accepted optical readings.
-4. Display FU and relative turbidity. User confirms temperature, salinity and water-body type; the report's defaults are "freshwater and 28 °C"; representing freshwater as 0 ppt is a **proposed** interpretation (D-07). Defaults must be visibly confirmed.
-5. Load five validated profiles, compute four suitability indices per species, calculate HSI and rank results.
+3. Extract the intended ROI; reject unusable input before computing accepted optical readings. The user states whether the sky is sunny or overcast, which selects the WACODI illumination correction.
+4. Display FU as water appearance. User confirms temperature, salinity and water-body type; the report's defaults are "freshwater and 28 °C"; representing freshwater as 0 ppt is a **proposed** interpretation (D-07). Defaults must be visibly confirmed.
+5. Load five validated profiles, compute temperature and salinity suitability indices per species, calculate HSI and rank results.
 6. Write the survey and all five recommendation rows in one transaction.
 7. Show ranked results and confirmed local save status; the saved survey is available in History and on the map.
 8. If backup is enabled, queue the record for a separate online sync. Backup failure must not undo local success.
@@ -161,27 +161,28 @@ After online sign-in and explicit Restore, download only the current user's back
 **Requirements**
 
 - Analyze the reticle ROI on-device, with no network analysis request or image upload.
-- Filter bright, low-saturation glare pixels and deep shadow as described in the report; reject glare ratio > 40%, unreadable images and unusably dark ROIs.
-- Convert accepted ROI color using the documented Forel-Ule/WACODI approach to FU class 1–21 and hue angle; return a relative turbidity index 0–100.
-- Label turbidity as a relative index rather than NTU. Show capture-quality errors instead of fabricated readings.
+- Use the team's own implementation of WACODI (Novoa et al. 2015) and the Novoa et al. 2013 FU hue-angle table, as specified in [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md) §1 (`optics-wacodi-1`). Do not copy GPL-licensed optical code.
+- Exclude clipped pixels; reject glare ratio (share of ROI pixels with a channel at 255) > 0.40, dark ratio (share with a channel at 0) > 0.40, unreadable images and ROIs where no tile passes WACODI's tile-selection rules. The executable reference is `docs/science/wacodi_reference.py`; the TypeScript implementation must pass the fixtures in `docs/science/test_wacodi_reference.py`.
+- Convert accepted ROI color to hue angle (degrees) and FU class 1–21, using the sunny or overcast illumination correction the user selected.
+- Do not compute turbidity in version 1: no published method derives it from a single uncalibrated photo. A grey-card calibrated mode (Leeuw & Boss 2018) is a post-v1 candidate. Show capture-quality errors instead of fabricated readings.
 - Freeze and version the implemented algorithm, thresholds, ROI rules and reference fixtures before accuracy acceptance.
 
 **Acceptance**
 
 - All valid outputs are finite and within documented ranges; invalid input produces an explicit error.
 - Glare ratio above 0.40 is rejected when ratios are represented as fractions; exactly 0.40 is not rejected by this threshold alone. Other quality checks still apply.
-- On a predeclared reference dataset, at least 80% of guided reference captures produce FU within ±1 of the reference, matching the report's target. Record dataset size, devices, lighting and failures; do not select only successful photos after testing.
+- On a predeclared reference dataset, at least 80% of eligible guided captures produce FU within ±1 of the physical reference (validation target from the report). The denominator is every eligible guided capture, and a guided capture the app rejects counts as a miss; report the guided-capture rejection rate separately. Deliberately invalid photos form a separate rejection test set and are reported separately. Record dataset size, devices, lighting and failures; do not select only successful photos after testing. Until results exist, ±1 FU is described as a target, not as Linaw's accuracy (docs/SCIENCE_MODEL.md §1.2, §2).
 - Airplane-mode optical processing succeeds. Dark/invalid/glare fixtures fail without saved survey rows.
 
 ### F-04 — HSI Species Recommendation
 
 **Requirements**
 
-- Use FU, relative turbidity, confirmed temperature and confirmed salinity against all five profiles.
-- Compute each parameter SI with the report's trapezoid function: SI = 1 inside the optimum range, falling linearly to 0 at the tolerance limits. The trapezoid form is the baseline; the numeric breakpoints for every species/parameter, endpoint inclusivity and degenerate cases (for example optimum minimum equal to tolerance minimum) must be specified before implementation is accepted (D-01).
-- Calculate `HSI = (SI_temperature × SI_salinity × SI_FU × SI_turbidity)^(1/4)`; a zero SI yields zero HSI.
+- Use confirmed temperature and confirmed salinity against all five profiles. FU is shown as water-appearance information and is not scored: no published source links FU or photo-derived turbidity to suitability for these species.
+- Compute each parameter SI with a piecewise-linear curve through cited breakpoints `(x, SI)`; the report's trapezoid is the four-point case. Curves, endpoint and degenerate-range rules are in [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md) §3 (`hsi-ts-1`).
+- Calculate `HSI = (SI_temperature × SI_salinity)^(1/2)`; a zero SI yields zero HSI. Assign classes from the unrounded score. If a validated optical factor is added later, it enters as one factor with weight ≤ 1/3 under a new model version.
 - Rank descending and assign classes: Highly Suitable ≥ 0.75; Moderately Suitable ≥ 0.50; Marginally Suitable ≥ 0.25; otherwise Unsuitable.
-- **Proposed:** deterministic ties use stable species ID order. Persist algorithm/profile provenance and per-parameter scores so results can be explained later.
+- Deterministic ties use stable species ID order; tied results are flagged so the UI shows them as equally suitable. Persist algorithm/profile provenance and per-parameter scores so results can be explained later.
 - If all scores are zero, display the five results as Unsuitable with a no-suitable-species message; do not promote the first entry as a positive recommendation.
 - Do not infer unmeasured dissolved oxygen, contaminants or guaranteed biological survival from HSI.
 
@@ -232,7 +233,7 @@ After online sign-in and explicit Restore, download only the current user's back
 **Requirements**
 
 - Export selected own surveys to an RFC 7946 FeatureCollection with Point coordinates in longitude, latitude order, using WGS 84 coordinates.
-- Include survey ID, capture time, FU, relative turbidity, manual parameters, species scores/classes and model/profile provenance when available.
+- Include survey ID, capture time, FU, hue angle, illumination setting, manual parameters, species scores/classes and model/profile provenance when available.
 - Write a `.geojson` file offline; sharing is available when the platform share capability is installed/configured.
 - Explain that exported locations/notes leave the app's account protections. Do not include tokens or credentials. **Proposed:** omit device-private photo paths, which the report's serializer reads (§3.8) but which are unusable outside the device.
 - Treat GeoJSON as an interchange artifact, not a complete backup of local photos or application state.
@@ -288,10 +289,10 @@ After online sign-in and explicit Restore, download only the current user's back
 
 | Entity | Required information | Integrity/lifecycle |
 | --- | --- | --- |
-| Species profile | Stable species ID, common/local/scientific name, numeric SI curve parameters for all four inputs, units, citations, version, update time | Five current validated profiles; preserve historical provenance; reject invalid updates |
+| Species profile | Stable species ID, common/local/scientific name, SI curve breakpoints for temperature and salinity, units, citations, version, update time | Five current validated profiles; preserve historical provenance; reject invalid updates |
 | Survey | UUID v4, owner UID, capture UTC time, coordinates, GPS accuracy, optical outputs, temperature, salinity, water-body type, notes, local photo reference/availability, update time, synchronization state | Owner-scoped access; immutable original assessment inputs for version 1; notes editable |
 | Recommendation | Survey/species IDs, HSI score, class and rank | Five unique species per complete survey; foreign keys; unique survey/species pair |
-| Recommendation provenance — proposed | Model version, profile version or snapshot, four component SIs, manual-input source/default confirmation | Must support interpretation after profile updates and restore |
+| Recommendation provenance — proposed | Model version, profile version or snapshot, component SIs, tie flag, manual-input source/default confirmation | Must support interpretation after profile updates and restore |
 | App metadata | Schema/seed versions, sync cursor(s), tile-cache metadata and preferences; the report has one global `last_sync_at`, and making it account-scoped is **proposed** | Migrations and sync state must not mix accounts |
 | Sync operation/deletion intent — proposed | Owner, survey ID, operation/version, retry/acknowledgment state | Survives restart; supports safe retry and deletion propagation |
 | Cloud backup | Survey data and recommendations, owner, stable UUID, revision/update information | No photos or device-private photo paths; server-enforced ownership |
@@ -305,15 +306,16 @@ Physical schemas, indexes and API signatures belong in implementation specificat
 | Temperature | Required, finite number; 0–45 °C inclusive |
 | Salinity | Required, finite number; 0–40 ppt inclusive; document that the current input range is narrower than some species' provisional tolerances |
 | FU class | Integer 1–21 inclusive |
-| Relative turbidity | Finite number 0–100 inclusive; unit is a relative index |
-| Glare ratio | Proposed representation: finite fraction 0–1; reject > 0.40 |
+| Hue angle | Finite number 0 ≤ α < 360 degrees; accepted water hues lie between 21 and 230 degrees (WACODI tile rules) |
+| Illumination | sunny or overcast |
+| Glare/dark ratio | Finite fraction 0–1; reject > 0.40 |
 | GPS coordinates | Finite latitude −90…90 and longitude −180…180; never substitute missing GPS with zero coordinates |
 | GPS accuracy | Finite, nonnegative, ≤ 20 m; acquisition timeout 30 seconds |
 | Water-body type | pond, river, lake or coastal |
 | Notes | Trimmed, at most 500 characters; define character-count convention in implementation |
 | SI/HSI and ranks | Finite score 0–1; five distinct species; ranks 1–5 without duplicates; classes match thresholds |
 | Time/identity | Valid UTC ISO 8601 time; stable UUID; owner derived from the active account rather than trusted from arbitrary input |
-| Hue/ROI/profile curves | Numeric hue convention, pixel-space mapping, minimum usable ROI and exact curve endpoints remain decisions in §15 |
+| Hue/ROI/profile curves | As specified in [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md); curve breakpoints strictly increasing, SI values 0–1 |
 
 Reject non-finite values, malformed payloads and incomplete profiles explicitly. Error codes must be stable within module contracts; product messages should say what happened and how the user can recover.
 
@@ -334,7 +336,7 @@ Reject non-finite values, malformed payloads and incomplete profiles explicitly.
 | --- | --- | --- |
 | NFR-01 Offline operation | After initial login/setup, capture, analysis, recommendation, local save/history and export work without network | Physical-device airplane-mode end-to-end run, including app restart |
 | NFR-02 Processing time | Report target (TC-016): "time from capture to ranked results" ≤ 3 seconds on a mid-range phone. Because the report's flow places manual parameter entry between capture and results, **proposed:** exclude user entry and GPS wait, and name the test phone | Proposed measurement: from submission of a valid captured image with confirmed parameters to ranked results; record image size, device, app build and timing distribution over at least 20 runs; target p95 ≤ 3 seconds |
-| NFR-03 Optical acceptance | FU within ±1 for at least 80% of declared guided reference captures | Freeze fixtures and protocol before measurement; publish counts and device/lighting conditions |
+| NFR-03 Optical acceptance | FU within ±1 for at least 80% of eligible guided captures, with rejected guided captures counted as misses | Freeze fixtures and protocol before measurement; publish counts and device/lighting conditions |
 | NFR-04 Integrity | No partial survey/recommendation writes or duplicate records after retry | Transaction-failure, restart and duplicate-ID tests |
 | NFR-05 Compatibility | Both Android and iOS supported; report proposes Android API 24+ and iOS 15.1+ | Confirm achievable minimum versions against the selected framework/libraries before setup; install and test on at least one physical device per platform |
 | NFR-06 Storage | Handle the report's 500 MB free-storage assumption, photo growth, full disk and tile-cache growth | Low-storage tests and documented cache/photo cleanup behavior; never delete surveys silently |
@@ -410,7 +412,7 @@ Always preserve ownership, validate external inputs, retain failed-test evidence
 - Component tests: permission/error states, parameter confirmation, offline/busy states and destructive-action confirmation.
 - Integration tests: actual repository transactions/migrations, account filtering, profile updates, backup/restore and backend access controls. Include native-device checks; pure mocks do not establish native SQLite/camera/map behavior.
 - System tests: complete physical-device workflows on Android and iOS, online and in airplane mode.
-- Field/reference tests: guided water/reference captures under a documented protocol; separate FU color acceptance from scientific validation of turbidity and species suitability.
+- Field/reference tests: guided water/reference captures under a documented protocol; separate FU color acceptance from scientific validation of species suitability. Follow the reference protocol in [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md) §2.
 - CI: typecheck, lint and automated tests on pull requests. Required numeric coverage thresholds remain a team decision; do not substitute coverage percentages for boundary/failure tests.
 
 ### 12.2 Feature-to-evidence matrix
@@ -435,7 +437,7 @@ TC-014 tests protection of master profiles; it does not prove cross-user survey-
 
 - All nine feature requirements are demonstrated, with no unresolved critical/high-severity defects.
 - All baseline tests have recorded outcomes; mandatory feature/security criteria and additional failure-path checks pass.
-- FU accuracy meets the report's acceptance criterion (within ±1 on at least 80% of declared guided reference captures). The processing-time target is measured against declared devices; the report did not list TC-016 among the high-priority cases that must pass (TC-001–TC-013, TC-015), so whether ≤ 3 seconds is release-blocking is a team decision (D-09).
+- FU accuracy meets the report's acceptance criterion (within ±1 on at least 80% of eligible guided captures, rejected guided captures counted as misses). The processing-time target is measured against declared devices; the report did not list TC-016 among the high-priority cases that must pass (TC-001–TC-013, TC-015), so whether ≤ 3 seconds is release-blocking is a team decision (D-09).
 - Capture → analysis → recommendation → save → map works offline after setup, and export opens correctly in QGIS.
 - Data isolation, secure session behavior, transaction rollback, profile provenance and safe backup/restore/deletion are verified.
 - Native installation and the main journey pass on at least one Android and one iOS device; selected OS minimums are documented accurately.
@@ -468,8 +470,8 @@ Ownership assigns a primary maintainer; interfaces and end-to-end acceptance rem
 
 | Risk | Consequence | Mitigation / decision owner |
 | --- | --- | --- |
-| Incomplete numeric SI profiles and uncalibrated optical turbidity | Plausible-looking but scientifically unsupported rankings | Cuasay + Busque: approve cited curves, fixtures and model limitations before ranking acceptance |
-| Correlated FU and derived turbidity used as separate HSI factors | Potential double weighting of the same optical signal | Busque + Cuasay: document/model-review this assumption; version any change to the four-factor baseline |
+| Incomplete numeric SI profiles | Plausible-looking but scientifically unsupported rankings | Cuasay + Busque: approve the cited curves and assumptions A-1 to A-3 in docs/SCIENCE_MODEL.md before ranking acceptance |
+| Two-factor HSI produces frequent ties in benign fresh water | Ranks 1–3 may be equally suitable | Show ties as equally suitable; never present rank 1 of a tie as better |
 | Phone lighting/white balance and ROI mismatch | Inconsistent FU or false confidence | Cuasay + San Gil: guided capture, deterministic ROI mapping and multi-device reference tests |
 | Native package/OS incompatibility or unavailable iOS build access | Development blockage or loss of a promised platform | Team: early both-platform feasibility spike and exact compatible version selection |
 | Tile-provider restrictions or caching limitations | Offline-map promise cannot be fulfilled | San Gil: choose a permitted provider and verify offline mode on both platforms before commitment |
@@ -484,8 +486,8 @@ These are targeted decisions for the relevant implementation slice; they do not 
 
 | ID | Decision | Current baseline / proposed direction | Resolve before |
 | --- | --- | --- | --- |
-| D-01 | Exact numeric temperature/salinity/FU/turbidity SI curves, endpoint behavior and authoritative sources | Report's Appendix E is provisional and incomplete: no FU lower tolerance, qualitative turbidity only, and opt-min = tol-min = 0 ppt salinity for freshwater species. With its values, TC-008 inputs give Tilapia, Catfish and Snakehead equal temperature/salinity/FU scores, so ranking depends on undefined turbidity curves or tie order, and Milkfish at 0 ppt sits exactly on its tolerance endpoint. Do not invent missing coefficients | HSI implementation acceptance; Busque + Cuasay |
-| D-02 | Optical upstream repository/license, algorithm equations, hue convention, glare/shadow thresholds, minimum usable ROI and turbidity formula | Use a licensed, documented on-device implementation; define reference dataset/protocol and camera/ROI transformation | Optical implementation acceptance; Cuasay |
+| D-01 | Exact numeric temperature/salinity/FU/turbidity SI curves, endpoint behavior and authoritative sources | **Proposed resolution (#85):** cited temperature and salinity curves; FU and turbidity not scored; `HSI = (SI_T × SI_S)^(1/2)` — see [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md). Open: approve assumptions A-1 to A-3 (A-3: one current reading stands for site conditions) | HSI implementation acceptance; Busque + Cuasay |
+| D-02 | Optical upstream repository/license, algorithm equations, hue convention, glare/shadow thresholds, minimum usable ROI and turbidity formula | **Proposed resolution (#85):** own TypeScript WACODI implementation (no upstream fork; all usable code is GPL-3.0), Novoa 2013 FU table, no turbidity in v1, reference protocol — see [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md). Open: Display P3 decoding (O-3), physical FU scale (O-4), field check of the tile rules' limits (O-5) | Optical implementation acceptance; Cuasay |
 | D-03 | Framework/library versions and achievable OS minimums | Report's RN 0.79/API 24/iOS 15.1 stack is unverified; choose a compatible set using current official docs and builds | Native scaffold; team |
 | D-04 | Offline tile provider, legal caching support, storage budget and map API costs | Report proposes provider-compatible tiles; avoid promising arbitrary public-tile bulk download | Offline-map implementation; San Gil |
 | D-05 | Local offline identity/logout/revocation lifecycle | Proposed: retained private per-account data, no access after explicit logout, online reauthentication after cloud revocation; document unavoidable offline revocation delay | Identity module contract; Cuasay + Busque |
@@ -506,3 +508,4 @@ Keep F-01–F-09 IDs stable and reference them in issues, module specifications,
 | 0.1 | December 5, 2026 | Initial whole-product requirements draft derived from the Final Project Word report and LA2 handoff; unresolved decisions and proposed gap closures identified |
 | 0.2 | December 6, 2026 | Accuracy review against the Word/PDF report, handoff and local working copy: noted the uncommitted `ISDA/` scaffold; corrected misattributed defaults, NFR-02 scope, carp local name and sync cursors; labeled export photo-path omission and restore merge rules as proposed; restored the report's trapezoid SI baseline; clarified that sign-in is required; corrected component-name mapping; clarified release-gate pass criteria; added TC-008 evidence to D-01 and new decision D-12 (EXIF geotags) |
 | 0.3 | December 6, 2026 | Renamed the product from Project ISDA to Linaw and the full name to "Image-based Water Assessment and Fish Habitat Suitability Mapping System" after adviser feedback that the old name implied fish-species identification. The `ISDA/` scaffold folder, repository name and issue markers are unchanged. |
+| 0.4 | December 6, 2026 | Proposed science model from issue #85 ([docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md)): own WACODI implementation and Novoa 2013 FU table for F-03; no turbidity in v1; F-04 HSI over temperature and salinity only with cited piecewise-linear curves and a tie flag; data, validation, export and risk entries updated; D-01 and D-02 marked proposed-resolved pending team sign-off. Revised after the PR #101 review: single E_ill → E illumination adaptation, carp curves from the USFWS text instead of its seasonal graphs, corrected capture angle (≤ 40° from nadir), executable optical reference with asserted fixtures; ±1 FU restated as a validation target with an explicit denominator that counts rejected guided captures as misses |
