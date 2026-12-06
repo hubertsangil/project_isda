@@ -4,7 +4,7 @@
 
 ### December 6 refinement against the committed scaffold
 
-The current task index is [fine-grained-issues.md](fine-grained-issues.md): **83 focused issue drafts**, traced to PRD v0.3 and code baseline `7d8cb81`. Their structured publication manifest is [fine-grained-issues.json](fine-grained-issues.json). This supersedes the broad draft task sizing below for new publication; retain the old IDs as parent references rather than publishing both backlogs.
+The current task index is [issue-backlog.md](issue-backlog.md): **83 focused issue drafts**, traced to PRD v0.3 and code baseline `7d8cb81`. Their structured publication manifest is [issue-backlog.json](issue-backlog.json). This supersedes the broad draft task sizing below for new publication; retain the old IDs as parent references rather than publishing both backlogs.
 
 On this retry GitHub Issues access still returns 404, and GitHub CLI remains unavailable. **No actual GitHub issues have been created or verified.** A supported CLI publisher is provided at [publish_github_issues.py](publish_github_issues.py); its default mode is offline preview. Publication requires an installed, explicitly authenticated `gh`, reads all existing issues, resolves dependency links and saves actual issue URLs as it goes. It never extracts stored Git credentials. Published URLs, not these draft IDs, become the completion tracker.
 

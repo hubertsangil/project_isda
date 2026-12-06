@@ -2,7 +2,7 @@
 
 Status: **Drafted locally; no issues have been created on GitHub.**
 
-**December 6 update:** use [fine-grained-issues.md](fine-grained-issues.md) and its structured manifest for the current 83-task refinement against the committed application scaffold. The 35 broad drafts below are retained as parent/context references; do not publish both backlogs. GitHub publication remains blocked and no real issue numbers are claimed.
+**December 6 update:** use [issue-backlog.md](issue-backlog.md) and its structured manifest for the current 83-task refinement against the committed application scaffold. The 35 broad drafts below are retained as parent/context references; do not publish both backlogs. GitHub publication remains blocked and no real issue numbers are claimed.
 
 Repository: https://github.com/hubertsangil/project_isda
 

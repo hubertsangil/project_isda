@@ -10,7 +10,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parent
-MANIFEST = ROOT / "fine-grained-issues.json"
+MANIFEST = ROOT / "issue-backlog.json"
 REPOSITORY = "hubertsangil/project_isda"
 STATE_FILE = ROOT / "github-issue-publication.json"
 
