@@ -292,6 +292,10 @@ export const getSpeciesProfile = async (speciesId: string): Promise<SpeciesProfi
 
 export const createSurvey = async (survey: Survey): Promise<void> => {
   if (!db) throw new Error('Database not initialized');
+  await insertSurvey(db, survey);
+};
+
+const insertSurvey = async (db: QueryExecutor, survey: Survey): Promise<void> => {
   await db.execute(
     `INSERT INTO surveys (
       survey_id, owner_uid, captured_at, latitude, longitude,
@@ -351,6 +355,13 @@ export const updateSurveyNotes = async (
 
 export const createRecommendations = async (recommendations: SurveyRecommendation[]): Promise<void> => {
   if (!db) throw new Error('Database not initialized');
+  await insertRecommendations(db, recommendations);
+};
+
+const insertRecommendations = async (
+  db: QueryExecutor,
+  recommendations: readonly SurveyRecommendation[],
+): Promise<void> => {
   for (const rec of recommendations) {
     await db.execute(
       `INSERT INTO survey_recommendations (
@@ -359,6 +370,51 @@ export const createRecommendations = async (recommendations: SurveyRecommendatio
       [rec.rec_id, rec.survey_id, rec.species_id, rec.hsi_score, rec.suitability_class, rec.rank]
     );
   }
+};
+
+export const saveAssessment = async (
+  ownerUid: string,
+  survey: Survey,
+  recommendations: readonly SurveyRecommendation[],
+): Promise<void> => {
+  if (!db) throw new Error('Database not initialized');
+  if (!ownerUid.trim() || survey.owner_uid !== ownerUid) {
+    throw new Error('Assessment owner must match the active account');
+  }
+  const inRange = (value: number | null, min: number, max: number) =>
+    value !== null && Number.isFinite(value) && value >= min && value <= max;
+  if (
+    !survey.photo_uri.trim() ||
+    !inRange(survey.latitude, -90, 90) ||
+    !inRange(survey.longitude, -180, 180) ||
+    !inRange(survey.gps_accuracy_m, 0, 20) ||
+    !Number.isInteger(survey.fu_index) ||
+    !inRange(survey.fu_index, 1, 21) ||
+    !inRange(survey.hue_angle, 21, 230) ||
+    !inRange(survey.glare_ratio, 0, 0.4) ||
+    !inRange(survey.water_temp_c, 0, 45) ||
+    !inRange(survey.salinity_ppt, 0, 40) ||
+    !['pond', 'river', 'lake', 'coastal'].some(type => type === survey.water_body_type)
+  ) {
+    throw new Error('Assessment requires a valid photo reference, location and readings');
+  }
+  if (
+    recommendations.length !== 5 ||
+    new Set(recommendations.map(result => result.species_id)).size !== 5 ||
+    new Set(recommendations.map(result => result.rank)).size !== 5 ||
+    recommendations.some(result =>
+      result.survey_id !== survey.survey_id ||
+      !Number.isInteger(result.rank) || result.rank < 1 || result.rank > 5 ||
+      !Number.isFinite(result.hsi_score) || result.hsi_score < 0 || result.hsi_score > 1
+    )
+  ) {
+    throw new Error('Assessment requires five distinct ranked recommendations');
+  }
+
+  await db.transaction(async tx => {
+    await insertSurvey(tx, {...survey, sync_status: 'pending'});
+    await insertRecommendations(tx, recommendations);
+  });
 };
 
 export const getRecommendations = async (
