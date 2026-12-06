@@ -3,19 +3,28 @@
  * Implements Row-Level Security (RLS) policies per PRD
  */
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Survey, SurveyRecommendation, SpeciesProfile, SurveyBackup } from '../types/database';
 import * as SecureStore from 'react-native-keychain';
+import { runtimeConfig } from '../config/runtimeConfig';
 
-// Supabase configuration - these should be set via environment variables
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+const UNCONFIGURED_URL = 'https://unconfigured.invalid';
+const UNCONFIGURED_KEY = 'unconfigured-anon-key';
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  console.warn('Supabase credentials not configured. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY');
+if (!runtimeConfig.configured) {
+  console.warn(
+    `Supabase runtime configuration incomplete (${runtimeConfig.issues.join(' ')}). Cloud auth/sync disabled until configured.`,
+  );
 }
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+export const isSupabaseConfigured = (): boolean => runtimeConfig.configured;
+
+export const getSupabaseConfigIssues = (): readonly string[] => runtimeConfig.issues;
+
+export const supabase: SupabaseClient = createClient(
+  runtimeConfig.configured ? runtimeConfig.supabaseUrl : UNCONFIGURED_URL,
+  runtimeConfig.configured ? runtimeConfig.supabaseAnonKey : UNCONFIGURED_KEY,
+  {
   auth: {
     storage: {
       getItem: async (key: string) => {
