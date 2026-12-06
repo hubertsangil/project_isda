@@ -4,18 +4,18 @@
  * Implements schema from PRD Section 6.3
  */
 
-import { openDatabase } from '@op-engineering/op-sqlite';
-import type { SpeciesProfile, Survey, SurveyRecommendation, AppMeta } from '../types/database';
+import { open } from '@op-engineering/op-sqlite';
+import type { SpeciesProfile, Survey, SurveyRecommendation } from '../types/database';
 
 const DB_NAME = 'isda.db';
 const SCHEMA_VERSION = 1;
 
-let db: ReturnType<typeof openDatabase> | null = null;
+let db: ReturnType<typeof open> | null = null;
 
 export const initDatabase = async (): Promise<void> => {
   if (db) return;
 
-  db = openDatabase(DB_NAME);
+  db = open({ name: DB_NAME });
 
   // Enable foreign keys
   await db.execute('PRAGMA foreign_keys = ON;');
@@ -119,7 +119,7 @@ const runMigrations = async (): Promise<void> => {
     'SELECT value FROM app_meta WHERE key = "schema_version";'
   );
 
-  const currentVersion = result.rows.length > 0 ? parseInt(result.rows[0].value) : 0;
+  const currentVersion = result.rows.length > 0 ? parseInt(String(result.rows[0].value), 10) : 0;
 
   if (currentVersion < SCHEMA_VERSION) {
     // Migration logic would go here for future versions
@@ -136,7 +136,7 @@ const seedSpeciesProfiles = async (): Promise<void> => {
 
   // Check if already seeded
   const result = await db.execute('SELECT COUNT(*) as count FROM species_profiles;');
-  if (result.rows[0].count > 0) return;
+  if (Number(result.rows[0]?.count ?? 0) > 0) return;
 
   // Seed data for 5 target species from PRD
   const species: SpeciesProfile[] = [
@@ -273,7 +273,7 @@ const seedSpeciesProfiles = async (): Promise<void> => {
 export const getSpeciesProfiles = async (): Promise<SpeciesProfile[]> => {
   if (!db) throw new Error('Database not initialized');
   const result = await db.execute('SELECT * FROM species_profiles ORDER BY common_name;');
-  return result.rows as SpeciesProfile[];
+  return result.rows as unknown as SpeciesProfile[];
 };
 
 export const getSpeciesProfile = async (speciesId: string): Promise<SpeciesProfile | null> => {
@@ -282,7 +282,7 @@ export const getSpeciesProfile = async (speciesId: string): Promise<SpeciesProfi
     'SELECT * FROM species_profiles WHERE species_id = ?;',
     [speciesId]
   );
-  return result.rows.length > 0 ? (result.rows[0] as SpeciesProfile) : null;
+  return result.rows.length > 0 ? (result.rows[0] as unknown as SpeciesProfile) : null;
 };
 
 export const createSurvey = async (survey: Survey): Promise<void> => {
@@ -311,7 +311,7 @@ export const getSurveys = async (ownerUid: string): Promise<Survey[]> => {
     'SELECT * FROM surveys WHERE owner_uid = ? ORDER BY captured_at DESC;',
     [ownerUid]
   );
-  return result.rows as Survey[];
+  return result.rows as unknown as Survey[];
 };
 
 export const getSurvey = async (surveyId: string): Promise<Survey | null> => {
@@ -320,7 +320,7 @@ export const getSurvey = async (surveyId: string): Promise<Survey | null> => {
     'SELECT * FROM surveys WHERE survey_id = ?;',
     [surveyId]
   );
-  return result.rows.length > 0 ? (result.rows[0] as Survey) : null;
+  return result.rows.length > 0 ? (result.rows[0] as unknown as Survey) : null;
 };
 
 export const updateSurvey = async (survey: Partial<Survey> & { survey_id: string }): Promise<void> => {
@@ -331,7 +331,7 @@ export const updateSurvey = async (survey: Partial<Survey> & { survey_id: string
 
   await db.execute(
     `UPDATE surveys SET ${setClause}, updated_at = ? WHERE survey_id = ?;`,
-    [...values, new Date().toISOString(), survey.survey_id]
+    [...values.map(v => (v === undefined ? null : v)), new Date().toISOString(), survey.survey_id]
   );
 };
 
@@ -357,7 +357,7 @@ export const getRecommendations = async (surveyId: string): Promise<SurveyRecomm
      ORDER BY sr.rank;`,
     [surveyId]
   );
-  return result.rows as (SurveyRecommendation & { common_name: string; local_name: string; scientific_name: string })[];
+  return result.rows as unknown as (SurveyRecommendation & { common_name: string; local_name: string; scientific_name: string })[];
 };
 
 export const getPendingSurveys = async (ownerUid: string): Promise<Survey[]> => {
@@ -366,7 +366,7 @@ export const getPendingSurveys = async (ownerUid: string): Promise<Survey[]> => 
     'SELECT * FROM surveys WHERE owner_uid = ? AND sync_status = "pending" ORDER BY captured_at;',
     [ownerUid]
   );
-  return result.rows as Survey[];
+  return result.rows as unknown as Survey[];
 };
 
 export const markSurveySynced = async (surveyId: string): Promise<void> => {
@@ -380,7 +380,7 @@ export const markSurveySynced = async (surveyId: string): Promise<void> => {
 export const getAppMeta = async (key: string): Promise<string | null> => {
   if (!db) throw new Error('Database not initialized');
   const result = await db.execute('SELECT value FROM app_meta WHERE key = ?;', [key]);
-  return result.rows.length > 0 ? result.rows[0].value : null;
+  return result.rows.length > 0 && result.rows[0].value != null ? String(result.rows[0].value) : null;
 };
 
 export const setAppMeta = async (key: string, value: string): Promise<void> => {

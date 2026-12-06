@@ -1,55 +1,96 @@
 /**
  * MainNavigator - Main App Navigation (Post-Auth)
- * Bottom tab navigator for main app screens
+ * Five-tab bottom navigator per PRD §8: Capture, Surveys, Map, Species, Settings.
+ * Unimplemented destinations render an explicit "Not implemented yet" state.
  */
 
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CaptureScreen } from '../../screens/CaptureScreen/CaptureScreen';
-import { SurveyListScreen } from '../../screens/SurveyListScreen/SurveyListScreen';
-import { MapScreen } from '../../screens/MapScreen/MapScreen';
-import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { EmptyState } from '../../components/EmptyState';
+import { Icon, type IconName } from '../../components/Icon';
 import { useTheme } from '../../theme';
 
-const Tab = createBottomTabNavigator();
+export type MainTabParamList = {
+  Capture: undefined;
+  Surveys: undefined;
+  Map: undefined;
+  Species: undefined;
+  Settings: undefined;
+};
+
+const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator();
 
-// Capture Stack
-const CaptureStack = (): React.ReactElement => {
+function NotImplementedScreen({
+  title,
+  detail,
+  icon,
+}: {
+  title: string;
+  detail: string;
+  icon: IconName;
+}): React.ReactElement {
+  const { colors } = useTheme();
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Capture" component={CaptureScreen} />
-    </Stack.Navigator>
+    <View style={[styles.placeholder, { backgroundColor: colors.bg }]}>
+      <View style={styles.iconWrap}>
+        <Icon name={icon} size={32} color="slate" />
+      </View>
+      <EmptyState
+        title={`${title} — Not implemented yet`}
+        message={detail}
+      />
+    </View>
   );
-};
+}
 
-// Survey List Stack
-const SurveyListStack = (): React.ReactElement => {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="SurveyList" component={SurveyListScreen} />
-    </Stack.Navigator>
-  );
-};
+const SurveysPlaceholder = (): React.ReactElement => (
+  <NotImplementedScreen
+    title="Surveys"
+    detail="Saved survey history and detail views are tracked under REC-01 and REC-02."
+    icon="folder"
+  />
+);
 
-// Map Stack
-const MapStack = (): React.ReactElement => {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Map" component={MapScreen} />
-    </Stack.Navigator>
-  );
-};
+const MapPlaceholder = (): React.ReactElement => (
+  <NotImplementedScreen
+    title="Map"
+    detail="Offline GIS map markers and region caching are tracked under MAP-01–MAP-05."
+    icon="location"
+  />
+);
 
-// Settings Stack
-const SettingsStack = (): React.ReactElement => {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Settings" component={SettingsScreen} />
-    </Stack.Navigator>
-  );
+const SpeciesPlaceholder = (): React.ReactElement => (
+  <NotImplementedScreen
+    title="Species"
+    detail="Offline aquaculture species profiles are tracked under PROF-01."
+    icon="species"
+  />
+);
+
+const SettingsPlaceholder = (): React.ReactElement => (
+  <NotImplementedScreen
+    title="Settings"
+    detail="Account, sync, and privacy controls are tracked under SYNC-01 and PRIV-01."
+    icon="settings"
+  />
+);
+
+const CaptureStack = (): React.ReactElement => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="CaptureHome" component={CaptureScreen} />
+  </Stack.Navigator>
+);
+
+const TAB_ICONS: Record<keyof MainTabParamList, IconName> = {
+  Capture: 'camera',
+  Surveys: 'folder',
+  Map: 'location',
+  Species: 'species',
+  Settings: 'settings',
 };
 
 export const MainNavigator = (): React.ReactElement => {
@@ -57,19 +98,9 @@ export const MainNavigator = (): React.ReactElement => {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName: string;
-          if (route.name === 'Capture') {
-            iconName = focused ? 'camera' : 'camera-outline';
-          } else if (route.name === 'Surveys') {
-            iconName = focused ? 'folder' : 'folder-outline';
-          } else if (route.name === 'Map') {
-            iconName = focused ? 'map-marker' : 'map-marker-outline';
-          } else {
-            iconName = focused ? 'cog' : 'cog-outline';
-          }
-          return <MaterialCommunityIcons name={iconName} size={size} color={color} />;
-        },
+        tabBarIcon: ({ color, size }) => (
+          <Icon name={TAB_ICONS[route.name]} size={size} tint={color} />
+        ),
         // Accent = active state; inactive tabs stay slate (no light grey in sunlight).
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.slate,
@@ -79,9 +110,22 @@ export const MainNavigator = (): React.ReactElement => {
       })}
     >
       <Tab.Screen name="Capture" component={CaptureStack} options={{ title: 'Capture' }} />
-      <Tab.Screen name="Surveys" component={SurveyListStack} options={{ title: 'Surveys' }} />
-      <Tab.Screen name="Map" component={MapStack} options={{ title: 'Map' }} />
-      <Tab.Screen name="Settings" component={SettingsStack} options={{ title: 'Settings' }} />
+      <Tab.Screen name="Surveys" component={SurveysPlaceholder} options={{ title: 'Surveys' }} />
+      <Tab.Screen name="Map" component={MapPlaceholder} options={{ title: 'Map' }} />
+      <Tab.Screen name="Species" component={SpeciesPlaceholder} options={{ title: 'Species' }} />
+      <Tab.Screen name="Settings" component={SettingsPlaceholder} options={{ title: 'Settings' }} />
     </Tab.Navigator>
   );
 };
+
+const styles = StyleSheet.create({
+  placeholder: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  iconWrap: {
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+});
