@@ -3,7 +3,7 @@
  * surface page. Account, field help, About, then Sign out kept apart.
  * Backup, offline maps, haptics and Delete account join with their features
  * (SYNC-01, MAP-01–05, PRIV-01); nothing here is a control that does nothing.
- * Sign out follows DATA_POLICY §1.3. Wording follows the 11 Settings design ("Sign out"; DATA_POLICY §6 still says "Log out").
+ * Sign out follows DATA_POLICY §1.3 and its §6 dialog copy.
  */
 
 import React, { useState } from 'react';
