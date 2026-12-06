@@ -1,16 +1,17 @@
 /**
- * Linaw app root.
- *
- * Until navigation is wired up, the root shows the component gallery so the
- * design-system kit can be checked on a device in light and dark.
+ * Linaw app root: theme, safe areas, navigation and auth routing.
+ * The component gallery stays reachable in src/screens/ComponentGallery for
+ * design-system checks.
  *
  * @format
  */
 import React from 'react';
 import { StatusBar, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
 import { ThemeProvider } from './src/theme';
-import { ComponentGalleryScreen } from './src/screens/ComponentGallery/ComponentGalleryScreen';
+import { AuthProvider } from './src/app/auth/AuthProvider';
+import { RootNavigator } from './src/app/navigation/RootNavigator';
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
@@ -18,7 +19,11 @@ function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-        <ComponentGalleryScreen />
+        <AuthProvider>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

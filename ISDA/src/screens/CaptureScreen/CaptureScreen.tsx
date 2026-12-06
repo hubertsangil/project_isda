@@ -133,8 +133,9 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
     setSaveError(null);
     try {
       await initDatabase();
-      const user = await authService.getCurrentUser();
-      if (!user) {
+      // The active account is local state: saving works offline.
+      const account = authService.getActiveAccount();
+      if (!account) {
         setSaveError('Sign in to save this survey. Your photo is kept.');
         haptics.error();
         return;
@@ -142,7 +143,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
       const now = new Date().toISOString();
       await createSurvey({
         survey_id: uuidv4(),
-        owner_uid: user.id,
+        owner_uid: account.userId,
         captured_at: new Date(capture.capturedAt).toISOString(),
         latitude: gps.latitude,
         longitude: gps.longitude,

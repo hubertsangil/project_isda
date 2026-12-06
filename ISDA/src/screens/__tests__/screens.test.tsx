@@ -27,9 +27,11 @@ jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
 jest.mock('../../services/database', () => ({ initDatabase: jest.fn(), createSurvey: jest.fn() }));
 jest.mock('../../services/AuthService', () => ({
   authService: {
-    signIn: jest.fn(async () => ({ user: null, error: new Error('Invalid login credentials') })),
+    signIn: jest.fn(async () => ({ ok: false, error: { kind: 'invalidCredentials' } })),
     signUp: jest.fn(),
-    getCurrentUser: jest.fn(),
+    getActiveAccount: jest.fn(() => null),
+    getState: jest.fn(() => ({ status: 'signedOut' })),
+    subscribe: jest.fn(() => () => {}),
   },
 }));
 

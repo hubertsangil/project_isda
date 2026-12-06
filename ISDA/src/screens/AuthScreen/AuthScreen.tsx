@@ -7,7 +7,8 @@ import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { ActionBar, Banner, Button, Text, TextField, type TextFieldRef } from '../../components';
 import { createStyles, space } from '../../theme';
-import { authService, type AuthResult } from '../../services/AuthService';
+import type { AuthErrorKind } from '../../services/AuthService';
+import { useAuthService } from '../../app/auth/AuthProvider';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Mirrors AuthService.isValidPassword so the rule is shown before the server rejects it. */
@@ -16,18 +17,30 @@ const PASSWORD_RULE = '8 or more characters, with an uppercase and a lowercase l
 
 type FieldErrors = { email?: string; password?: string; confirm?: string };
 
-/** Plain-language versions of known auth errors (case study A15, Appendix A). */
-function friendlyAuthError(message: string, isSignUp: boolean): string {
-  const m = message.toLowerCase();
-  if (m.includes('invalid login credentials')) return 'Email or password is incorrect. Check them and try again.';
-  if (m.includes('email not confirmed')) return 'Please confirm your email first. Open the link we sent you.';
-  if (m.includes('already registered') || m.includes('already exists'))
-    return 'An account with this email already exists. Sign in instead.';
-  if (m.includes('network') || m.includes('fetch'))
-    return isSignUp
-      ? 'You need internet once to create your account. Connect and try again.'
-      : 'You need internet to sign in the first time. Connect and try again.';
-  return isSignUp ? 'Couldn’t create your account. Try again.' : 'Couldn’t sign in. Try again.';
+/** Plain-language messages per error kind (case study A15, Appendix A). Never shows raw backend text. */
+function friendlyAuthError(kind: AuthErrorKind, isSignUp: boolean): string {
+  switch (kind) {
+    case 'invalidCredentials':
+      return 'Email or password is incorrect. Check them and try again.';
+    case 'emailNotConfirmed':
+      return 'Please confirm your email first. Open the link we sent you.';
+    case 'alreadyRegistered':
+      return 'An account with this email already exists. Sign in instead.';
+    case 'weakPassword':
+      return `Choose a stronger password: ${PASSWORD_RULE}.`;
+    case 'rateLimited':
+      return 'Too many attempts. Wait a minute and try again.';
+    case 'network':
+      return isSignUp
+        ? 'You need internet once to create your account. Connect and try again.'
+        : 'You need internet to sign in. Connect and try again.';
+    case 'notConfigured':
+      return 'This build of Linaw isn’t set up to sign in yet. Contact the Linaw team.';
+    case 'storage':
+      return 'Linaw couldn’t save your sign-in on this phone. Try again.';
+    default:
+      return isSignUp ? 'Couldn’t create your account. Try again.' : 'Couldn’t sign in. Try again.';
+  }
 }
 
 export const AuthScreen = (): React.ReactElement => {
@@ -39,6 +52,8 @@ export const AuthScreen = (): React.ReactElement => {
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmSentTo, setConfirmSentTo] = useState<string | null>(null);
+  const authService = useAuthService();
 
   const passwordRef = useRef<TextFieldRef>(null);
   const confirmRef = useRef<TextFieldRef>(null);
@@ -61,14 +76,24 @@ export const AuthScreen = (): React.ReactElement => {
     if (Object.keys(errors).length) return;
 
     setLoading(true);
+    setConfirmSentTo(null);
     try {
-      const result: AuthResult = isSignUp
-        ? await authService.signUp(email.trim(), password)
-        : await authService.signIn(email.trim(), password);
-      // Success: navigation is handled by the auth state listener.
-      if (result.error) setFormError(friendlyAuthError(result.error.message, isSignUp));
-    } catch (err) {
-      setFormError(friendlyAuthError(err instanceof Error ? err.message : '', isSignUp));
+      // Success: the root navigator switches to the app on its own.
+      if (isSignUp) {
+        const result = await authService.signUp(email.trim(), password);
+        if (!result.ok) setFormError(friendlyAuthError(result.error.kind, true));
+        else if (result.needsConfirmation) {
+          setConfirmSentTo(email.trim());
+          setIsSignUp(false);
+          setPassword('');
+          setConfirmPassword('');
+        }
+      } else {
+        const result = await authService.signIn(email.trim(), password);
+        if (!result.ok) setFormError(friendlyAuthError(result.error.kind, false));
+      }
+    } catch {
+      setFormError(friendlyAuthError('unknown', isSignUp));
     } finally {
       setLoading(false);
     }
@@ -102,6 +127,11 @@ export const AuthScreen = (): React.ReactElement => {
         </View>
 
         {formError ? <Banner tone="error" title={formError} /> : null}
+        {confirmSentTo && !formError ? (
+          <Text variant="body" accessibilityLiveRegion="polite">
+            Check your email. Open the link we sent to {confirmSentTo}, then sign in here.
+          </Text>
+        ) : null}
 
         <View style={s.fields}>
           <TextField
