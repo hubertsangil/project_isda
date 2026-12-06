@@ -61,9 +61,9 @@ Logout works offline and runs in this order, so a crash midway never leaves the 
 What stays on the phone:
 
 - The account's surveys, photos, pending uploads and deletion intents stay in the local database, tagged with its owner ID and invisible to anyone else. They resume when the same account signs in again.
-- The logout dialog offers a second, destructive option: **"Log out and remove from this phone".** It deletes the account's surveys, photos, queues and per-account settings in one go. If any change is not yet backed up, the dialog says how many and that they will be lost.
+- The sign-out dialog offers a second, destructive option: **"Sign out and remove from this phone".** It deletes the account's surveys, photos, queues and per-account settings in one go. If any change is not yet backed up, the dialog says how many and that they will be lost.
 
-**Signing back in needs internet**, because the tokens are gone. The logout dialog says so, because a user who logs out in the field cannot get back in until they are online.
+**Signing back in needs internet**, because the tokens are gone. The sign-out dialog says so, because a user who signs out in the field cannot get back in until they are online.
 
 ### 1.4 Losing cloud authorization
 
@@ -380,7 +380,7 @@ The app says, without overstating:
 
 - Records on the phone are protected by the phone's lock, not by encryption in Linaw.
 - Linaw cannot wipe a lost phone remotely.
-- **Log out other devices** (Settings, online only; `signOut({ scope: 'others' })`) stops a lost phone from backing up or restoring. It does not remove records already on that phone.
+- **Sign out other devices** (Settings, online only; `signOut({ scope: 'others' })`) stops a lost phone from backing up or restoring. It does not remove records already on that phone.
 - Photos exist only on the phone that took them. A lost phone loses its photos.
 
 ### 6.5 Account deletion
@@ -412,11 +412,11 @@ The team reviews this wording. Button labels follow the design system's one-labe
 > **Back up surveys?** Linaw will upload your surveys' locations, times, values, notes and results to your account, so you can restore them on another phone. Photos are never uploaded. You can turn this off at any time. Turning it off doesn't delete what's already backed up.
 > Buttons: **Turn on backup** · **Not now**
 
-**Log out (action sheet):**
-> Your surveys stay on this phone, hidden until you log in again. You'll need internet to log back in. *[If changes are unsynced:]* 3 changes haven't been backed up yet. They'll be backed up after you log back in.
-> Actions: **Log out** · **Log out and remove from this phone** (destructive) · **Cancel**
+**Sign out (action sheet):**
+> Your surveys stay on this phone, hidden until you sign in again. You'll need internet to sign back in. *[If changes are unsynced:]* 3 changes haven't been backed up yet. They'll be backed up after you sign back in.
+> Actions: **Sign out** · **Sign out and remove from this phone** (destructive) · **Cancel**
 
-**Log out and remove from this phone (confirmation):**
+**Sign out and remove from this phone (confirmation):**
 > This deletes this account's 42 surveys and their photos from this phone. *[If unsynced:]* 3 changes haven't been backed up and will be lost. This can't be undone.
 > Actions: **Remove from this phone** (destructive) · **Cancel**
 
@@ -435,7 +435,7 @@ The team reviews this wording. Button labels follow the design system's one-labe
 **Cloud paused banner:**
 > Sign in again to back up. Your surveys on this phone are safe.
 
-**Lost phone (Settings, under "Log out other devices"):**
+**Lost phone (Settings, under "Sign out other devices"):**
 > Stops other phones from backing up or restoring your surveys. It can't remove surveys or photos already saved on them.
 
 ---
