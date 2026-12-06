@@ -99,7 +99,12 @@ The 0.40 dark limit, the 16 px tile minimum and the half-valid tile rule are eng
 
 **Outputs:** `fu_index` (1–21), `hue_angle` (degrees, two decimals), `glare_ratio`, `illumination` (sunny or overcast), `model_version`.
 
-**Accuracy to claim:** about ±1 FU. With JPEG photos against a radiometer, Burggraaff 2022 found a median difference of 1 FU and exact agreement in 26% of cases. FU 1–3 and 20–21 sit at the edge of what sRGB can represent and separate poorly; FU 20 and 21 are only 4° apart. The app should say this in its "About the science" screen.
+**Validation target:** at least 80% of eligible guided captures should produce a Forel-Ule class within ±1 of the physical reference. Linaw's field accuracy is pending validation.
+
+- This is a target, not a measured result. Until the field results in section 2 exist, neither this document nor the app may describe ±1 FU as Linaw's accuracy.
+- Why the target is plausible: in another study, phone JPEGs differed from a radiometer by a median of 1 FU, with exact agreement in 26% of cases (Burggraaff 2022). That describes their setup, not Linaw.
+- The synthetic tests (section 2) show only that the code matches this specification.
+- Expected weak spots: FU 1–3 and 20–21 sit at the edge of what sRGB can represent, and FU 20 and 21 are only 4° apart.
 
 ### 1.3 Turbidity
 
@@ -153,9 +158,9 @@ These rules come from the WACODI and HydroColor capture protocols:
 - sky state, wind and surface state;
 - observer FU and Secchi depth.
 
-**Inclusion rule:** a capture is in the dataset if it was taken under the guidance at a declared site. A capture is never excluded after its result is seen.
+**Inclusion rule:** a capture is **eligible** if it was taken under the capture guidance at a declared site with a ground-truth reading. Eligibility is decided when the photo is taken, before the app's result is seen, and a capture is never excluded afterwards.
 
-**Required negative cases** (expected result: rejected, with no survey saved):
+**Rejection test set (kept separate).** The deliberately invalid photos below are not eligible guided captures. They are scored only on whether the app rejects them, and reported separately from guided-capture accuracy. Expected result: rejected, with no survey saved:
 
 - sun glint (glare above 0.40);
 - dark or night images;
@@ -165,11 +170,13 @@ These rules come from the WACODI and HydroColor capture protocols:
 
 **Metrics**
 
-- exact and ±1 FU agreement (NFR-03 target: ≥ 80% within ±1);
-- median absolute hue difference;
-- a confusion matrix;
-- results by phone and by sky state;
-- the rejection count.
+- **Primary (NFR-03):** the share of **all eligible guided captures** whose FU is within ±1 of the physical reference. Target: ≥ 80%.
+  - The denominator is every eligible guided capture.
+  - A capture that the app rejects (glare, dark or no usable water) counts as a **miss**.
+- **Guided-capture rejection rate:** the share of eligible guided captures that the app rejected, reported separately, with a count by rejection reason.
+- **Rejection test set:** the share of deliberately invalid photos correctly rejected, reported separately and never mixed into the primary metric.
+- **Secondary, on accepted guided captures only:** exact FU agreement, median absolute hue difference, and a confusion matrix.
+- Break the primary metric and rejection rate down by phone and by sky state.
 
 **Synthetic fixtures** ([test_wacodi_reference.py](science/test_wacodi_reference.py)) render the FU 1–21 solutions of Novoa 2013 Table 4 as the sRGB a camera would record under each illumination, at a dark (Y = 0.15) and a mid (Y = 0.5) exposure. They test that code matches this specification; they are **not** accuracy evidence. There are two kinds:
 
@@ -276,7 +283,7 @@ Several numbers come from reviews that cite the original study (Lin 1969, Britz 
 - **Credit FUME.** Its FU table is under the Open Government Licence v3; attribute Cefas when citing it.
 - **Cite only individual numbers from FishBase and AquaMaps** (both CC BY-NC). Do not bundle an extract.
 - **The USFWS carp model is US government work**, generally in the public domain. We use numbers from its text, not its graphs.
-- **"About the science" screen** cites:
+- **"About the science" screen** says that FU is an estimate whose accuracy on Linaw is still being validated, with ±1 FU as the target. It must not state ±1 FU as achieved accuracy before field results exist. It cites:
   - Novoa 2013 and Novoa 2015;
   - Edwards & Twomey 1982;
   - the per-species sources above.
