@@ -1,0 +1,314 @@
+{
+  "issues": {
+    "C01": {
+      "number": 84,
+      "url": "https://github.com/hubertsangil/project_isda/issues/84",
+      "title": "Project setup and reproducible builds",
+      "start": "2026-12-06",
+      "target": "2026-12-06",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ],
+      "replaces": [
+        "SET-01",
+        "SET-02",
+        "SET-03",
+        "SET-04",
+        "SET-06",
+        "SET-07",
+        "SET-08"
+      ]
+    },
+    "C02": {
+      "number": 85,
+      "url": "https://github.com/hubertsangil/project_isda/issues/85",
+      "title": "Decide the optical and HSI science model",
+      "start": "2026-12-06",
+      "target": "2026-12-06",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil",
+        "NeoTato"
+      ],
+      "replaces": [
+        "MOD-01",
+        "MOD-02",
+        "MOD-03",
+        "MOD-04"
+      ]
+    },
+    "C03": {
+      "number": 86,
+      "url": "https://github.com/hubertsangil/project_isda/issues/86",
+      "title": "Decide data, sync and privacy policies",
+      "start": "2026-12-06",
+      "target": "2026-12-06",
+      "assignees": [
+        "jimcsy",
+        "NeoTato",
+        "hubertsangil"
+      ],
+      "replaces": [
+        "POL-01",
+        "POL-02",
+        "POL-03",
+        "POL-04",
+        "POL-05",
+        "POL-06"
+      ]
+    },
+    "C04": {
+      "number": 87,
+      "url": "https://github.com/hubertsangil/project_isda/issues/87",
+      "title": "App shell and authentication",
+      "start": "2026-12-06",
+      "target": "2026-12-07",
+      "assignees": [
+        "hubertsangil",
+        "jimcsy"
+      ],
+      "replaces": [
+        "SET-05",
+        "AUTH-01",
+        "AUTH-02",
+        "AUTH-03",
+        "AUTH-04",
+        "AUTH-05",
+        "AUTH-06"
+      ]
+    },
+    "C05": {
+      "number": 88,
+      "url": "https://github.com/hubertsangil/project_isda/issues/88",
+      "title": "Local database and data layer",
+      "start": "2026-12-06",
+      "target": "2026-12-07",
+      "assignees": [
+        "NeoTato",
+        "jimcsy"
+      ],
+      "replaces": [
+        "DATA-01",
+        "DATA-02",
+        "DATA-03",
+        "DATA-04",
+        "DATA-05",
+        "DATA-06"
+      ]
+    },
+    "C06": {
+      "number": 89,
+      "url": "https://github.com/hubertsangil/project_isda/issues/89",
+      "title": "HSI scoring engine",
+      "start": "2026-12-06",
+      "target": "2026-12-07",
+      "assignees": [
+        "NeoTato"
+      ],
+      "replaces": [
+        "HSI-01",
+        "HSI-02",
+        "HSI-03"
+      ]
+    },
+    "C07": {
+      "number": 90,
+      "url": "https://github.com/hubertsangil/project_isda/issues/90",
+      "title": "Camera and GPS capture",
+      "start": "2026-12-06",
+      "target": "2026-12-07",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil",
+        "NeoTato"
+      ],
+      "replaces": [
+        "CAP-01",
+        "CAP-02",
+        "CAP-03",
+        "CAP-04",
+        "CAP-05"
+      ]
+    },
+    "C08": {
+      "number": 91,
+      "url": "https://github.com/hubertsangil/project_isda/issues/91",
+      "title": "Optical water analysis",
+      "start": "2026-12-06",
+      "target": "2026-12-07",
+      "assignees": [
+        "jimcsy"
+      ],
+      "replaces": [
+        "OPT-01",
+        "OPT-02",
+        "OPT-03",
+        "OPT-04"
+      ]
+    },
+    "C09": {
+      "number": 92,
+      "url": "https://github.com/hubertsangil/project_isda/issues/92",
+      "title": "Assessment flow and results screen",
+      "start": "2026-12-07",
+      "target": "2026-12-07",
+      "assignees": [
+        "hubertsangil",
+        "NeoTato",
+        "jimcsy"
+      ],
+      "replaces": [
+        "FLOW-01",
+        "FLOW-02",
+        "FLOW-03",
+        "FLOW-04"
+      ]
+    },
+    "C10": {
+      "number": 93,
+      "url": "https://github.com/hubertsangil/project_isda/issues/93",
+      "title": "Survey history",
+      "start": "2026-12-07",
+      "target": "2026-12-07",
+      "assignees": [
+        "NeoTato",
+        "hubertsangil"
+      ],
+      "replaces": [
+        "REC-01",
+        "REC-02",
+        "REC-03",
+        "REC-04"
+      ]
+    },
+    "C11": {
+      "number": 94,
+      "url": "https://github.com/hubertsangil/project_isda/issues/94",
+      "title": "Species profiles",
+      "start": "2026-12-07",
+      "target": "2026-12-08",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil",
+        "NeoTato"
+      ],
+      "replaces": [
+        "PROF-01",
+        "PROF-02",
+        "PROF-03"
+      ]
+    },
+    "C12": {
+      "number": 95,
+      "url": "https://github.com/hubertsangil/project_isda/issues/95",
+      "title": "Offline map and GeoJSON export",
+      "start": "2026-12-07",
+      "target": "2026-12-08",
+      "assignees": [
+        "hubertsangil",
+        "NeoTato"
+      ],
+      "replaces": [
+        "MAP-01",
+        "MAP-02",
+        "MAP-03",
+        "MAP-04",
+        "MAP-05",
+        "EXP-01",
+        "EXP-02"
+      ]
+    },
+    "C13": {
+      "number": 96,
+      "url": "https://github.com/hubertsangil/project_isda/issues/96",
+      "title": "Cloud backup and sync",
+      "start": "2026-12-07",
+      "target": "2026-12-08",
+      "assignees": [
+        "jimcsy",
+        "hubertsangil",
+        "NeoTato"
+      ],
+      "replaces": [
+        "CLOUD-01",
+        "CLOUD-02",
+        "CLOUD-03",
+        "SYNC-01",
+        "SYNC-02",
+        "SYNC-03",
+        "SYNC-04",
+        "SYNC-05",
+        "SYNC-06"
+      ]
+    },
+    "C14": {
+      "number": 97,
+      "url": "https://github.com/hubertsangil/project_isda/issues/97",
+      "title": "Privacy and account controls",
+      "start": "2026-12-08",
+      "target": "2026-12-08",
+      "assignees": [
+        "hubertsangil",
+        "jimcsy"
+      ],
+      "replaces": [
+        "PRIV-01",
+        "PRIV-02",
+        "PRIV-03"
+      ]
+    },
+    "C15": {
+      "number": 98,
+      "url": "https://github.com/hubertsangil/project_isda/issues/98",
+      "title": "UI polish and accessibility",
+      "start": "2026-12-07",
+      "target": "2026-12-08",
+      "assignees": [
+        "hubertsangil"
+      ],
+      "replaces": [
+        "UX-01",
+        "UX-02"
+      ]
+    },
+    "C16": {
+      "number": 99,
+      "url": "https://github.com/hubertsangil/project_isda/issues/99",
+      "title": "Testing and verification",
+      "start": "2026-12-08",
+      "target": "2026-12-08",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ],
+      "replaces": [
+        "QA-01",
+        "QA-02",
+        "QA-03",
+        "QA-04",
+        "QA-05"
+      ]
+    },
+    "C17": {
+      "number": 100,
+      "url": "https://github.com/hubertsangil/project_isda/issues/100",
+      "title": "Release builds and final report",
+      "start": "2026-12-08",
+      "target": "2026-12-08",
+      "assignees": [
+        "NeoTato",
+        "jimcsy",
+        "hubertsangil"
+      ],
+      "replaces": [
+        "REL-01",
+        "REL-02",
+        "REL-03",
+        "REL-04"
+      ]
+    }
+  }
+}
