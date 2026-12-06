@@ -1,10 +1,10 @@
-# Linaw — Fine-grained GitHub issue drafts
+# Linaw — GitHub issue backlog
 
 Date: December 6, 2026. Baseline inspected: `7d8cb81`.
 
 **Publication status: not published to GitHub Issues.** On this attempt the GitHub connector still returned 404 for repository Issues and no authenticated GitHub CLI is available. Earlier automatic approval review rejected extracting stored Git credentials; that method was not retried. These drafts are staging artifacts, not actual issue numbers or verified completion states.
 
-This is a refinement of the previous 35 broad drafts for the same PRD, updated against the newly committed scaffold. Existing parent draft IDs remain in each issue for traceability; the older file remains as historical context. Use these fine-grained tasks for new publication, not both sets.
+This is a refinement of the previous 35 broad drafts for the same PRD, updated against the newly committed scaffold. Existing parent draft IDs remain in each issue for traceability; the older file remains as historical context. Use this backlog for new publication, not both sets.
 
 ## How to use
 
