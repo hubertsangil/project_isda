@@ -157,7 +157,7 @@ Display rounding (2 decimals) and wording happen at render time. Storing codes r
 
 Survey detail says, for example: "Scored with the Tilapia profile v1 and model hsi-ts-1. The current profile is v2. This result has not been recalculated."
 
-If a restored survey refers to a profile version this phone does not have, the stored numbers still show. The curve detail says "Profile v1 details aren't on this phone," and is fetched from the master table the next time the phone is online.
+A restored survey always arrives with the profile versions it refers to (§4.6), so curve detail is always available for it.
 
 ### 3.5 Photos
 
@@ -171,7 +171,18 @@ FU, hue angle and every stored number still show without the photo. A new survey
 
 ### 3.6 Scaffold schema
 
-No release has shipped, so #88 may replace the scaffold's tables (four-number profiles, turbidity, `Excellent/Good/Fair/Poor`) as schema version 1. After the first tester build, migrations are additive only and never wipe data (F-05).
+The scaffold already creates its tables (four-number profiles, turbidity, `Excellent/Good/Fair/Poor`) and records them as `schema_version = 1`, so team phones may hold version 1 databases. Its migration step only rewrites the version number. The schema in this document is therefore **version 2**, reached by a real migration:
+
+- **Detection.** No `app_meta` table means a fresh install: create version 2 directly. `schema_version = 1` means run the v1→v2 migration. A version higher than the app knows stops startup with a "This data was made by a newer version of Linaw" error and touches nothing.
+- **v1→v2, in one transaction:**
+  1. Rename the four v1 tables to `legacy_v1_species_profiles`, `legacy_v1_surveys`, `legacy_v1_survey_recommendations` and `legacy_v1_app_meta`. Every row, including incomplete drafts with null temperature or salinity, is kept exactly as it was.
+  2. Create the version 2 tables, seed the five `hsi-ts-1` profiles, and copy `owner_uid`-scoped settings that still apply.
+  3. Set `schema_version = 2`.
+- **v1 surveys are not converted.** They were scored with uncited scaffold profiles and an old class scale, and many lack inputs, so they cannot carry the provenance §3.2 requires. They are excluded from History, the map, export and backup. Settings shows "N surveys from a test build", with a JSON export and a confirmed delete. Nothing removes them otherwise.
+- **Failure.** If any step fails, the transaction rolls back, the database stays at version 1 and the app reports the error. It never wipes or recreates the database to recover (F-05).
+- **Test (#88):** migrate a populated version 1 database containing a complete survey, an incomplete draft, recommendations and a non-default `app_meta` row. Check that the version is 2, every v1 row is in the legacy tables unchanged, the new tables are seeded, a forced failure midway leaves version 1 intact, and running the migration twice is harmless.
+
+From version 2 on, every schema change gets a new version number and its own tested migration; migrations never drop user data.
 
 ---
 
@@ -198,7 +209,7 @@ A survey needs upload when `local_rev > acked_rev`.
 
 ### 4.3 Upload: compare-and-set through one function
 
-Uploads call a Postgres function, `backup_put(survey, base_rev, device_id, local_rev, epoch)`, with `SECURITY INVOKER` so owner RLS still applies. **Not a plain upsert**, which cannot tell a stale write from a fresh one (PRD F-09 warns about this).
+Uploads call a Postgres function, `backup_put(survey, base_rev, device_id, local_rev, epoch)`. **Not a plain upsert**, which cannot tell a stale write from a fresh one (PRD F-09 warns about this). How the database enforces that every write goes through these functions is in §4.7.
 
 The server checks these in order:
 
@@ -224,9 +235,20 @@ The retry row makes uploads idempotent: the server stores the last applied `(dev
 
 ### 4.5 Acknowledgment and edits during upload
 
-- The server's answer names the survey, the `local_rev` it applied and the new `server_rev`.
-- On `applied`, the phone sets `acked_rev` to that `local_rev` and `base_rev` to the new `server_rev`. If the user edited the notes while the upload was in flight, `local_rev` is now higher than `acked_rev`, so the survey stays pending and the newer edit goes in the next batch.
-- On `superseded`, the phone replaces its notes with the server's, sets `base_rev`, and keeps its own losing text in a local-only `superseded_notes` field. Survey detail shows: "These notes were replaced by a newer edit from another device." with **Use my notes** (which makes a new local edit) and **Dismiss**. No text is lost silently.
+**A response acknowledges exactly one revision: the `(survey_id, device_id, local_rev)` that was sent,** which the server echoes back as `submitted_rev`. The phone may have moved on by the time the response arrives, so it applies the response in one SQLite transaction that first re-reads the survey's current `local_rev`:
+
+| Outcome | Local is still at `submitted_rev` | User edited during the upload (`local_rev > submitted_rev`) |
+| --- | --- | --- |
+| `applied` | `acked_rev = submitted_rev`, `base_rev` = new `server_rev`. Synced | `acked_rev = submitted_rev`, `base_rev` = new `server_rev`. Stays pending; the newer edit goes in the next batch and matches `base_rev` |
+| `superseded` | Replace the notes with the server's, keep the losing text in `superseded_notes`, `base_rev` = server's `server_rev`, `acked_rev = submitted_rev`. Synced | **Keep the newer local notes and leave them pending.** `acked_rev = submitted_rev`; `base_rev` is **not** advanced. The next upload is decided again by the edit-time rule against the server copy. The submitted (older) text is dropped, because the user has already replaced it |
+| `deleted` | Delete locally (§5.2) | Delete locally; deletion beats edits whatever the revision (§5.2) |
+| `backup_cleared` | §6.3 | §6.3 |
+
+Notes on the table:
+
+- `acked_rev` never goes backwards, and a response whose `submitted_rev` is at or below the current `acked_rev` is a late duplicate and is ignored.
+- Only the response's own fields change. A response never overwrites local notes newer than `submitted_rev`.
+- In the `superseded` case with no newer edit, survey detail shows: "These notes were replaced by a newer edit from another device." with **Use my notes** (which makes a new local edit) and **Dismiss**. No text is lost silently.
 - A batch is up to 50 surveys (F-09). Each item has its own result, so a partial failure retries only the failed items.
 
 ### 4.6 Restore
@@ -243,6 +265,39 @@ Restore downloads the active account's backups **and tombstones** and merges by 
 | Pending deletion intent | Live | Do not re-insert; the intent is sent next |
 
 Restore never recalculates results (§3.1) and never inserts a record owned by another user. Each row is validated like any external input.
+
+**Profile versions come with the survey.** A recommendation's foreign key needs its `(species_id, profile_version)` row to exist at insert time, and a restored survey may refer to a version this phone has never had. So, per batch:
+
+1. Collect the profile versions the batch refers to that are not on the phone.
+2. Download them from the cloud master table. They are immutable and never deleted (§3.3), so they are always there, and they are validated like a profile update.
+3. In one SQLite transaction, insert the missing versions as non-current (`is_current = 0`), then the surveys and their recommendations.
+
+If a version cannot be downloaded or fails validation, the surveys that need it are left out of this restore, counted in the summary ("3 surveys couldn't be restored. Try again later.") and picked up by the next restore. A restored recommendation never points at a missing profile and the foreign key is never relaxed.
+
+### 4.7 Database permissions for backup writes
+
+The rules in §4.3–§6.3 hold only if a client cannot bypass them with direct table writes. So:
+
+- **Tables:** `survey_backups` and `backup_accounts` have RLS enabled. The `anon` and `authenticated` roles have `INSERT`, `UPDATE` and `DELETE` **revoked**. `authenticated` keeps `SELECT` with the policy `user_id = auth.uid()`, which Restore uses.
+- **Functions:** `backup_put`, `backup_delete` and `backup_clear` are `SECURITY DEFINER`, owned by the table owner, with `SET search_path = ''` and schema-qualified names. `EXECUTE` is revoked from `public` and `anon` and granted to `authenticated` only.
+- **Owner inside the functions:** the owner is `auth.uid()`, read inside the function. No function takes a user ID argument. A null `auth.uid()` raises an error. Every statement filters on `user_id = auth.uid()`, and a survey ID that exists under another user is an error, not an overwrite. This replaces RLS inside the function, because a definer function owned by the table owner is not subject to RLS.
+- **Inputs:** each function validates its payload with the PRD §7.2 rules (ranges, enums, five recommendations, notes ≤ 500) before writing.
+- **`account_deletion_requests`:** RLS with `INSERT` allowed when `user_id = auth.uid()` and `SELECT` of own rows; no `UPDATE` or `DELETE` for `authenticated`.
+- **Profiles:** `species_profiles` gives `authenticated` `SELECT` only; writes are by the administrator role, and published versions are protected by the trigger in §3.3.
+
+**Acceptance checks (#96, PRD AT-09),** run with two test accounts A and B through the public API using each one's own token:
+
+| Check | Expected |
+| --- | --- |
+| A calls `backup_put`, `backup_delete`, `backup_clear` on A's surveys | Succeed |
+| A inserts, updates or deletes `survey_backups` or `backup_accounts` directly | Denied |
+| A calls `backup_put` with a survey ID that B already backed up | Error; B's row unchanged |
+| A calls `backup_delete` on B's survey ID | No effect on B's row |
+| A selects `survey_backups` | Only A's rows and tombstones |
+| `backup_clear` by A | B's rows and epoch unchanged |
+| Any function called with the `anon` key and no session | Denied |
+| A updates or deletes a published `species_profiles` row | Denied |
+| A inserts a deletion request for B's user ID | Denied |
 
 ---
 
@@ -311,7 +366,7 @@ v1 sends **no analytics and no crash reports.** Diagnostic logs stay on the phon
 The problem: if another phone on the same account still has backup on, it will upload its surveys again straight after the clear. The rule:
 
 - Each account has a **backup epoch** in the cloud, an integer. Every upload and delete carries the epoch the phone last saw.
-- **Clear cloud backups** removes every backup row and tombstone for the account and increments the epoch, in one transaction.
+- **Clear cloud backups** calls `backup_clear()`, which removes every backup row and tombstone for the account and increments the epoch, in one transaction (permissions in §4.7).
 - The phone that cleared turns its own backup **off** and resets its surveys to never-uploaded. Local records are unchanged.
 - Any other phone's next call returns `backup_cleared`. That phone turns its backup off, resets its surveys to never-uploaded, drops its deletion intents (nothing is left to delete) and says: "Cloud backups for this account were deleted from another device. Backup is now off on this phone. Your surveys here haven't changed."
 - Turning backup on again on any phone fetches the new epoch and uploads that phone's surveys. This is the explicit re-upload choice F-09 asks for.
@@ -396,9 +451,9 @@ For #88 (local) and #96 (cloud). Physical types and indexes stay in those issues
 
 **Local `deletion_intents`:** `owner_uid`, `survey_id`, `deleted_at`, `state`, `attempts`, `last_error`.
 
-**Local `account_meta`** keyed by `(owner_uid, key)`: `backup_enabled`, `backup_epoch`, `last_sync_at`. **Local `app_meta`:** `schema_version`, `device_id`.
+**Local `account_meta`** keyed by `(owner_uid, key)`: `backup_enabled`, `backup_epoch`, `last_sync_at`. **Local `app_meta`:** `schema_version` (2, §3.6), `device_id`. **Local `legacy_v1_*`:** the renamed scaffold tables, kept unchanged (§3.6).
 
-**Cloud `survey_backups`:** the survey and its recommendations as above, plus `user_id`, `server_rev`, `server_updated_at`, `deleted_at`, `last_device_id`, `last_local_rev`. Written only through `backup_put` and `backup_delete`.
+**Cloud `survey_backups`:** the survey and its recommendations as above, plus `user_id`, `server_rev`, `server_updated_at`, `deleted_at`, `last_device_id`, `last_local_rev`. Written only through `backup_put`, `backup_delete` and `backup_clear`, enforced by the grants in §4.7.
 
 **Cloud `backup_accounts`:** `user_id`, `epoch`. **Cloud `account_deletion_requests`** as in §6.5. **Cloud `species_profiles`** keyed by `(species_id, profile_version)` with the immutability trigger in §3.3.
 
@@ -419,6 +474,7 @@ For #88 (local) and #96 (cloud). Physical types and indexes stay in those issues
 - `uploadSurveyBackup` is a plain upsert that sets `updated_at` from the client at upload time, which loses the edit time and cannot detect a stale write (§4.3) — #96.
 - `subscribeToSurveyBackups` opens a realtime channel that v1 does not need (§4.1) — #96.
 - `sync_status` has two states and is global; it needs the per-survey fields in §4.2 and per-account metadata in §1.5 — #88.
+- `runMigrations` only rewrites `schema_version` and the commented RLS SQL grants direct table writes; they need the v1→v2 migration in §3.6 and the grants in §4.7 — #88, #96.
 
 ## PRD changes this decision requires
 
