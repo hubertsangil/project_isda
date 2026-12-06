@@ -162,7 +162,7 @@ After online sign-in and explicit Restore, download only the current user's back
 
 - Analyze the reticle ROI on-device, with no network analysis request or image upload.
 - Use the team's own implementation of WACODI (Novoa et al. 2015) and the Novoa et al. 2013 FU hue-angle table, as specified in [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md) §1 (`optics-wacodi-1`). Do not copy GPL-licensed optical code.
-- Exclude clipped pixels; reject glare ratio (share of ROI pixels with a channel at 255) > 0.40, dark ratio (share with a channel at 0) > 0.40, unreadable images, ROIs where no tile passes WACODI's tile-selection rules, and hue angles above 232°.
+- Exclude clipped pixels; reject glare ratio (share of ROI pixels with a channel at 255) > 0.40, dark ratio (share with a channel at 0) > 0.40, unreadable images and ROIs where no tile passes WACODI's tile-selection rules. The executable reference is `docs/science/wacodi_reference.py`; the TypeScript implementation must pass the fixtures in `docs/science/test_wacodi_reference.py`.
 - Convert accepted ROI color to hue angle (degrees) and FU class 1–21, using the sunny or overcast illumination correction the user selected.
 - Do not compute turbidity in version 1: no published method derives it from a single uncalibrated photo. A grey-card calibrated mode (Leeuw & Boss 2018) is a post-v1 candidate. Show capture-quality errors instead of fabricated readings.
 - Freeze and version the implemented algorithm, thresholds, ROI rules and reference fixtures before accuracy acceptance.
@@ -306,7 +306,7 @@ Physical schemas, indexes and API signatures belong in implementation specificat
 | Temperature | Required, finite number; 0–45 °C inclusive |
 | Salinity | Required, finite number; 0–40 ppt inclusive; document that the current input range is narrower than some species' provisional tolerances |
 | FU class | Integer 1–21 inclusive |
-| Hue angle | Finite number 0 ≤ α < 360 degrees; > 232 rejected as not natural water colour |
+| Hue angle | Finite number 0 ≤ α < 360 degrees; accepted water hues lie between 21 and 230 degrees (WACODI tile rules) |
 | Illumination | sunny or overcast |
 | Glare/dark ratio | Finite fraction 0–1; reject > 0.40 |
 | GPS coordinates | Finite latitude −90…90 and longitude −180…180; never substitute missing GPS with zero coordinates |
@@ -470,7 +470,7 @@ Ownership assigns a primary maintainer; interfaces and end-to-end acceptance rem
 
 | Risk | Consequence | Mitigation / decision owner |
 | --- | --- | --- |
-| Incomplete numeric SI profiles | Plausible-looking but scientifically unsupported rankings | Cuasay + Busque: approve the cited curves and assumptions A-1/A-2 in docs/SCIENCE_MODEL.md before ranking acceptance |
+| Incomplete numeric SI profiles | Plausible-looking but scientifically unsupported rankings | Cuasay + Busque: approve the cited curves and assumptions A-1 to A-3 in docs/SCIENCE_MODEL.md before ranking acceptance |
 | Two-factor HSI produces frequent ties in benign fresh water | Ranks 1–3 may be equally suitable | Show ties as equally suitable; never present rank 1 of a tie as better |
 | Phone lighting/white balance and ROI mismatch | Inconsistent FU or false confidence | Cuasay + San Gil: guided capture, deterministic ROI mapping and multi-device reference tests |
 | Native package/OS incompatibility or unavailable iOS build access | Development blockage or loss of a promised platform | Team: early both-platform feasibility spike and exact compatible version selection |
@@ -486,8 +486,8 @@ These are targeted decisions for the relevant implementation slice; they do not 
 
 | ID | Decision | Current baseline / proposed direction | Resolve before |
 | --- | --- | --- | --- |
-| D-01 | Exact numeric temperature/salinity/FU/turbidity SI curves, endpoint behavior and authoritative sources | **Proposed resolution (#85):** cited temperature and salinity curves; FU and turbidity not scored; `HSI = (SI_T × SI_S)^(1/2)` — see [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md). Open: re-digitise USFWS carp curves (O-2) and approve assumptions A-1/A-2 | HSI implementation acceptance; Busque + Cuasay |
-| D-02 | Optical upstream repository/license, algorithm equations, hue convention, glare/shadow thresholds, minimum usable ROI and turbidity formula | **Proposed resolution (#85):** own TypeScript WACODI implementation (no upstream fork; all usable code is GPL-3.0), Novoa 2013 FU table, no turbidity in v1, reference protocol — see [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md). Open: illumination-correction order (O-1), Display P3 decoding (O-3), physical FU scale (O-4) | Optical implementation acceptance; Cuasay |
+| D-01 | Exact numeric temperature/salinity/FU/turbidity SI curves, endpoint behavior and authoritative sources | **Proposed resolution (#85):** cited temperature and salinity curves; FU and turbidity not scored; `HSI = (SI_T × SI_S)^(1/2)` — see [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md). Open: approve assumptions A-1 to A-3 (A-3: one current reading stands for site conditions) | HSI implementation acceptance; Busque + Cuasay |
+| D-02 | Optical upstream repository/license, algorithm equations, hue convention, glare/shadow thresholds, minimum usable ROI and turbidity formula | **Proposed resolution (#85):** own TypeScript WACODI implementation (no upstream fork; all usable code is GPL-3.0), Novoa 2013 FU table, no turbidity in v1, reference protocol — see [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md). Open: Display P3 decoding (O-3), physical FU scale (O-4), field check of the tile rules' limits (O-5) | Optical implementation acceptance; Cuasay |
 | D-03 | Framework/library versions and achievable OS minimums | Report's RN 0.79/API 24/iOS 15.1 stack is unverified; choose a compatible set using current official docs and builds | Native scaffold; team |
 | D-04 | Offline tile provider, legal caching support, storage budget and map API costs | Report proposes provider-compatible tiles; avoid promising arbitrary public-tile bulk download | Offline-map implementation; San Gil |
 | D-05 | Local offline identity/logout/revocation lifecycle | Proposed: retained private per-account data, no access after explicit logout, online reauthentication after cloud revocation; document unavoidable offline revocation delay | Identity module contract; Cuasay + Busque |
@@ -508,4 +508,4 @@ Keep F-01–F-09 IDs stable and reference them in issues, module specifications,
 | 0.1 | December 5, 2026 | Initial whole-product requirements draft derived from the Final Project Word report and LA2 handoff; unresolved decisions and proposed gap closures identified |
 | 0.2 | December 6, 2026 | Accuracy review against the Word/PDF report, handoff and local working copy: noted the uncommitted `ISDA/` scaffold; corrected misattributed defaults, NFR-02 scope, carp local name and sync cursors; labeled export photo-path omission and restore merge rules as proposed; restored the report's trapezoid SI baseline; clarified that sign-in is required; corrected component-name mapping; clarified release-gate pass criteria; added TC-008 evidence to D-01 and new decision D-12 (EXIF geotags) |
 | 0.3 | December 6, 2026 | Renamed the product from Project ISDA to Linaw and the full name to "Image-based Water Assessment and Fish Habitat Suitability Mapping System" after adviser feedback that the old name implied fish-species identification. The `ISDA/` scaffold folder, repository name and issue markers are unchanged. |
-| 0.4 | December 6, 2026 | Proposed science model from issue #85 ([docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md)): own WACODI implementation and Novoa 2013 FU table for F-03; no turbidity in v1; F-04 HSI over temperature and salinity only with cited piecewise-linear curves and a tie flag; data, validation, export and risk entries updated; D-01 and D-02 marked proposed-resolved pending team sign-off |
+| 0.4 | December 6, 2026 | Proposed science model from issue #85 ([docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md)): own WACODI implementation and Novoa 2013 FU table for F-03; no turbidity in v1; F-04 HSI over temperature and salinity only with cited piecewise-linear curves and a tie flag; data, validation, export and risk entries updated; D-01 and D-02 marked proposed-resolved pending team sign-off | Revised after the PR #101 review: single E_ill → E illumination adaptation, carp curves from the USFWS text instead of its seasonal graphs, corrected capture angle (≤ 40° from nadir), executable optical reference with asserted fixtures |

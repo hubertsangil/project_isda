@@ -2,6 +2,13 @@
 
 Researched 2026-12-06 for the Linaw React Native app (offline, on-device). Deadline 2026-12-08.
 
+> **Errata (2026-12-06, after the PR #101 review).** Where this report and [../SCIENCE_MODEL.md](../SCIENCE_MODEL.md) disagree, the decision record wins. Corrections:
+>
+> 1. **Illumination order (section 2.2, step 6).** The open question is resolved: Novoa 2015 (p. 704) states that E_ill "served as Ws (Eqs. 6, 7)". There is one Bradford adaptation from E_ill to E and no separate D65 step.
+> 2. **Capture angle (section 2.1).** WACODI photographs were taken 0–40° from **nadir**, not 30–40° below the horizon.
+> 3. **Carp curves (sections 3.3–3.4).** The USFWS V7 and V11 graphs describe maximum midsummer temperature and maximum salinity, not a single reading. The decision record uses the numbers in the USFWS text instead (temperature 5 / 20–28 / 34.5 °C; salinity 0–2 / 6 ppt).
+> 4. **Synthetic test (section 2.5).** `fu_roundtrip.py` has been replaced by [`wacodi_reference.py`](wacodi_reference.py) and its asserted tests [`test_wacodi_reference.py`](test_wacodi_reference.py). Section 2.5 describes the earlier script and is kept for the record.
+
 How to read this report:
 
 - Every number has a source. In tables the source is given as a DOI or URL in the same row. The full list is at the end (section 5).
@@ -163,7 +170,7 @@ Sources:
 
 ### 2.5 Derived round-trip test (my own script, not published)
 
-**Method.** I took the Novoa 2013 Table 4 XYZ(E) of FU 1-21 and adapted them E→D65 (Bradford). I encoded them as 8-bit sRGB with the IEC curve at two luminances (Y = 0.5 and 0.15), then ran them back through the pipeline above. Script: [`fu_roundtrip.py`](fu_roundtrip.py).
+**Method.** I took the Novoa 2013 Table 4 XYZ(E) of FU 1-21 and adapted them E→D65 (Bradford). I encoded them as 8-bit sRGB with the IEC curve at two luminances (Y = 0.5 and 0.15), then ran them back through the pipeline above. Script: `fu_roundtrip.py` (since replaced; see the errata at the top).
 
 **Results.**
 
