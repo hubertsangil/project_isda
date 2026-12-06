@@ -3,35 +3,44 @@
  * Implements Row-Level Security (RLS) policies per PRD
  */
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Survey, SurveyRecommendation, SpeciesProfile, SurveyBackup } from '../types/database';
 import * as SecureStore from 'react-native-keychain';
+import { runtimeConfig } from '../config/runtimeConfig';
 
-// Supabase configuration - these should be set via environment variables
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+const UNCONFIGURED_URL = 'https://unconfigured.invalid';
+const UNCONFIGURED_KEY = 'unconfigured-anon-key';
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  console.warn('Supabase credentials not configured. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY');
+if (!runtimeConfig.configured) {
+  console.warn(
+    `Supabase runtime configuration incomplete (${runtimeConfig.issues.join(' ')}). Cloud auth/sync disabled until configured.`,
+  );
 }
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+export const isSupabaseConfigured = (): boolean => runtimeConfig.configured;
+
+export const getSupabaseConfigIssues = (): readonly string[] => runtimeConfig.issues;
+
+export const supabase: SupabaseClient = createClient(
+  runtimeConfig.configured ? runtimeConfig.supabaseUrl : UNCONFIGURED_URL,
+  runtimeConfig.configured ? runtimeConfig.supabaseAnonKey : UNCONFIGURED_KEY,
+  {
   auth: {
     storage: {
       getItem: async (key: string) => {
         try {
-          const credentials = await SecureStore.getGenericPassword({ service: 'supabase-auth', account: key });
+          const credentials = await SecureStore.getGenericPassword({ service: `supabase-auth:${key}` });
           return credentials ? credentials.password : null;
         } catch {
           return null;
         }
       },
       setItem: async (key: string, value: string) => {
-        await SecureStore.setGenericPassword(key, value, { service: 'supabase-auth' });
+        await SecureStore.setGenericPassword(key, value, { service: `supabase-auth:${key}` });
       },
       removeItem: async (key: string) => {
         try {
-          await SecureStore.resetGenericPassword({ service: 'supabase-auth', account: key });
+          await SecureStore.resetGenericPassword({ service: `supabase-auth:${key}` });
         } catch {
           // Ignore errors
         }
