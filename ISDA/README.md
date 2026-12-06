@@ -26,7 +26,8 @@ npm test -- --watchAll=false
    cp .env.example .env
    ```
 2. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` (publishable anon key only — **never** bundle a `service_role` key).
-3. Validation lives in `src/config/runtimeConfig.ts`. Missing, placeholder, or secret keys produce an explicit unconfigured state without logging key values.
+3. Restart Metro with a clean cache so the new values are picked up: `npm start -- --reset-cache`. `react-native-dotenv` inlines the values at build time (see `babel.config.js`), and Metro caches the result. Only `SUPABASE_URL` and `SUPABASE_ANON_KEY` are allowed in; Jest never reads `.env`.
+4. Validation lives in `src/config/runtimeConfig.ts`. Missing, placeholder, or secret keys produce an explicit unconfigured state without logging key values.
 
 ## Android Development Build (`SET-07`)
 
