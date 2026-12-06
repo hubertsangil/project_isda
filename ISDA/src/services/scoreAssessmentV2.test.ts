@@ -14,10 +14,10 @@ function reader(rows: Row[]) {
 async function seededRows(): Promise<Row[]> {
   const rows: Row[] = [];
   const execute: Transaction['execute'] = async (_sql, params = []) => {
-    const [speciesId, , , , temperature, salinity] = params;
+    const [speciesId, profileVersion, , , , temperature, salinity] = params;
     rows.push({
       species_id: speciesId,
-      profile_version: 1,
+      profile_version: profileVersion,
       temperature_breakpoints: temperature,
       salinity_breakpoints: salinity,
     });

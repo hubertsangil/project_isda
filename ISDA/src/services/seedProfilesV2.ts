@@ -1,7 +1,9 @@
 import type { Transaction } from '@op-engineering/op-sqlite';
 
 // Profile version 1 from docs/SCIENCE_MODEL.md.
-const profiles = [
+export const BUNDLED_PROFILE_VERSION = 1;
+
+export const bundledSpeciesProfiles = [
   {
     id: 'tilapia_nile',
     commonName: 'Nile Tilapia',
@@ -74,14 +76,15 @@ const profiles = [
 
 export async function seedProfilesV2(tx: Pick<Transaction, 'execute'>): Promise<void> {
   const publishedAt = '2026-12-06T00:00:00+08:00';
-  for (const profile of profiles) {
+  for (const profile of bundledSpeciesProfiles) {
     await tx.execute(
       `INSERT INTO species_profiles (
         species_id, profile_version, common_name, local_name, scientific_name,
         temperature_breakpoints, salinity_breakpoints, citations, published_at, is_current
-      ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
       [
         profile.id,
+        BUNDLED_PROFILE_VERSION,
         profile.commonName,
         profile.localName,
         profile.scientificName,

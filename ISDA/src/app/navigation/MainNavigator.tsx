@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CaptureScreen } from '../../screens/CaptureScreen/CaptureScreen';
+import { SpeciesScreen } from '../../screens/SpeciesScreen/SpeciesScreen';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon, type IconName } from '../../components/Icon';
 import { useTheme } from '../../theme';
@@ -63,14 +64,6 @@ const MapPlaceholder = (): React.ReactElement => (
   />
 );
 
-const SpeciesPlaceholder = (): React.ReactElement => (
-  <NotImplementedScreen
-    title="Species"
-    detail="Offline aquaculture species profiles are tracked under PROF-01."
-    icon="species"
-  />
-);
-
 const SettingsPlaceholder = (): React.ReactElement => (
   <NotImplementedScreen
     title="Settings"
@@ -112,7 +105,7 @@ export const MainNavigator = (): React.ReactElement => {
       <Tab.Screen name="Capture" component={CaptureStack} options={{ title: 'Capture' }} />
       <Tab.Screen name="Surveys" component={SurveysPlaceholder} options={{ title: 'Surveys' }} />
       <Tab.Screen name="Map" component={MapPlaceholder} options={{ title: 'Map' }} />
-      <Tab.Screen name="Species" component={SpeciesPlaceholder} options={{ title: 'Species' }} />
+      <Tab.Screen name="Species" component={SpeciesScreen} options={{ title: 'Species' }} />
       <Tab.Screen name="Settings" component={SettingsPlaceholder} options={{ title: 'Settings' }} />
     </Tab.Navigator>
   );
