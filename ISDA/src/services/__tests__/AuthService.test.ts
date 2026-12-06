@@ -1,6 +1,9 @@
 import {
   AuthService,
   ACTIVE_ACCOUNT_KEY,
+  CONFIRM_REDIRECT_URL,
+  RESET_REDIRECT_URL,
+  authLinkKind,
   classifyAuthError,
   type AuthClient,
   type AuthState,
@@ -42,6 +45,10 @@ function makeAuth() {
     signInWithPassword: jest.fn(),
     signUp: jest.fn(),
     signOut: jest.fn(async () => ({ error: null })),
+    setSession: jest.fn(),
+    updateUser: jest.fn(),
+    resetPasswordForEmail: jest.fn(async () => ({ data: {}, error: null })),
+    resend: jest.fn(async () => ({ data: {}, error: null })),
   };
   return {
     auth,
@@ -255,5 +262,193 @@ describe('classifyAuthError', () => {
     [new Error('boom'), 'unknown'],
   ])('%p → %s', (error, kind) => {
     expect(classifyAuthError(error)).toBe(kind);
+  });
+});
+
+describe('AuthService email links', () => {
+  const tokens = '#access_token=at&refresh_token=rt&type=';
+
+  it('recognises only the two auth links', () => {
+    expect(authLinkKind(CONFIRM_REDIRECT_URL + tokens + 'signup')).toBe('confirm');
+    expect(authLinkKind(RESET_REDIRECT_URL + '?x=1')).toBe('reset');
+    expect(authLinkKind('linaw://other')).toBeNull();
+    expect(authLinkKind('https://example.com/auth/reset')).toBeNull();
+  });
+
+  it('ignores other URLs', async () => {
+    const { service, auth } = setup();
+    await service.start();
+    await service.handleLink('linaw://somewhere');
+    expect(auth.setSession).not.toHaveBeenCalled();
+    expect(service.getState()).toEqual({ status: 'signedOut' });
+  });
+
+  it('a confirmation link signs the user in', async () => {
+    const { service, auth, store } = setup();
+    auth.setSession.mockResolvedValue({ data: { user, session: {} }, error: null });
+    await service.start();
+    await service.handleLink(CONFIRM_REDIRECT_URL + tokens + 'signup');
+    expect(auth.setSession).toHaveBeenCalledWith({ access_token: 'at', refresh_token: 'rt' });
+    expect(service.getState()).toEqual({
+      status: 'signedIn',
+      account: { userId: 'user-1', email: 'a@example.com', cloudPaused: false },
+    });
+    expect(store.data.get(ACTIVE_ACCOUNT_KEY)).toBe(stored());
+  });
+
+  it('an expired reset link leaves a notice and no session', async () => {
+    const { service, auth } = setup();
+    await service.start();
+    await service.handleLink(
+      RESET_REDIRECT_URL + '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid',
+    );
+    expect(auth.setSession).not.toHaveBeenCalled();
+    expect(service.getState()).toEqual({
+      status: 'signedOut',
+      notice: { kind: 'linkExpired', link: 'reset' },
+    });
+    service.clearNotice();
+    expect(service.getState()).toEqual({ status: 'signedOut' });
+  });
+
+  it('a link without tokens is invalid', async () => {
+    const { service } = setup();
+    await service.start();
+    await service.handleLink(CONFIRM_REDIRECT_URL);
+    expect(service.getState()).toEqual({
+      status: 'signedOut',
+      notice: { kind: 'linkInvalid', link: 'confirm' },
+    });
+  });
+
+  it('a broken link never interrupts a signed-in user', async () => {
+    const { service } = setup({ [ACTIVE_ACCOUNT_KEY]: stored() });
+    await service.start();
+    await service.handleLink(CONFIRM_REDIRECT_URL + '#error=server_error');
+    expect(service.getState().status).toBe('signedIn');
+  });
+
+  it('a reset link asks for a new password, then signs in', async () => {
+    const { service, auth, store, emit } = setup();
+    auth.setSession.mockImplementation(async () => {
+      // supabase-js announces the link's session; it must not sign anyone in.
+      emit('SIGNED_IN', { user });
+      return { data: { user, session: {} }, error: null };
+    });
+    await service.start();
+    await service.handleLink(RESET_REDIRECT_URL + tokens + 'recovery');
+    await flush();
+    expect(service.getState()).toEqual({ status: 'passwordReset', email: 'a@example.com' });
+    expect(store.data.has(ACTIVE_ACCOUNT_KEY)).toBe(false);
+
+    auth.updateUser.mockResolvedValue({ data: { user }, error: null });
+    await expect(service.completePasswordReset('New-pass1!')).resolves.toEqual({ ok: true });
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'New-pass1!' });
+    expect(service.getState().status).toBe('signedIn');
+  });
+
+  it('reports a reused password in plain terms', async () => {
+    const { service, auth } = setup();
+    auth.setSession.mockResolvedValue({ data: { user, session: {} }, error: null });
+    await service.start();
+    await service.handleLink(RESET_REDIRECT_URL + tokens + 'recovery');
+    auth.updateUser.mockResolvedValue({ data: { user: null }, error: { code: 'same_password' } });
+    await expect(service.completePasswordReset('Old-pass1!')).resolves.toEqual({
+      ok: false,
+      error: { kind: 'samePassword' },
+    });
+    expect(service.getState().status).toBe('passwordReset');
+  });
+
+  it('cancelling a reset reopens the earlier account with cloud paused', async () => {
+    const other = { id: 'user-2', email: 'b@example.com' };
+    const { service, auth, store } = setup({ [ACTIVE_ACCOUNT_KEY]: stored() });
+    auth.setSession.mockResolvedValue({ data: { user: other, session: {} }, error: null });
+    await service.start();
+    await service.handleLink(RESET_REDIRECT_URL + tokens + 'recovery');
+    expect(service.getState()).toEqual({ status: 'passwordReset', email: 'b@example.com' });
+
+    await service.cancelPasswordReset();
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(service.getState()).toEqual({
+      status: 'signedIn',
+      account: { userId: 'user-1', email: 'a@example.com', cloudPaused: true },
+    });
+    expect(store.data.has(SUPABASE_SESSION_KEY)).toBe(false);
+  });
+
+  it('pauses cloud when the stored session belongs to someone else', async () => {
+    const { service, store } = setup({
+      [ACTIVE_ACCOUNT_KEY]: stored(),
+      [SUPABASE_SESSION_KEY]: JSON.stringify({ user: { id: 'user-2' } }),
+    });
+    await service.start();
+    expect(service.getState()).toEqual({
+      status: 'signedIn',
+      account: { userId: 'user-1', email: 'a@example.com', cloudPaused: true },
+    });
+    expect(store.data.has(SUPABASE_SESSION_KEY)).toBe(false);
+  });
+
+  it('sends reset and confirmation emails back to the app', async () => {
+    const { service, auth } = setup();
+    await expect(service.requestPasswordReset('a@example.com')).resolves.toEqual({ ok: true });
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('a@example.com', {
+      redirectTo: RESET_REDIRECT_URL,
+    });
+    await expect(service.resendConfirmation('a@example.com')).resolves.toEqual({ ok: true });
+    expect(auth.resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'a@example.com',
+      options: { emailRedirectTo: CONFIRM_REDIRECT_URL },
+    });
+    auth.signUp.mockResolvedValue({ data: { user, session: null }, error: null });
+    await service.signUp('a@example.com', 'Pass-word1!');
+    expect(auth.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({ options: { emailRedirectTo: CONFIRM_REDIRECT_URL } }),
+    );
+  });
+});
+
+describe('AuthService per-account work', () => {
+  it('stops work on logout and restarts it for the next account', async () => {
+    const { service, auth } = setup({ [ACTIVE_ACCOUNT_KEY]: stored() });
+    const cleanups: string[] = [];
+    const runs: string[] = [];
+    service.onActiveAccount(({ account }) => {
+      runs.push(account.userId);
+      return () => cleanups.push(account.userId);
+    });
+    await service.start();
+    expect(runs).toEqual(['user-1']);
+
+    const before = service.getGeneration();
+    await service.signOut();
+    expect(cleanups).toEqual(['user-1']);
+    expect(service.getGeneration()).toBeGreaterThan(before);
+
+    auth.signInWithPassword.mockResolvedValue({
+      data: { user: { id: 'user-2', email: 'b@example.com' }, session: {} },
+      error: null,
+    });
+    await service.signIn('b@example.com', 'pw');
+    expect(runs).toEqual(['user-1', 'user-2']);
+  });
+
+  it('stops work when cloud is paused and on unregister', async () => {
+    const { service, emit } = setup({ [ACTIVE_ACCOUNT_KEY]: stored() });
+    await service.start();
+    const cleanup = jest.fn();
+    const contexts: boolean[] = [];
+    const unregister = service.onActiveAccount(({ account }) => {
+      contexts.push(account.cloudPaused);
+      return cleanup;
+    });
+    emit('SIGNED_OUT', null);
+    await flush();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(contexts).toEqual([false, true]);
+    unregister();
+    expect(cleanup).toHaveBeenCalledTimes(2);
   });
 });
