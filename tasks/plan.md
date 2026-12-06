@@ -2,6 +2,16 @@
 
 ## Tracker and publication status
 
+### December 6 refinement against the committed scaffold
+
+The current task index is [fine-grained-issues.md](fine-grained-issues.md): **83 focused issue drafts**, traced to PRD v0.3 and code baseline `7d8cb81`. Their structured publication manifest is [fine-grained-issues.json](fine-grained-issues.json). This supersedes the broad draft task sizing below for new publication; retain the old IDs as parent references rather than publishing both backlogs.
+
+On this retry GitHub Issues access still returns 404, and GitHub CLI remains unavailable. **No actual GitHub issues have been created or verified.** A supported CLI publisher is provided at [publish_github_issues.py](publish_github_issues.py); its default mode is offline preview. Publication requires an installed, explicitly authenticated `gh`, reads all existing issues, resolves dependency links and saves actual issue URLs as it goes. It never extracts stored Git credentials. Published URLs, not these draft IDs, become the completion tracker.
+
+First independent tasks: SET-01 (native feasibility), MOD-01 (optical specification), MOD-03 (temperature/salinity curves), POL-01 (offline identity) and POL-02 (manual defaults). Follow the manifest dependency graph after those. Newly identified source gaps include the starter App entry, unresolved navigation imports, unverified native API usage, mismatched suitability classes, owner-unscoped ID queries and incomplete capture records with null analysis values. These are source observations; runtime/build outcomes remain unverified.
+
+The scientific, account, revision and deletion decisions remain review gates. The existing source tree is an unverified starting point, not a reason to close foundation tasks automatically. Do not overwrite an unrelated active plan or publish duplicate legacy parents.
+
 Tasks belong in **GitHub Issues** at https://github.com/hubertsangil/project_isda, as requested by the user. Source: [PRD.md](../PRD.md), version 0.1. No application implementation is authorized or claimed by this plan.
 
 **Zero issues published.** The GitHub connector returns 404, GitHub CLI is unavailable, and automatic approval review rejected repurposing stored Git credentials for API access. The complete 35 issue drafts are in [github-issues.md](github-issues.md). Restore supported access before publication. Record real issue URLs below and in the draft index after publishing; do not create duplicate tasks/todo.md checklists.

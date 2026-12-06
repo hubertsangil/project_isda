@@ -1,0 +1,1084 @@
+{
+  "repository": "hubertsangil/project_isda",
+  "source_commit": "7d8cb81",
+  "created_date": "2026-12-06",
+  "status": "draft-not-published",
+  "issues": [
+    {
+      "id": "SET-01",
+      "title": "[SET-01] Confirm native dependency versions and device access",
+      "body": "## Outcome\n\nConfirm native dependency versions and device access.\n\n## Current evidence\n\nAt baseline `7d8cb81`: The scaffold pins RN 0.88.1 and native libraries, but no build evidence is committed. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §11.2; D-03,D-09,D-11.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Team\n\n**Refines previous draft:** DEC-01 / APP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Record a compatible dependency/OS/toolchain matrix from official docs without installing arbitrary latest versions.\n- [ ] Confirm named Android/iOS test devices, macOS access, budget and target delivery date.\n\n## Verification\n\nReview the matrix and record actual Android/iOS feasibility build results or explicit blockers.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\nNone. Can start independently.\n\n## Likely touch points\n\nISDA/package.json; docs/feasibility.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SET-01 -->\n",
+      "depends_on": [],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Team",
+      "parent_draft": "DEC-01 / APP-01"
+    },
+    {
+      "id": "SET-02",
+      "title": "[SET-02] Make the scaffold install and typecheck reproducibly",
+      "body": "## Outcome\n\nMake the scaffold install and typecheck reproducibly.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Scaffold dependencies and source imports have not been validated together. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §11.4.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Team\n\n**Refines previous draft:** APP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] A clean npm ci succeeds with the documented Node version.\n- [ ] Add a working typecheck command and record unsuppressed baseline diagnostics; route individual navigation/camera/database API blockers to the linked focused tasks.\n\n## Verification\n\nRun clean install and typecheck; keep the initial failure list and final outputs.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/package.json; package-lock.json; tsconfig.json\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SET-02 -->\n",
+      "depends_on": [
+        "SET-01"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Team",
+      "parent_draft": "APP-01"
+    },
+    {
+      "id": "SET-03",
+      "title": "[SET-03] Resolve missing navigation imports and icon integration",
+      "body": "## Outcome\n\nResolve missing navigation imports and icon integration.\n\n## Current evidence\n\nAt baseline `7d8cb81`: MainNavigator references missing SurveyList/Map/Settings screens and @expo/vector-icons; AuthNavigator imports @react-navigation/stack outside the declared native-stack dependency. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §8; §11.1.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** San Gil\n\n**Refines previous draft:** APP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Navigation imports use the agreed installed packages; unavailable destinations are visibly marked as not implemented and do not pretend to work.\n- [ ] Navigation module typechecks without missing modules; preserve the intended five-tab scope including Species.\n\n## Verification\n\nRender navigation with provider stubs and run typecheck; verify destination labels/disabled states.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/src/app/navigation/AuthNavigator.tsx; MainNavigator.tsx; package.json\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SET-03 -->\n",
+      "depends_on": [
+        "SET-02"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "San Gil",
+      "parent_draft": "APP-01"
+    },
+    {
+      "id": "SET-04",
+      "title": "[SET-04] Add validated runtime configuration for Supabase",
+      "body": "## Outcome\n\nAdd validated runtime configuration for Supabase.\n\n## Current evidence\n\nAt baseline `7d8cb81`: The bare RN scaffold reads EXPO_PUBLIC_* variables and constructs a client with empty-string defaults without documented injection. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §10; §11.4.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** APP-01 / AUTH-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Choose and document an actual build-time/runtime configuration mechanism for this scaffold with placeholder examples.\n- [ ] Missing/invalid configuration gives a clear startup state; no service-role credentials are bundled.\n\n## Verification\n\nRun configured and unconfigured builds; inspect generated configuration for accidental secret logging.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/src/services/supabase.ts; configuration module; .env.example\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SET-04 -->\n",
+      "depends_on": [
+        "SET-02"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "APP-01 / AUTH-01"
+    },
+    {
+      "id": "SET-05",
+      "title": "[SET-05] Replace the starter App with bootstrap and auth routing",
+      "body": "## Outcome\n\nReplace the starter App with bootstrap and auth routing.\n\n## Current evidence\n\nAt baseline `7d8cb81`: App.tsx still renders NewAppScreen and never enters the committed feature screens. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §5.1; §11.1.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** San Gil + Cuasay\n\n**Refines previous draft:** APP-01 / AUTH-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Initialize application/auth lifecycle once with loading and recoverable error states.\n- [ ] Route signed-out and signed-in users to the appropriate navigation tree; clean up listeners on unmount.\n\n## Verification\n\nTest initial loading, sign-in/sign-out transitions, bootstrap failure and repeated mounting.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-03** (replace with actual issue link on publication).\n- Blocked by **SET-04** (replace with actual issue link on publication).\n- Blocked by **AUTH-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/App.tsx; bootstrap/auth-state provider; navigation\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SET-05 -->\n",
+      "depends_on": [
+        "SET-03",
+        "SET-04",
+        "AUTH-01"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "San Gil + Cuasay",
+      "parent_draft": "APP-01 / AUTH-01"
+    },
+    {
+      "id": "SET-06",
+      "title": "[SET-06] Add CI typecheck, lint and unit-test gates",
+      "body": "## Outcome\n\nAdd CI typecheck, lint and unit-test gates.\n\n## Current evidence\n\nAt baseline `7d8cb81`: There is no committed workflow establishing the PRD verification contract. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §12.1.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** APP-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Pull requests install from the lockfile and run typecheck, lint and tests in ISDA/.\n- [ ] A deliberately failing check blocks the workflow; logs and fixtures contain no real credentials.\n\n## Verification\n\nDemonstrate failing then passing runs; document device checks not proven by CI.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\n.github/workflows/ci.yml; ISDA/package.json; test configuration\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SET-06 -->\n",
+      "depends_on": [
+        "SET-02"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "APP-02"
+    },
+    {
+      "id": "SET-07",
+      "title": "[SET-07] Document a reproducible Android development build",
+      "body": "## Outcome\n\nDocument a reproducible Android development build.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Current README is template guidance and the checked-in Gradle settings need validation. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — NFR-05; §11.4.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Team\n\n**Refines previous draft:** APP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Record exact SDK/JDK/NDK/device setup and successful install command for the selected baseline.\n- [ ] A fresh setup launches the build; local SDK paths and signing secrets stay untracked.\n\n## Verification\n\nBuild/install on a named Android device or emulator; record commit/tool versions.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/README.md; Android build configuration only if required\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SET-07 -->\n",
+      "depends_on": [
+        "SET-02"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Team",
+      "parent_draft": "APP-01"
+    },
+    {
+      "id": "SET-08",
+      "title": "[SET-08] Document a reproducible iOS development build",
+      "body": "## Outcome\n\nDocument a reproducible iOS development build.\n\n## Current evidence\n\nAt baseline `7d8cb81`: iOS native files exist without demonstrated build/device support. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — NFR-05; §11.4.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Team\n\n**Refines previous draft:** APP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Record macOS/Xcode/CocoaPods/minimum-OS setup and simulator/device launch steps.\n- [ ] Build and launch on the selected iOS environment, or retain an explicit blocker until tested.\n\n## Verification\n\nRecord pod installation/build output and named physical-device smoke evidence.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/README.md; ISDA/ios/Podfile; native configuration as needed\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SET-08 -->\n",
+      "depends_on": [
+        "SET-02"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Team",
+      "parent_draft": "APP-01"
+    },
+    {
+      "id": "MOD-01",
+      "title": "[MOD-01] Specify the licensed optical algorithm and pixel conventions",
+      "body": "## Outcome\n\nSpecify the licensed optical algorithm and pixel conventions.\n\n## Current evidence\n\nAt baseline `7d8cb81`: The PRD has no approved equations/license/complete pixel conventions. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-03; D-02.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** DEC-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Identify licensed upstream code or document an original implementation of cited published equations.\n- [ ] Specify color space, hue units, FU mapping, glare/shadow thresholds, usable-ROI limits and relative-turbidity formula.\n\n## Verification\n\nReview numerical examples and source/license attribution independently of implementation.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\nNone. Can start independently.\n\n## Likely touch points\n\ndocs/optical-model.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MOD-01 -->\n",
+      "depends_on": [],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "DEC-02"
+    },
+    {
+      "id": "MOD-02",
+      "title": "[MOD-02] Freeze a guided optical reference dataset and protocol",
+      "body": "## Outcome\n\nFreeze a guided optical reference dataset and protocol.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Optical accuracy targets cannot be measured without a declared dataset. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-03; NFR-03.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Cuasay + San Gil\n\n**Refines previous draft:** DEC-02 / QA-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Record reference labels, devices, daylight/capture guidance, dataset size and inclusion rules before measurement.\n- [ ] Include glare/dark/invalid/orientation cases and preserve failed captures in reported results.\n\n## Verification\n\nReview fixture expected outputs and protocol before running algorithm acceptance.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MOD-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/field-protocol.md; reference fixture metadata\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MOD-02 -->\n",
+      "depends_on": [
+        "MOD-01"
+      ],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Cuasay + San Gil",
+      "parent_draft": "DEC-02 / QA-02"
+    },
+    {
+      "id": "MOD-03",
+      "title": "[MOD-03] Approve temperature and salinity SI curves for five species",
+      "body": "## Outcome\n\nApprove temperature and salinity SI curves for five species.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Existing provisional seed values do not establish scientifically approved scoring rules. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04; D-01.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Busque + Cuasay\n\n**Refines previous draft:** DEC-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Provide cited numeric curves and exact optimum/tolerance endpoint behavior for all five species.\n- [ ] Resolve units, degenerate ranges and the app's 0–40 ppt input restriction versus broader provisional tolerances.\n\n## Verification\n\nIndependently compute boundary and freshwater/brackish SI examples.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\nNone. Can start independently.\n\n## Likely touch points\n\ndocs/hsi-model.md; profile source registry\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MOD-03 -->\n",
+      "depends_on": [],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Busque + Cuasay",
+      "parent_draft": "DEC-03"
+    },
+    {
+      "id": "MOD-04",
+      "title": "[MOD-04] Approve FU and turbidity SI curves and model assumptions",
+      "body": "## Outcome\n\nApprove FU and turbidity SI curves and model assumptions.\n\n## Current evidence\n\nAt baseline `7d8cb81`: FU/turbidity descriptions are incomplete and may double weight correlated optical information. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04; D-01.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Busque + Cuasay\n\n**Refines previous draft:** DEC-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Provide cited numeric optical SI curves for each species without inventing unsupported coefficients.\n- [ ] Review four-factor geometric mean, correlated-input implications, zero/tie behavior and no-suitable-species interpretation.\n\n## Verification\n\nReview independent full-HSI fixtures and record unresolved scientific limitations.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MOD-01** (replace with actual issue link on publication).\n- Blocked by **MOD-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/hsi-model.md; optical-profile fixtures\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MOD-04 -->\n",
+      "depends_on": [
+        "MOD-01",
+        "MOD-03"
+      ],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Busque + Cuasay",
+      "parent_draft": "DEC-03"
+    },
+    {
+      "id": "POL-01",
+      "title": "[POL-01] Define offline session and shared-device logout policy",
+      "body": "## Outcome\n\nDefine offline session and shared-device logout policy.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Offline access must not depend on cloud JWT validity or leak data across accounts. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-01; D-05.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** DEC-04. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Specify prior-login offline access, explicit logout, reconnect/revocation and retained per-account records.\n- [ ] Define how background queues/listeners react to account switch and loss of cloud authorization.\n\n## Verification\n\nWalk through A→logout offline→B→A scenarios and remote revocation while offline.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\nNone. Can start independently.\n\n## Likely touch points\n\ndocs/account-lifecycle.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:POL-01 -->\n",
+      "depends_on": [],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "DEC-04"
+    },
+    {
+      "id": "POL-02",
+      "title": "[POL-02] Approve manual-input defaults and their provenance",
+      "body": "## Outcome\n\nApprove manual-input defaults and their provenance.\n\n## Current evidence\n\nAt baseline `7d8cb81`: CaptureScreen leaves manual values null; PRD proposes confirmed 28 °C/0 ppt defaults. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04; D-07.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Team\n\n**Refines previous draft:** DEC-04. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Decide whether defaults are offered; require visible user confirmation and measured/assumed labeling.\n- [ ] Define persisted input-source fields and allowed water-body types without claiming sensor measurement.\n\n## Verification\n\nReview the form and example persisted input values with the team.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\nNone. Can start independently.\n\n## Likely touch points\n\ndocs/assessment-inputs.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:POL-02 -->\n",
+      "depends_on": [],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Team",
+      "parent_draft": "DEC-04"
+    },
+    {
+      "id": "POL-03",
+      "title": "[POL-03] Approve historical result and profile-version representation",
+      "body": "## Outcome\n\nApprove historical result and profile-version representation.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Current recommendation types lack model/profile provenance and per-parameter SI. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04,F-05,F-08,F-09; D-10.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Busque + Cuasay\n\n**Refines previous draft:** DEC-03 / DEC-06. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Define immutable model/profile versions or snapshots, component SIs and restored-photo availability.\n- [ ] Historical results remain interpretable after profile edits/retirement and are not silently recalculated.\n\n## Verification\n\nReview old-result, profile-update and photo-less-restore examples.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MOD-03** (replace with actual issue link on publication).\n- Blocked by **MOD-04** (replace with actual issue link on publication).\n- Blocked by **POL-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/data-contract.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:POL-03 -->\n",
+      "depends_on": [
+        "MOD-03",
+        "MOD-04",
+        "POL-02"
+      ],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Busque + Cuasay",
+      "parent_draft": "DEC-03 / DEC-06"
+    },
+    {
+      "id": "POL-04",
+      "title": "[POL-04] Specify conflict revisions, acknowledgment and clock handling",
+      "body": "## Outcome\n\nSpecify conflict revisions, acknowledgment and clock handling.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Last-write-wins wording alone is not an implementable conflict protocol. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; D-06.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** DEC-06. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Define revision identity, timestamp authority/skew/ties and two-device note-edit handling.\n- [ ] Define idempotency and acknowledgment of the exact uploaded version so in-flight edits stay pending.\n\n## Verification\n\nReview a deterministic scenario table for retry, concurrent edits and skewed clocks.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-01** (replace with actual issue link on publication).\n- Blocked by **POL-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/sync-contract.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:POL-04 -->\n",
+      "depends_on": [
+        "POL-01",
+        "POL-03"
+      ],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "DEC-06"
+    },
+    {
+      "id": "POL-05",
+      "title": "[POL-05] Specify tombstone retention and delete-versus-edit precedence",
+      "body": "## Outcome\n\nSpecify tombstone retention and delete-versus-edit precedence.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No existing pending/synced flag can represent durable offline deletion intent. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-05,F-09; D-06.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** DEC-06. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Define durable owner-scoped deletion intents and server acknowledgment/retention.\n- [ ] Define restore and delete-vs-edit outcomes that prevent silent resurrection after offline deletion.\n\n## Verification\n\nReview offline-delete→restart→reconnect→restore and two-device delete/edit scenarios.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/sync-contract.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:POL-05 -->\n",
+      "depends_on": [
+        "POL-04"
+      ],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "DEC-06"
+    },
+    {
+      "id": "POL-06",
+      "title": "[POL-06] Approve privacy consent, retention and account-deletion copy",
+      "body": "## Outcome\n\nApprove privacy consent, retention and account-deletion copy.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Data lifecycle wording and a usable deletion-request route are not established. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §10; D-08.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** Team\n\n**Refines previous draft:** DEC-04 / PRIV-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Specify local/cloud/photo retention, opt-in backup, exports and lost-device limitations accurately.\n- [ ] Define clear-cloud/re-upload behavior and an operational account-deletion request process without certifying legal compliance.\n\n## Verification\n\nReview consent-decline, delete-all, retained-local-data and offline-failure scenarios.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-01** (replace with actual issue link on publication).\n- Blocked by **POL-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/privacy-copy.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:POL-06 -->\n",
+      "depends_on": [
+        "POL-01",
+        "POL-05"
+      ],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "Team",
+      "parent_draft": "DEC-04 / PRIV-01"
+    },
+    {
+      "id": "AUTH-01",
+      "title": "[AUTH-01] Consolidate secure session storage with explicit failure handling",
+      "body": "## Outcome\n\nConsolidate secure session storage with explicit failure handling.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Two storage services cache tokens separately; key mapping and swallowed storage failures need review. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-01; §10.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** AUTH-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Use an agreed key-safe secure-storage adapter without collisions or silently accepted write failure.\n- [ ] Session events/cache operations have typed, awaited lifecycle handling and redact tokens from errors.\n\n## Verification\n\nTest multiple keys, persistence failure, token rotation and storage read/delete failure.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-04** (replace with actual issue link on publication).\n- Blocked by **POL-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/src/services/supabase.ts; AuthService.ts; secure-storage tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:AUTH-01 -->\n",
+      "depends_on": [
+        "SET-04",
+        "POL-01"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "AUTH-01"
+    },
+    {
+      "id": "AUTH-02",
+      "title": "[AUTH-02] Implement online sign-in with actionable errors",
+      "body": "## Outcome\n\nImplement online sign-in with actionable errors.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Auth scaffolding exists but is not verified against the configured backend. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-01; TC-001,TC-002.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay + San Gil\n\n**Refines previous draft:** AUTH-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Valid credentials establish active local identity; invalid credentials/unconfirmed email/network errors are distinguishable.\n- [ ] Loading prevents duplicate submissions and error UI never exposes backend tokens or raw secrets.\n\n## Verification\n\nRun valid/invalid login against the test project and component error-state tests.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **AUTH-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nAuthScreen; AuthService; sign-in tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:AUTH-02 -->\n",
+      "depends_on": [
+        "AUTH-01"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay + San Gil",
+      "parent_draft": "AUTH-01"
+    },
+    {
+      "id": "AUTH-03",
+      "title": "[AUTH-03] Align sign-up policy with backend and email confirmation",
+      "body": "## Outcome\n\nAlign sign-up policy with backend and email confirmation.\n\n## Current evidence\n\nAt baseline `7d8cb81`: AuthService currently imposes uppercase/lowercase/special-character requirements beyond the PRD baseline. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-01; AT-01.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** AUTH-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Resolve/document password policy with backend configuration and show matching user guidance.\n- [ ] Sign-up handles confirmation-required, duplicate/rate-limit and network states without treating an unconfirmed user as active.\n\n## Verification\n\nExercise accepted/rejected passwords and actual email-confirmation onboarding.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **AUTH-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nAuthService password validation; AuthScreen sign-up; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:AUTH-03 -->\n",
+      "depends_on": [
+        "AUTH-02"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "AUTH-02"
+    },
+    {
+      "id": "AUTH-04",
+      "title": "[AUTH-04] Handle confirmation and password-reset deep links",
+      "body": "## Outcome\n\nHandle confirmation and password-reset deep links.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No verified end-to-end confirmation or password-reset routing exists. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-01; AT-01.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay + San Gil\n\n**Refines previous draft:** AUTH-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Confirmation/reset links open the intended screen and complete the authenticated recovery flow.\n- [ ] Expired/malformed links offer retry; URLs/session secrets never appear in routine logs.\n\n## Verification\n\nComplete each link flow and expired-link case on Android and iOS.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **AUTH-03** (replace with actual issue link on publication).\n- Blocked by **SET-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nauth link handler; password-reset view; Android/iOS link configuration\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:AUTH-04 -->\n",
+      "depends_on": [
+        "AUTH-03",
+        "SET-05"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay + San Gil",
+      "parent_draft": "AUTH-02"
+    },
+    {
+      "id": "AUTH-05",
+      "title": "[AUTH-05] Restore prior identity offline after access-token expiry",
+      "body": "## Outcome\n\nRestore prior identity offline after access-token expiry.\n\n## Current evidence\n\nAt baseline `7d8cb81`: restoreOfflineSession currently rejects an expired access token and isAuthenticated always returns false. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-01; TC-003.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** AUTH-01 / AUTH-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] An approved cached identity permits local work offline after access-token expiry; cloud authorization remains separate.\n- [ ] Active auth state is observable rather than hardcoded, and reconnect refresh failure preserves local records while blocking sync.\n\n## Verification\n\nTest airplane-mode relaunch before/after token expiry, no prior login and revoked refresh token.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **AUTH-01** (replace with actual issue link on publication).\n- Blocked by **POL-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nAuthService.restoreOfflineSession; identity state; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:AUTH-05 -->\n",
+      "depends_on": [
+        "AUTH-01",
+        "POL-01"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "AUTH-01 / AUTH-03"
+    },
+    {
+      "id": "AUTH-06",
+      "title": "[AUTH-06] Lock account access immediately on offline logout",
+      "body": "## Outcome\n\nLock account access immediately on offline logout.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Existing signOut delegates remotely before cache clearing and lacks verified offline behavior. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-01; AT-01.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** AUTH-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Explicit logout clears active access even when the server is unreachable; remote revocation follows policy.\n- [ ] Account switch cancels/rebinds subscriptions and background work without discarding private retained survey data.\n\n## Verification\n\nTest offline logout, remote failure, A→B switch and later A login.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **AUTH-05** (replace with actual issue link on publication).\n- Blocked by **POL-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nAuthService.signOut; session/access provider; logout tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:AUTH-06 -->\n",
+      "depends_on": [
+        "AUTH-05",
+        "POL-01"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "AUTH-03"
+    },
+    {
+      "id": "DATA-01",
+      "title": "[DATA-01] Align domain types and suitability classes with the PRD",
+      "body": "## Outcome\n\nAlign domain types and suitability classes with the PRD.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Current classes are Excellent/Good/Fair/Poor and complete surveys allow null analysis inputs. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §7; F-04,F-05.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Busque\n\n**Refines previous draft:** DATA-01 / HSI-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Represent drafts separately from complete assessments; use the four PRD suitability classes and typed water-body values.\n- [ ] Add reviewed provenance and photo-availability types without weakening validation using arbitrary casts.\n\n## Verification\n\nTypecheck all affected boundaries and test complete-versus-draft validation.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/src/types/database.ts; domain validators; type tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:DATA-01 -->\n",
+      "depends_on": [
+        "POL-03"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Busque",
+      "parent_draft": "DATA-01 / HSI-01"
+    },
+    {
+      "id": "DATA-02",
+      "title": "[DATA-02] Make SQLite initialization and migrations non-destructive",
+      "body": "## Outcome\n\nMake SQLite initialization and migrations non-destructive.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Database code assumes an unverified op-sqlite API and startup migration behavior. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-05; NFR-04.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Busque\n\n**Refines previous draft:** DATA-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Use the installed library's verified API, enable foreign keys and serialize initialization safely.\n- [ ] Versioned migration failure preserves existing data and reports recovery without reset.\n\n## Verification\n\nTest fresh/repeated/concurrent startup, upgrade of populated DB and forced migration failure using SQLite.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-02** (replace with actual issue link on publication).\n- Blocked by **DATA-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nISDA/src/services/database.ts; migrations; integration tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:DATA-02 -->\n",
+      "depends_on": [
+        "SET-02",
+        "DATA-01"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Busque",
+      "parent_draft": "DATA-01"
+    },
+    {
+      "id": "DATA-03",
+      "title": "[DATA-03] Enforce survey and recommendation integrity in the schema",
+      "body": "## Outcome\n\nEnforce survey and recommendation integrity in the schema.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Current surveys accept null readings and lack range checks; profile FK cascades could remove history. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §7; F-05.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Busque\n\n**Refines previous draft:** DATA-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Constrain complete-survey values, score/rank uniqueness and reviewed provenance/deletion fields.\n- [ ] Protect historical recommendations during profile update/retirement and distinguish restored missing photos from new capture requirements.\n\n## Verification\n\nAttempt invalid writes and profile deletion; verify old results and valid restored records survive.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **DATA-02** (replace with actual issue link on publication).\n- Blocked by **POL-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nlocal schema migration; integrity integration tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:DATA-03 -->\n",
+      "depends_on": [
+        "DATA-02",
+        "POL-05"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Busque",
+      "parent_draft": "DATA-01"
+    },
+    {
+      "id": "DATA-04",
+      "title": "[DATA-04] Seed five approved profiles idempotently",
+      "body": "## Outcome\n\nSeed five approved profiles idempotently.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Current seed values are embedded in database.ts and not approved against the complete optical model. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-08.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** DATA-01 / PROF-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Load exactly five complete cited/versioned profiles from reviewed seed data.\n- [ ] Repeated initialization adds no duplicates and rejects invalid seed data without partial replacement.\n\n## Verification\n\nTest first/repeated startup plus malformed/incomplete fixtures.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **DATA-03** (replace with actual issue link on publication).\n- Blocked by **MOD-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\nspecies seed data; seed validator; initialization tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:DATA-04 -->\n",
+      "depends_on": [
+        "DATA-03",
+        "MOD-04"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "DATA-01 / PROF-01"
+    },
+    {
+      "id": "DATA-05",
+      "title": "[DATA-05] Scope detail, update and sync queries by active owner",
+      "body": "## Outcome\n\nScope detail, update and sync queries by active owner.\n\n## Current evidence\n\nAt baseline `7d8cb81`: List/pending queries filter owner, while several ID-based reads/updates accept only a survey ID. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §10; AT-01.\n\n**Phase:** M1 · **Priority:** P0 · **Suggested owner:** Busque\n\n**Refines previous draft:** AUTH-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Every survey/recommendation read/write requires validated current owner and bound parameters.\n- [ ] A foreign survey ID cannot be viewed, updated, marked synced or exported; queue metadata is account-scoped.\n\n## Verification\n\nUse two accounts and direct repository calls to test each operation, not only list filtering.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **DATA-03** (replace with actual issue link on publication).\n- Blocked by **AUTH-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nrepository access boundary; database.ts getSurvey/updateSurvey/markSurveySynced\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:DATA-05 -->\n",
+      "depends_on": [
+        "DATA-03",
+        "AUTH-05"
+      ],
+      "priority": "P0",
+      "phase": "M1",
+      "suggested_owner": "Busque",
+      "parent_draft": "AUTH-03"
+    },
+    {
+      "id": "DATA-06",
+      "title": "[DATA-06] Commit a complete survey and five results in one transaction",
+      "body": "## Outcome\n\nCommit a complete survey and five results in one transaction.\n\n## Current evidence\n\nAt baseline `7d8cb81`: createSurvey and createRecommendations are separate writes without the required complete-result transaction. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-05; AT-05.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Busque\n\n**Refines previous draft:** DATA-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Validate complete inputs/owner/provenance and insert survey plus five unique results atomically.\n- [ ] Return success only after commit; duplicate UUID and write failure cannot leave partial or duplicate records.\n\n## Verification\n\nInject failure at each write/commit boundary; restart and inspect SQLite rows.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **DATA-04** (replace with actual issue link on publication).\n- Blocked by **DATA-05** (replace with actual issue link on publication).\n- Blocked by **HSI-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSurveyRepository save; recommendation transaction support; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:DATA-06 -->\n",
+      "depends_on": [
+        "DATA-04",
+        "DATA-05",
+        "HSI-03"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Busque",
+      "parent_draft": "DATA-02"
+    },
+    {
+      "id": "CAP-01",
+      "title": "[CAP-01] Verify VisionCamera APIs against the selected native build",
+      "body": "## Outcome\n\nVerify VisionCamera APIs against the selected native build.\n\n## Current evidence\n\nAt baseline `7d8cb81`: The scaffold declares VisionCamera V5 but capture uses API patterns that need version validation. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-02; D-03.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Cuasay + San Gil\n\n**Refines previous draft:** CAP-01 / APP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Implement selected rear-camera discovery/permissions/photo capture using matching official version APIs.\n- [ ] Produce a readable photo on a real device; record any Android/iOS compatibility blockers.\n\n## Verification\n\nTypecheck and capture on both platforms; compare device output/orientation.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-01** (replace with actual issue link on publication).\n- Blocked by **SET-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nCaptureScreen camera adapter; native camera configuration\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:CAP-01 -->\n",
+      "depends_on": [
+        "SET-01",
+        "SET-02"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Cuasay + San Gil",
+      "parent_draft": "CAP-01 / APP-01"
+    },
+    {
+      "id": "CAP-02",
+      "title": "[CAP-02] Request camera and precise-location permissions contextually",
+      "body": "## Outcome\n\nRequest camera and precise-location permissions contextually.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Existing permission UI is not integrated or proven on both platforms. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-02; TC-005.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** San Gil\n\n**Refines previous draft:** CAP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Explain requests and distinguish denied/restricted/cannot-ask-again states with settings guidance.\n- [ ] No microphone permission is required for still-photo assessment; denial cannot create survey rows.\n\n## Verification\n\nTest fresh/denied/revoked/return-from-settings permissions on Android/iOS.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **CAP-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nCaptureScreen permission UI; device permission adapters; manifests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:CAP-02 -->\n",
+      "depends_on": [
+        "CAP-01"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "San Gil",
+      "parent_draft": "CAP-01"
+    },
+    {
+      "id": "CAP-03",
+      "title": "[CAP-03] Enforce fresh accurate GPS with a 30-second timeout",
+      "body": "## Outcome\n\nEnforce fresh accurate GPS with a 30-second timeout.\n\n## Current evidence\n\nAt baseline `7d8cb81`: The capture flow needs a verified timeout, valid finite coordinates and lifecycle cleanup. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-02; AT-02.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** San Gil + Cuasay\n\n**Refines previous draft:** CAP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Require finite nonnegative accuracy ≤20m and valid coordinates; define fix freshness and expire stale fixes.\n- [ ] Timeout/retry and unmount stop location work; no invented zero-coordinate fallback or indefinite wait.\n\n## Verification\n\nTest >20m/exact20m/no-fix/stale-fix/timeout and component disposal.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **CAP-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nLocationService; capture GPS states; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:CAP-03 -->\n",
+      "depends_on": [
+        "CAP-02"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "San Gil + Cuasay",
+      "parent_draft": "CAP-01"
+    },
+    {
+      "id": "CAP-04",
+      "title": "[CAP-04] Persist capture time, orientation and preview geometry",
+      "body": "## Outcome\n\nPersist capture time, orientation and preview geometry.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Existing captured_at is generated on save rather than retained at shutter time. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-02; §5.2.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** San Gil\n\n**Refines previous draft:** CAP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Keep shutter-time UTC and camera/preview orientation/size metadata for deterministic ROI mapping.\n- [ ] Preview/retake uses the correct saved photo and preserves the GPS fix associated with that capture.\n\n## Verification\n\nDelay saving and rotate device; verify timestamp and annotated preview geometry.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **CAP-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\ncapture result model; CaptureScreen preview; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:CAP-04 -->\n",
+      "depends_on": [
+        "CAP-03"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "San Gil",
+      "parent_draft": "CAP-01"
+    },
+    {
+      "id": "CAP-05",
+      "title": "[CAP-05] Clean up temporary photos without deleting saved images",
+      "body": "## Outcome\n\nClean up temporary photos without deleting saved images.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Photos remain as camera paths with no verified temporary-to-committed lifecycle. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-02,F-05; NFR-06.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Busque + San Gil\n\n**Refines previous draft:** CAP-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Handle retake/cancel/rejection and adopt committed photo references explicitly.\n- [ ] Relaunch cleanup removes orphan temporary files but preserves referenced photos; deletion failures remain retryable.\n\n## Verification\n\nInterrupt capture/save and force file-operation failure; inspect survivor files after restart.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **CAP-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\nphoto-store adapter; cleanup queue; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:CAP-05 -->\n",
+      "depends_on": [
+        "CAP-04"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Busque + San Gil",
+      "parent_draft": "CAP-02"
+    },
+    {
+      "id": "OPT-01",
+      "title": "[OPT-01] Decode captured photos into an orientation-correct ROI",
+      "body": "## Outcome\n\nDecode captured photos into an orientation-correct ROI.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Frame processor is a no-op and no saved-photo pixel extraction is implemented. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-03; D-02.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** OPT-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Extract pixel data from the accepted capture and map the visible reticle exactly through crop/rotation/mirroring.\n- [ ] Bound working image size and reject unreadable/empty ROI rather than returning fake colors.\n\n## Verification\n\nUse annotated rotated/cropped fixtures and compare a real-device reticle to extracted pixels.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MOD-01** (replace with actual issue link on publication).\n- Blocked by **CAP-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\nimage decoder; ROI mapper; annotated fixtures\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:OPT-01 -->\n",
+      "depends_on": [
+        "MOD-01",
+        "CAP-04"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "OPT-01"
+    },
+    {
+      "id": "OPT-02",
+      "title": "[OPT-02] Reject excessive glare, dark and unusable ROI inputs",
+      "body": "## Outcome\n\nReject excessive glare, dark and unusable ROI inputs.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No optical quality gate currently prevents invalid capture from saving. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-03; TC-007.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** OPT-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Implement approved quality rules with explicit error codes and usable-pixel accounting.\n- [ ] Reject fraction >0.40 glare; exactly0.40 is governed by remaining checks, with dark/invalid ROI rejected.\n\n## Verification\n\nRun boundary/dark/glare/unreadable fixtures and confirm no persistence side effects.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **OPT-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nglare/shadow/quality functions; quality fixtures/tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:OPT-02 -->\n",
+      "depends_on": [
+        "OPT-01"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "OPT-01"
+    },
+    {
+      "id": "OPT-03",
+      "title": "[OPT-03] Compute reviewed FU class and hue from accepted pixels",
+      "body": "## Outcome\n\nCompute reviewed FU class and hue from accepted pixels.\n\n## Current evidence\n\nAt baseline `7d8cb81`: FU/hue fields are currently saved null. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-03; TC-006.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** OPT-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Implement approved equations and hue convention with FU integer1–21, algorithm version and finite outputs.\n- [ ] No network dependency or silent numeric fallback; preserve attribution.\n\n## Verification\n\nCompare independently reviewed numeric/reference fixtures in airplane mode.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **OPT-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\ncolor conversion; FU lookup; OpticsService; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:OPT-03 -->\n",
+      "depends_on": [
+        "OPT-02"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "OPT-02"
+    },
+    {
+      "id": "OPT-04",
+      "title": "[OPT-04] Implement the approved relative turbidity index",
+      "body": "## Outcome\n\nImplement the approved relative turbidity index.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Relative turbidity is unspecified in running code and must not be guessed. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-03; D-02.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** OPT-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Implement the reviewed 0–100 formula and version/calibration limitations.\n- [ ] Display relative-index units rather than NTU; non-finite math produces an explicit failure.\n\n## Verification\n\nRun formula fixtures and range/non-finite tests; document remaining scientific uncertainty.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **OPT-03** (replace with actual issue link on publication).\n- Blocked by **MOD-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nturbidity calculation; optical output model; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:OPT-04 -->\n",
+      "depends_on": [
+        "OPT-03",
+        "MOD-01"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "OPT-02"
+    },
+    {
+      "id": "HSI-01",
+      "title": "[HSI-01] Implement approved per-parameter suitability functions",
+      "body": "## Outcome\n\nImplement approved per-parameter suitability functions.\n\n## Current evidence\n\nAt baseline `7d8cb81`: There is no HSI implementation and optical breakpoints are incomplete. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04; AT-04.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Busque\n\n**Refines previous draft:** HSI-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Calculate temperature/salinity/FU/turbidity SI within0–1 using the approved endpoints.\n- [ ] Reject missing/invalid/degenerate unsupported profiles instead of inventing a score.\n\n## Verification\n\nCompare each species/parameter's independently calculated optimum/tolerance boundary fixtures.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MOD-03** (replace with actual issue link on publication).\n- Blocked by **MOD-04** (replace with actual issue link on publication).\n- Blocked by **DATA-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\nsuitability pure functions; curve fixtures/tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:HSI-01 -->\n",
+      "depends_on": [
+        "MOD-03",
+        "MOD-04",
+        "DATA-04"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Busque",
+      "parent_draft": "HSI-01"
+    },
+    {
+      "id": "HSI-02",
+      "title": "[HSI-02] Calculate geometric-mean HSI and deterministic classes",
+      "body": "## Outcome\n\nCalculate geometric-mean HSI and deterministic classes.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Types currently name different classes and no ranking behavior is implemented. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04; TC-008,TC-009.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Busque\n\n**Refines previous draft:** HSI-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Return exactly five distinct species with finite scores and unique deterministic ranks.\n- [ ] Apply0.75/0.50/0.25 class boundaries, zero-factor rule and all-unsuitable state correctly.\n\n## Verification\n\nTest thresholds/ties/zero/all-unsuitable and full freshwater/brackish fixtures.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **HSI-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nHsiEngine; rank/class helpers; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:HSI-02 -->\n",
+      "depends_on": [
+        "HSI-01"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Busque",
+      "parent_draft": "HSI-01"
+    },
+    {
+      "id": "HSI-03",
+      "title": "[HSI-03] Return immutable model provenance with recommendations",
+      "body": "## Outcome\n\nReturn immutable model provenance with recommendations.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Saved results need to remain explainable after species/profile changes. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04,F-05; D-10.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Busque\n\n**Refines previous draft:** HSI-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Include four component SIs and the reviewed profile/model version or snapshot in result output.\n- [ ] Equal readings and versions produce identical results without mutating referenced profiles.\n\n## Verification\n\nRe-score frozen inputs and mutate later profile versions; verify original result remains unchanged.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **HSI-02** (replace with actual issue link on publication).\n- Blocked by **POL-03** (replace with actual issue link on publication).\n- Blocked by **DATA-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nrecommendation result contract; HsiEngine; provenance tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:HSI-03 -->\n",
+      "depends_on": [
+        "HSI-02",
+        "POL-03",
+        "DATA-01"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Busque",
+      "parent_draft": "HSI-01"
+    },
+    {
+      "id": "FLOW-01",
+      "title": "[FLOW-01] Add confirmed temperature, salinity and water-body input",
+      "body": "## Outcome\n\nAdd confirmed temperature, salinity and water-body input.\n\n## Current evidence\n\nAt baseline `7d8cb81`: CaptureScreen currently saves null temperature/salinity values. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04; D-07.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** San Gil + Busque\n\n**Refines previous draft:** FLOW-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Require finite0–45°C and0–40ppt plus approved body type before scoring.\n- [ ] Defaults, if approved, require confirmation and record assumed/measured provenance; notes follow500-character policy.\n\n## Verification\n\nTest blank/non-finite/boundary/default-confirmation and accessible validation states.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-02** (replace with actual issue link on publication).\n- Blocked by **CAP-04** (replace with actual issue link on publication).\n- Blocked by **DATA-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nparameter form; domain validation; component tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:FLOW-01 -->\n",
+      "depends_on": [
+        "POL-02",
+        "CAP-04",
+        "DATA-01"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "San Gil + Busque",
+      "parent_draft": "FLOW-01"
+    },
+    {
+      "id": "FLOW-02",
+      "title": "[FLOW-02] Coordinate capture-to-analysis-to-scoring states",
+      "body": "## Outcome\n\nCoordinate capture-to-analysis-to-scoring states.\n\n## Current evidence\n\nAt baseline `7d8cb81`: CaptureScreen directly handles save and does not run the PRD pipeline. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §5.2–5.3; F-02–F-04.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Busque + Cuasay\n\n**Refines previous draft:** FLOW-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Use explicit acquisition/analyzing/parameter-confirmation/scoring/rejected/cancelled states behind provider interfaces.\n- [ ] Missing GPS/quality/model/input failures prevent save eligibility; cancellation does not accept stale asynchronous results.\n\n## Verification\n\nUse provider failure/cancel fixtures and verify transitions without database writes.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **OPT-04** (replace with actual issue link on publication).\n- Blocked by **HSI-03** (replace with actual issue link on publication).\n- Blocked by **FLOW-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSurveyController; assessment state contract; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:FLOW-02 -->\n",
+      "depends_on": [
+        "OPT-04",
+        "HSI-03",
+        "FLOW-01"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Busque + Cuasay",
+      "parent_draft": "FLOW-01"
+    },
+    {
+      "id": "FLOW-03",
+      "title": "[FLOW-03] Save only complete assessments and prevent duplicate taps",
+      "body": "## Outcome\n\nSave only complete assessments and prevent duplicate taps.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Existing saveSurvey creates UUIDs and saves null optical fields before scoring. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-05; AT-05.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Busque + San Gil\n\n**Refines previous draft:** FLOW-01 / DATA-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Replace incomplete direct createSurvey path with complete-result transaction; preserve capture-time metadata.\n- [ ] Hold one submission identity and busy state across repeated taps/retries; show success only after commit.\n\n## Verification\n\nDouble-tap/retry, force rollback and cancel/restart; inspect survey/result/file counts.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **FLOW-02** (replace with actual issue link on publication).\n- Blocked by **DATA-06** (replace with actual issue link on publication).\n- Blocked by **CAP-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSurveyController save integration; CaptureScreen save UI; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:FLOW-03 -->\n",
+      "depends_on": [
+        "FLOW-02",
+        "DATA-06",
+        "CAP-05"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Busque + San Gil",
+      "parent_draft": "FLOW-01 / DATA-02"
+    },
+    {
+      "id": "FLOW-04",
+      "title": "[FLOW-04] Display ranked results with transparent limitations",
+      "body": "## Outcome\n\nDisplay ranked results with transparent limitations.\n\n## Current evidence\n\nAt baseline `7d8cb81`: There is no results screen in src and save success currently promises future sync. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-04; §8.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** San Gil\n\n**Refines previous draft:** FLOW-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Show five scores/classes, component inputs/provenance and explicit all-unsuitable/relative-index limitations.\n- [ ] Distinguish confirmed local save from backup state; do not promise sync without opt-in/implemented service.\n\n## Verification\n\nTest all score classes, all-unsuitable, missing data/error and saved-pending-cloud states.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **FLOW-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\nAnalysisResultScreen; result presentation tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:FLOW-04 -->\n",
+      "depends_on": [
+        "FLOW-03"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "San Gil",
+      "parent_draft": "FLOW-01"
+    },
+    {
+      "id": "REC-01",
+      "title": "[REC-01] List only the active user's saved surveys",
+      "body": "## Outcome\n\nList only the active user's saved surveys.\n\n## Current evidence\n\nAt baseline `7d8cb81`: MainNavigator imports a SurveyListScreen that does not exist. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-05; TC-010.\n\n**Phase:** M3 · **Priority:** P0 · **Suggested owner:** Busque + San Gil\n\n**Refines previous draft:** REC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Add an owner-filtered list using real saved rows with stable order and bounded loading.\n- [ ] Provide empty/loading/error/retry states and refresh after create/delete/account switch.\n\n## Verification\n\nTest two owners, empty DB, read failure and return from capture.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **DATA-05** (replace with actual issue link on publication).\n- Blocked by **SET-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSurveyListScreen/HistoryScreen; list repository; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:REC-01 -->\n",
+      "depends_on": [
+        "DATA-05",
+        "SET-05"
+      ],
+      "priority": "P0",
+      "phase": "M3",
+      "suggested_owner": "Busque + San Gil",
+      "parent_draft": "REC-01"
+    },
+    {
+      "id": "REC-02",
+      "title": "[REC-02] Show historical survey detail including missing photos",
+      "body": "## Outcome\n\nShow historical survey detail including missing photos.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No detail view exists and photo_uri is always required even for future restored data. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-05; AT-05.\n\n**Phase:** M3 · **Priority:** P0 · **Suggested owner:** Busque + San Gil\n\n**Refines previous draft:** REC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Show original measurements/recommendations/provenance using an owner-validated detail query.\n- [ ] Missing/restored photos have a useful placeholder; absent/foreign survey IDs reveal no private data.\n\n## Verification\n\nTest original/result versions, missing photo, foreign ID and deleted record.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **REC-01** (replace with actual issue link on publication).\n- Blocked by **HSI-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSurveyDetailScreen; detail repository; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:REC-02 -->\n",
+      "depends_on": [
+        "REC-01",
+        "HSI-03"
+      ],
+      "priority": "P0",
+      "phase": "M3",
+      "suggested_owner": "Busque + San Gil",
+      "parent_draft": "REC-01"
+    },
+    {
+      "id": "REC-03",
+      "title": "[REC-03] Edit notes without recalculating original assessments",
+      "body": "## Outcome\n\nEdit notes without recalculating original assessments.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Current partial update contract does not yet prove note-only behavior or safe revision handling. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-05; TC-010.\n\n**Phase:** M3 · **Priority:** P0 · **Suggested owner:** Busque + San Gil\n\n**Refines previous draft:** REC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Trim and limit notes to500 agreed characters while preserving immutable readings/results.\n- [ ] Update revision/pending status only for the owned record and recover from write failure.\n\n## Verification\n\nEdit/restart, invalid length/Unicode, foreign ID and failed write cases.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **REC-02** (replace with actual issue link on publication).\n- Blocked by **POL-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\nnote editor; owner-scoped update; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:REC-03 -->\n",
+      "depends_on": [
+        "REC-02",
+        "POL-04"
+      ],
+      "priority": "P0",
+      "phase": "M3",
+      "suggested_owner": "Busque + San Gil",
+      "parent_draft": "REC-01"
+    },
+    {
+      "id": "REC-04",
+      "title": "[REC-04] Confirm survey deletion and retain durable sync intent",
+      "body": "## Outcome\n\nConfirm survey deletion and retain durable sync intent.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No complete deletion operation exists in the current data service. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-05,F-09.\n\n**Phase:** M3 · **Priority:** P0 · **Suggested owner:** Busque + San Gil\n\n**Refines previous draft:** REC-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Explain local/cloud effects, allow cancellation and remove owned visible survey/results transactionally.\n- [ ] Retain deletion intent across restart and retry file cleanup without deleting other surveys' photos.\n\n## Verification\n\nTest cancel, failed transaction, restart and eventual pending intent; cloud acknowledgment tested separately.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **REC-02** (replace with actual issue link on publication).\n- Blocked by **POL-05** (replace with actual issue link on publication).\n- Blocked by **CAP-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndelete repository; confirmation UI; tombstone/photo cleanup tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:REC-04 -->\n",
+      "depends_on": [
+        "REC-02",
+        "POL-05",
+        "CAP-05"
+      ],
+      "priority": "P0",
+      "phase": "M3",
+      "suggested_owner": "Busque + San Gil",
+      "parent_draft": "REC-02"
+    },
+    {
+      "id": "PROF-01",
+      "title": "[PROF-01] Display five offline profiles with units and sources",
+      "body": "## Outcome\n\nDisplay five offline profiles with units and sources.\n\n## Current evidence\n\nAt baseline `7d8cb81`: The intended Species tab and profile screen are absent. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-08.\n\n**Phase:** M3 · **Priority:** P0 · **Suggested owner:** Cuasay + San Gil\n\n**Refines previous draft:** PROF-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] List/detail the exact five approved profiles with source references, units, versions and model limitations offline.\n- [ ] Handle empty/corrupt/read failure without exposing malformed profiles as approved benchmarks.\n\n## Verification\n\nOpen in airplane mode after restart and compare displayed profiles with scoring inputs.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **DATA-04** (replace with actual issue link on publication).\n- Blocked by **SET-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSpeciesScreen; profile repository queries; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:PROF-01 -->\n",
+      "depends_on": [
+        "DATA-04",
+        "SET-05"
+      ],
+      "priority": "P0",
+      "phase": "M3",
+      "suggested_owner": "Cuasay + San Gil",
+      "parent_draft": "PROF-01"
+    },
+    {
+      "id": "MAP-01",
+      "title": "[MAP-01] Select and prove the offline map provider",
+      "body": "## Outcome\n\nSelect and prove the offline map provider.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Scaffold selects MapLibre while the report names react-native-maps; offline behavior/terms need review. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-06; D-04.\n\n**Phase:** M0 · **Priority:** P0 · **Suggested owner:** San Gil\n\n**Refines previous draft:** DEC-05. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Record library/provider rationale, permitted caching/attribution, API costs and platform support.\n- [ ] Prove a small local-region display on both platforms before approving a production downloader.\n\n## Verification\n\nRecord online→download→restart→airplane-mode proof and explicit compatibility blockers.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/offline-maps.md; MapLibre/native proof-of-concept\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MAP-01 -->\n",
+      "depends_on": [
+        "SET-01"
+      ],
+      "priority": "P0",
+      "phase": "M0",
+      "suggested_owner": "San Gil",
+      "parent_draft": "DEC-05"
+    },
+    {
+      "id": "MAP-02",
+      "title": "[MAP-02] Render owned surveys as map markers",
+      "body": "## Outcome\n\nRender owned surveys as map markers.\n\n## Current evidence\n\nAt baseline `7d8cb81`: MapScreen is imported but missing. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-06; TC-011.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** San Gil\n\n**Refines previous draft:** MAP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Plot three owned fixtures at verified coordinates and update on save/delete/account switch.\n- [ ] Basemap failure never blocks assessment/history; records/coordinates remain accessible.\n\n## Verification\n\nVerify known markers online/offline/without provider config and with two accounts.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MAP-01** (replace with actual issue link on publication).\n- Blocked by **REC-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nMapScreen; MapController; marker tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MAP-02 -->\n",
+      "depends_on": [
+        "MAP-01",
+        "REC-01"
+      ],
+      "priority": "P1",
+      "phase": "M3",
+      "suggested_owner": "San Gil",
+      "parent_draft": "MAP-01"
+    },
+    {
+      "id": "MAP-03",
+      "title": "[MAP-03] Show suitability and photo-aware marker callouts",
+      "body": "## Outcome\n\nShow suitability and photo-aware marker callouts.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No marker callout presentation exists. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-06; AT-06.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** San Gil\n\n**Refines previous draft:** MAP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Show correct species/score/class/photo availability and detail action for each marker.\n- [ ] Use text alongside color; all-unsuitable records are not presented as positive recommendations.\n\n## Verification\n\nCompare seeded results against callouts including missing-photo/all-zero cases.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MAP-02** (replace with actual issue link on publication).\n- Blocked by **REC-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSurveyPin/callout; marker state tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MAP-03 -->\n",
+      "depends_on": [
+        "MAP-02",
+        "REC-02"
+      ],
+      "priority": "P1",
+      "phase": "M3",
+      "suggested_owner": "San Gil",
+      "parent_draft": "MAP-01"
+    },
+    {
+      "id": "MAP-04",
+      "title": "[MAP-04] Download a bounded offline region with progress",
+      "body": "## Outcome\n\nDownload a bounded offline region with progress.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Offline tiles require explicit preparation, not incidental cache assumptions. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-06; TC-012.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** San Gil\n\n**Refines previous draft:** MAP-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Let users choose a supported bounded region and see storage estimate, progress and provider attribution.\n- [ ] Handle unreachable provider, insufficient storage and cancellation according to approved provider contract.\n\n## Verification\n\nPrepare/interupt/cancel a permitted region and verify completed coverage after restart offline.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MAP-01** (replace with actual issue link on publication).\n- Blocked by **MAP-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\ntile preparation service; download UI; integration tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MAP-04 -->\n",
+      "depends_on": [
+        "MAP-01",
+        "MAP-02"
+      ],
+      "priority": "P1",
+      "phase": "M3",
+      "suggested_owner": "San Gil",
+      "parent_draft": "MAP-02"
+    },
+    {
+      "id": "MAP-05",
+      "title": "[MAP-05] Inspect, resume and remove cached map regions",
+      "body": "## Outcome\n\nInspect, resume and remove cached map regions.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Cache lifecycle controls are absent. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-06; NFR-06.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** San Gil\n\n**Refines previous draft:** MAP-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Show downloaded coverage/state/size and implement supported retry/resume and deletion.\n- [ ] Deleting map cache preserves surveys/photos; uncached areas have a clear basemap-unavailable state.\n\n## Verification\n\nTest interrupted download recovery, remove cache then relaunch offline and inspect survey counts.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MAP-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\ncache registry; map settings; integration tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:MAP-05 -->\n",
+      "depends_on": [
+        "MAP-04"
+      ],
+      "priority": "P1",
+      "phase": "M3",
+      "suggested_owner": "San Gil",
+      "parent_draft": "MAP-02"
+    },
+    {
+      "id": "EXP-01",
+      "title": "[EXP-01] Serialize owned survey selections to GeoJSON",
+      "body": "## Outcome\n\nSerialize owned survey selections to GeoJSON.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No GeoJSON serializer exists. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-07; TC-013.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** Busque\n\n**Refines previous draft:** EXP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Build RFC7946 Point FeatureCollection in longitude/latitude order for selected owned IDs.\n- [ ] Include agreed readings/parameters/results/provenance; exclude credentials/private photo paths and reject empty/foreign selections.\n\n## Verification\n\nValidate known three-point fixtures, Unicode/special characters and ownership; import in QGIS.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **DATA-05** (replace with actual issue link on publication).\n- Blocked by **REC-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nGeoJsonSerializer; export selection query; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:EXP-01 -->\n",
+      "depends_on": [
+        "DATA-05",
+        "REC-02"
+      ],
+      "priority": "P1",
+      "phase": "M3",
+      "suggested_owner": "Busque",
+      "parent_draft": "EXP-01"
+    },
+    {
+      "id": "EXP-02",
+      "title": "[EXP-02] Write GeoJSON files and integrate native sharing",
+      "body": "## Outcome\n\nWrite GeoJSON files and integrate native sharing.\n\n## Current evidence\n\nAt baseline `7d8cb81`: File/share dependencies exist but export is not implemented. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-07; AT-07.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** Busque + San Gil\n\n**Refines previous draft:** EXP-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Save named .geojson files offline and expose platform sharing with location/notes disclosure.\n- [ ] Handle full disk/write failure/cancelled sharing without deleting original records; describe export as interchange, not full backup.\n\n## Verification\n\nExport/import three real records and test no selection, failure and share cancellation.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **EXP-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nExportController; export/share UI; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:EXP-02 -->\n",
+      "depends_on": [
+        "EXP-01"
+      ],
+      "priority": "P1",
+      "phase": "M3",
+      "suggested_owner": "Busque + San Gil",
+      "parent_draft": "EXP-01"
+    },
+    {
+      "id": "CLOUD-01",
+      "title": "[CLOUD-01] Deploy versioned backup schema with approved revisions",
+      "body": "## Outcome\n\nDeploy versioned backup schema with approved revisions.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Client helpers exist but no committed server schema/migrations are present. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; §7.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** CLOUD-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Create reviewed owner/revision/provenance/tombstone structures with required constraints.\n- [ ] Schema excludes images and device-local photo paths; restores can represent missing photos.\n\n## Verification\n\nApply migrations to a test project and validate valid/malformed backup payloads.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-04** (replace with actual issue link on publication).\n- Blocked by **POL-05** (replace with actual issue link on publication).\n- Blocked by **POL-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\nsupabase/migrations; backup payload validator; schema tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:CLOUD-01 -->\n",
+      "depends_on": [
+        "POL-04",
+        "POL-05",
+        "POL-03"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "CLOUD-01"
+    },
+    {
+      "id": "CLOUD-02",
+      "title": "[CLOUD-02] Enforce owner RLS for every backup operation",
+      "body": "## Outcome\n\nEnforce owner RLS for every backup operation.\n\n## Current evidence\n\nAt baseline `7d8cb81`: A client comment claiming RLS does not implement backend policies. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §10; AT-09.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** CLOUD-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Enable policies enforcing trusted user ownership for SELECT/INSERT/UPDATE/DELETE including forged owner IDs.\n- [ ] No service-role credential is included in mobile configuration or test fixtures.\n\n## Verification\n\nDirectly attempt each operation as owner, different user and anonymous client.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **CLOUD-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nsupabase/rls_policies.sql; direct API security tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:CLOUD-02 -->\n",
+      "depends_on": [
+        "CLOUD-01"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "CLOUD-01"
+    },
+    {
+      "id": "CLOUD-03",
+      "title": "[CLOUD-03] Protect master profile edits with admin-only policies",
+      "body": "## Outcome\n\nProtect master profile edits with admin-only policies.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No server-side master-profile policy evidence exists. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-08; TC-014.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** CLOUD-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Authenticated field users can read profiles but only trusted administrator claims permit mutations.\n- [ ] Master profile rows include reviewed complete curves, sources and monotonically managed versions.\n\n## Verification\n\nDirectly test field-user/anonymous/admin read and mutation cases.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **CLOUD-01** (replace with actual issue link on publication).\n- Blocked by **DATA-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\ncloud profile schema/seeds; profile RLS; security tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:CLOUD-03 -->\n",
+      "depends_on": [
+        "CLOUD-01",
+        "DATA-04"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "CLOUD-01"
+    },
+    {
+      "id": "PROF-02",
+      "title": "[PROF-02] Validate downloaded profile versions before acceptance",
+      "body": "## Outcome\n\nValidate downloaded profile versions before acceptance.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Cloud profile helper does not prove complete schema/version validation. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-08; AT-08.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** PROF-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Fetch only online/authenticated and validate complete numeric curve/source/version data.\n- [ ] Older/malformed/incomplete payloads produce a recoverable error without changing local profiles.\n\n## Verification\n\nTest higher/equal/lower versions, malformed numbers and partial responses.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **CLOUD-03** (replace with actual issue link on publication).\n- Blocked by **DATA-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\nprofile update fetcher; payload validator; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:PROF-02 -->\n",
+      "depends_on": [
+        "CLOUD-03",
+        "DATA-04"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "PROF-02"
+    },
+    {
+      "id": "PROF-03",
+      "title": "[PROF-03] Apply profile updates atomically while preserving history",
+      "body": "## Outcome\n\nApply profile updates atomically while preserving history.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Live-profile replacement can otherwise alter or delete historical interpretations. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-08; D-10.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** PROF-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Commit the approved profile set/version update atomically and expose update status.\n- [ ] Interrupted update keeps last-known-good data; existing survey results retain original snapshots/versions.\n\n## Verification\n\nForce mid-update failure and read an old survey before/after a valid update.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **PROF-02** (replace with actual issue link on publication).\n- Blocked by **DATA-03** (replace with actual issue link on publication).\n- Blocked by **PROF-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSpeciesRepository version transaction; update status UI; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:PROF-03 -->\n",
+      "depends_on": [
+        "PROF-02",
+        "DATA-03",
+        "PROF-01"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "PROF-02"
+    },
+    {
+      "id": "SYNC-01",
+      "title": "[SYNC-01] Add explicit backup consent and queue status",
+      "body": "## Outcome\n\nAdd explicit backup consent and queue status.\n\n## Current evidence\n\nAt baseline `7d8cb81`: SettingsScreen is missing and capture currently implies automatic sync without opt-in. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; §10.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay + San Gil\n\n**Refines previous draft:** SYNC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Backup defaults off; manual backup and explicit automatic enablement have clear records-only/photo-excluded messaging.\n- [ ] Display pending/syncing/synced/retry and last-success state without exposing another account's queue.\n\n## Verification\n\nTest consent decline/enable/restart/account switch with no unintended requests.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-06** (replace with actual issue link on publication).\n- Blocked by **CLOUD-02** (replace with actual issue link on publication).\n- Blocked by **SET-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSettingsScreen; account-scoped backup preferences; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SYNC-01 -->\n",
+      "depends_on": [
+        "POL-06",
+        "CLOUD-02",
+        "SET-05"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay + San Gil",
+      "parent_draft": "SYNC-01"
+    },
+    {
+      "id": "SYNC-02",
+      "title": "[SYNC-02] Upload bounded record batches idempotently",
+      "body": "## Outcome\n\nUpload bounded record batches idempotently.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Current helpers do not implement full batched version-safe backup. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; TC-015.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** SYNC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Upload only current-owner pending records in batches of50 with stable UUID/revision and no photos/local paths.\n- [ ] Repeated identical uploads create no duplicate records or recommendations.\n\n## Verification\n\nUpload3 then retry; test51 records/batch boundary, wrong owner and payload exclusion.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SYNC-01** (replace with actual issue link on publication).\n- Blocked by **DATA-06** (replace with actual issue link on publication).\n- Blocked by **CLOUD-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSyncService uploader; outbox payload mapping; integration tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SYNC-02 -->\n",
+      "depends_on": [
+        "SYNC-01",
+        "DATA-06",
+        "CLOUD-02"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "SYNC-01"
+    },
+    {
+      "id": "SYNC-03",
+      "title": "[SYNC-03] Acknowledge only the revision actually uploaded",
+      "body": "## Outcome\n\nAcknowledge only the revision actually uploaded.\n\n## Current evidence\n\nAt baseline `7d8cb81`: markSurveySynced currently updates by survey ID without proving owner/revision identity. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; AT-10.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** SYNC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Server acknowledgment clears pending state only when the same owner/revision remains current.\n- [ ] Edits during upload and partial-batch acknowledgment retain retryable pending work.\n\n## Verification\n\nPause upload, edit notes/switch account, acknowledge old result and inspect local state.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SYNC-02** (replace with actual issue link on publication).\n- Blocked by **POL-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\nrevision acknowledgment; owner-scoped mark-synced query; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SYNC-03 -->\n",
+      "depends_on": [
+        "SYNC-02",
+        "POL-04"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "SYNC-01"
+    },
+    {
+      "id": "SYNC-04",
+      "title": "[SYNC-04] Handle transient failures and refresh auth once",
+      "body": "## Outcome\n\nHandle transient failures and refresh auth once.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Connectivity and auth failures need explicit bounded behavior. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; §9.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay\n\n**Refines previous draft:** SYNC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Apply approved5s/30s/2m backoff with capped attempts; detect actual request failure instead of trusting connectivity alone.\n- [ ] Refresh once on expired authorization; failed refresh requests login and preserves local work; logout cancels old-account retries.\n\n## Verification\n\nUse fake time and test backend faults for unreachable server, rate limits,401 and app/account lifecycle.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SYNC-02** (replace with actual issue link on publication).\n- Blocked by **AUTH-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nsync retry policy; lifecycle cancellation; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SYNC-04 -->\n",
+      "depends_on": [
+        "SYNC-02",
+        "AUTH-05"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay",
+      "parent_draft": "SYNC-01"
+    },
+    {
+      "id": "SYNC-05",
+      "title": "[SYNC-05] Validate and merge restored records without duplicate results",
+      "body": "## Outcome\n\nValidate and merge restored records without duplicate results.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Restore must operate on agreed revisions and original stored recommendations. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; §5.5.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** SYNC-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Explicit Restore accepts only validated owned records and merges by UUID/revision without silent overwrite of newer local work.\n- [ ] Restore original scores/provenance with photo-unavailable state rather than recalculating.\n\n## Verification\n\nRestore twice on clean and populated installs; test malformed/partial/newer-local cases.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SYNC-03** (replace with actual issue link on publication).\n- Blocked by **REC-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nrestore service; merge transaction; restore UI; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SYNC-05 -->\n",
+      "depends_on": [
+        "SYNC-03",
+        "REC-02"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "SYNC-02"
+    },
+    {
+      "id": "SYNC-06",
+      "title": "[SYNC-06] Propagate offline deletions and prevent restore resurrection",
+      "body": "## Outcome\n\nPropagate offline deletions and prevent restore resurrection.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Offline visible deletion alone leaves cloud backups restorable. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; AT-10.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** SYNC-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Replay durable owner-scoped deletion intents until acknowledgment under the reviewed retention policy.\n- [ ] Concurrent delete/edit, retries and restore follow the specified precedence; deleted records do not reappear.\n\n## Verification\n\nRun offline delete→restart→reconnect→restore plus skewed-clock two-device cases.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **REC-04** (replace with actual issue link on publication).\n- Blocked by **SYNC-05** (replace with actual issue link on publication).\n- Blocked by **POL-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\ntombstone uploader/reconciler; acknowledgment store; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:SYNC-06 -->\n",
+      "depends_on": [
+        "REC-04",
+        "SYNC-05",
+        "POL-05"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "SYNC-03"
+    },
+    {
+      "id": "PRIV-01",
+      "title": "[PRIV-01] Show approved collection/limitations and privacy information",
+      "body": "## Outcome\n\nShow approved collection/limitations and privacy information.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No implemented first-use privacy/limitations flow is connected to the entry point. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §8; §10.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** San Gil + Cuasay\n\n**Refines previous draft:** PRIV-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Explain email/GPS/photos/notes collection, optical/model limitations and cloud photo exclusion in approved copy.\n- [ ] Declining optional backup leaves local assessment usable; privacy information remains accessible.\n\n## Verification\n\nReview content with team and test first-use/returning/offline navigation.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-06** (replace with actual issue link on publication).\n- Blocked by **SET-05** (replace with actual issue link on publication).\n\n## Likely touch points\n\nonboarding/About/privacy views; consent state tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:PRIV-01 -->\n",
+      "depends_on": [
+        "POL-06",
+        "SET-05"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "San Gil + Cuasay",
+      "parent_draft": "PRIV-01"
+    },
+    {
+      "id": "PRIV-02",
+      "title": "[PRIV-02] Clear cloud backups with explicit re-upload behavior",
+      "body": "## Outcome\n\nClear cloud backups with explicit re-upload behavior.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Cloud-clear behavior must not silently re-upload retained local records. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — F-09; §10.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay + San Gil\n\n**Refines previous draft:** PRIV-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Explain/confirm whether local data remains and what happens to backup enablement/queues.\n- [ ] Confirm success only after backend acknowledgment; offline/partial failure remains explicit and recoverable.\n\n## Verification\n\nClear backups with retained local data, reconnect/retry and verify the approved no-surprise re-upload policy.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **POL-06** (replace with actual issue link on publication).\n- Blocked by **SYNC-06** (replace with actual issue link on publication).\n\n## Likely touch points\n\nSettingsScreen destructive cloud-clear flow; service; tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:PRIV-02 -->\n",
+      "depends_on": [
+        "POL-06",
+        "SYNC-06"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay + San Gil",
+      "parent_draft": "PRIV-01"
+    },
+    {
+      "id": "PRIV-03",
+      "title": "[PRIV-03] Provide account-deletion request and local-data controls",
+      "body": "## Outcome\n\nProvide account-deletion request and local-data controls.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No operational account-deletion route exists in current source. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §10; D-08.\n\n**Phase:** M4 · **Priority:** P1 · **Suggested owner:** Cuasay + San Gil\n\n**Refines previous draft:** PRIV-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Expose the approved working deletion-request route and explain retention, photos and irreversible effects.\n- [ ] Local-data clearing and logout respect owner boundaries; do not claim remote deletion completed before verified confirmation.\n\n## Verification\n\nExercise the request route and local clear with two accounts and network failures.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **PRIV-02** (replace with actual issue link on publication).\n- Blocked by **AUTH-06** (replace with actual issue link on publication).\n\n## Likely touch points\n\naccount lifecycle settings; request route; retention/help copy\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:PRIV-03 -->\n",
+      "depends_on": [
+        "PRIV-02",
+        "AUTH-06"
+      ],
+      "priority": "P1",
+      "phase": "M4",
+      "suggested_owner": "Cuasay + San Gil",
+      "parent_draft": "PRIV-01"
+    },
+    {
+      "id": "UX-01",
+      "title": "[UX-01] Apply approved Linaw navigation and reusable field controls",
+      "body": "## Outcome\n\nApply approved Linaw navigation and reusable field controls.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Scaffold uses hardcoded colors and four tabs while design/PRD define five destinations. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §8; docs/DESIGN_SYSTEM.md.\n\n**Phase:** M3 · **Priority:** P1 · **Suggested owner:** San Gil\n\n**Refines previous draft:** FLOW-01 / REC-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Reconcile Capture/Map/History/Species/Settings labels and shared controls with the approved design system.\n- [ ] Use consistent offline/busy/error/save-status wording without implying unfinished features are available.\n\n## Verification\n\nReview actual rendered navigation/controls against design references on both platforms.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-05** (replace with actual issue link on publication).\n- Blocked by **FLOW-04** (replace with actual issue link on publication).\n- Blocked by **REC-01** (replace with actual issue link on publication).\n- Blocked by **PROF-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nnavigation labels/theme; shared field/status components\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:UX-01 -->\n",
+      "depends_on": [
+        "SET-05",
+        "FLOW-04",
+        "REC-01",
+        "PROF-01"
+      ],
+      "priority": "P1",
+      "phase": "M3",
+      "suggested_owner": "San Gil",
+      "parent_draft": "FLOW-01 / REC-01"
+    },
+    {
+      "id": "UX-02",
+      "title": "[UX-02] Verify accessibility of the core field workflow",
+      "body": "## Outcome\n\nVerify accessibility of the core field workflow.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No screen-reader/font-scaling/color-independent verification is recorded. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §8; NFR-08.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** San Gil\n\n**Refines previous draft:** QA-01 / QA-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Main journey controls have accessible names/order and remain usable with text scaling and platform touch targets.\n- [ ] Suitability/status is conveyed with words as well as color; permission/error/retry flows are screen-reader reachable.\n\n## Verification\n\nRun TalkBack/VoiceOver and font-scaling checks on actual devices; record failures/fixes.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **UX-01** (replace with actual issue link on publication).\n- Blocked by **FLOW-04** (replace with actual issue link on publication).\n- Blocked by **MAP-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\naccessibility fixes in affected views; evidence checklist\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:UX-02 -->\n",
+      "depends_on": [
+        "UX-01",
+        "FLOW-04",
+        "MAP-03"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "San Gil",
+      "parent_draft": "QA-01 / QA-03"
+    },
+    {
+      "id": "QA-01",
+      "title": "[QA-01] Verify the offline capture-to-saved-result checkpoint",
+      "body": "## Outcome\n\nVerify the offline capture-to-saved-result checkpoint.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No native end-to-end evidence establishes the current scaffold as a working assessment product. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — TC-001–TC-010; AT-01–AT-05.\n\n**Phase:** M2 · **Priority:** P0 · **Suggested owner:** Team\n\n**Refines previous draft:** QA-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Complete normal/rejected journeys after restart in airplane mode on named Android/iOS devices.\n- [ ] Record GPS/glare/input/write failure and two-account outcomes with commit/setup/expected/actual results.\n\n## Verification\n\nExecute scripted physical-device runs and link any remaining defects; do not infer field accuracy from this checkpoint.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-06** (replace with actual issue link on publication).\n- Blocked by **SET-07** (replace with actual issue link on publication).\n- Blocked by **SET-08** (replace with actual issue link on publication).\n- Blocked by **FLOW-04** (replace with actual issue link on publication).\n- Blocked by **AUTH-06** (replace with actual issue link on publication).\n- Blocked by **REC-02** (replace with actual issue link on publication).\n- Blocked by **REC-03** (replace with actual issue link on publication).\n- Blocked by **REC-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/test-evidence/core-offline.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:QA-01 -->\n",
+      "depends_on": [
+        "SET-06",
+        "SET-07",
+        "SET-08",
+        "FLOW-04",
+        "AUTH-06",
+        "REC-02",
+        "REC-03",
+        "REC-04"
+      ],
+      "priority": "P0",
+      "phase": "M2",
+      "suggested_owner": "Team",
+      "parent_draft": "QA-01"
+    },
+    {
+      "id": "QA-02",
+      "title": "[QA-02] Measure FU accuracy against the frozen reference protocol",
+      "body": "## Outcome\n\nMeasure FU accuracy against the frozen reference protocol.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Accuracy is a target, not an established property of the implementation. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — NFR-03; TC-006.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** QA-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Evaluate the predeclared dataset across named devices/lighting with all failures retained.\n- [ ] Report FU±1 agreement and require≥80% before target acceptance; distinguish from turbidity/biological validation.\n\n## Verification\n\nPublish raw labels/outputs/versions, counts and reproducible guided capture steps.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MOD-02** (replace with actual issue link on publication).\n- Blocked by **OPT-04** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/test-evidence/optical-accuracy.md; raw result registry\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:QA-02 -->\n",
+      "depends_on": [
+        "MOD-02",
+        "OPT-04"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "QA-02"
+    },
+    {
+      "id": "QA-03",
+      "title": "[QA-03] Measure processing time, record-volume and storage behavior",
+      "body": "## Outcome\n\nMeasure processing time, record-volume and storage behavior.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Proposed p95/volume targets and low-storage behavior need reviewed measurement. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — NFR-02,NFR-06; D-09.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** Busque + Cuasay\n\n**Refines previous draft:** QA-02. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Approve device/record count/measurement boundaries first; measure≥20 runs and report p95 target≤3s excluding GPS/manual entry.\n- [ ] Measure list/map/export at agreed volume and low-storage failures without silent data deletion.\n\n## Verification\n\nPublish device/build/image sizes/raw timings and storage-failure observations; do not lower failed targets silently.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **FLOW-04** (replace with actual issue link on publication).\n- Blocked by **REC-03** (replace with actual issue link on publication).\n- Blocked by **MAP-05** (replace with actual issue link on publication).\n- Blocked by **EXP-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\nperformance protocol/harness; docs/test-evidence/performance.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:QA-03 -->\n",
+      "depends_on": [
+        "FLOW-04",
+        "REC-03",
+        "MAP-05",
+        "EXP-02"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "Busque + Cuasay",
+      "parent_draft": "QA-02"
+    },
+    {
+      "id": "QA-04",
+      "title": "[QA-04] Verify cross-account and admin authorization boundaries",
+      "body": "## Outcome\n\nVerify cross-account and admin authorization boundaries.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Profile-write denial alone does not prove survey privacy. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — AT-01,AT-09; TC-014.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** Cuasay + Busque\n\n**Refines previous draft:** QA-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Execute local detail/update/export/sync and backend SELECT/INSERT/UPDATE/DELETE negative tests across accounts.\n- [ ] Verify field-user profile mutation denial, trusted admin positive control, redacted diagnostics and logout isolation.\n\n## Verification\n\nUse two field accounts/admin/anonymous clients; record actual server responses and DB state.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **CLOUD-03** (replace with actual issue link on publication).\n- Blocked by **DATA-05** (replace with actual issue link on publication).\n- Blocked by **SYNC-06** (replace with actual issue link on publication).\n- Blocked by **PRIV-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/test-evidence/security.md; direct API/local isolation tests\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:QA-04 -->\n",
+      "depends_on": [
+        "CLOUD-03",
+        "DATA-05",
+        "SYNC-06",
+        "PRIV-03"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "Cuasay + Busque",
+      "parent_draft": "QA-03"
+    },
+    {
+      "id": "QA-05",
+      "title": "[QA-05] Verify GIS, profile-update and cloud-recovery scenarios",
+      "body": "## Outcome\n\nVerify GIS, profile-update and cloud-recovery scenarios.\n\n## Current evidence\n\nAt baseline `7d8cb81`: GIS/import/restore/retry behavior has no recorded system evidence. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — TC-011–TC-015; AT-06–AT-10.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** Team\n\n**Refines previous draft:** QA-03. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Verify known map coordinates, prepared offline area and QGIS import on named platforms.\n- [ ] Execute partial uploads/restores, old profile history, missing photos, concurrent edits/deletes and clear-cloud retry scenarios.\n\n## Verification\n\nRun the reviewed scenario matrix on test devices/backend and link failures as defects.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **MAP-05** (replace with actual issue link on publication).\n- Blocked by **EXP-02** (replace with actual issue link on publication).\n- Blocked by **PROF-03** (replace with actual issue link on publication).\n- Blocked by **SYNC-06** (replace with actual issue link on publication).\n- Blocked by **PRIV-02** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/test-evidence/gis-cloud.md\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:QA-05 -->\n",
+      "depends_on": [
+        "MAP-05",
+        "EXP-02",
+        "PROF-03",
+        "SYNC-06",
+        "PRIV-02"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "Team",
+      "parent_draft": "QA-03"
+    },
+    {
+      "id": "REL-01",
+      "title": "[REL-01] Produce signed Android tester artifact and install guide",
+      "body": "## Outcome\n\nProduce signed Android tester artifact and install guide.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Only debug/scaffold configuration is present. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §12.3.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** Team\n\n**Refines previous draft:** REL-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Build a signed tester APK using keys kept outside repository and document exact supported OS/setup.\n- [ ] Fresh-install/upgrade smoke tests preserve expected local data and point to the correct test backend.\n\n## Verification\n\nInstall on physical Android, record artifact hash/build commit and startup/local-flow results.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-07** (replace with actual issue link on publication).\n- Blocked by **QA-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\nAndroid release configuration; docs/install-android.md; artifact link\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:REL-01 -->\n",
+      "depends_on": [
+        "SET-07",
+        "QA-01"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "Team",
+      "parent_draft": "REL-01"
+    },
+    {
+      "id": "REL-02",
+      "title": "[REL-02] Produce an iOS tester build with verified device installation",
+      "body": "## Outcome\n\nProduce an iOS tester build with verified device installation.\n\n## Current evidence\n\nAt baseline `7d8cb81`: No iOS tester distribution evidence exists. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §12.3.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** Team\n\n**Refines previous draft:** REL-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Archive/distribute through the agreed valid signing route without committed private keys.\n- [ ] Install on a physical iPhone and document supported OS, account/access steps and app-data behavior.\n\n## Verification\n\nRecord archive/install evidence, device/build identifiers and basic offline-flow smoke results.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **SET-08** (replace with actual issue link on publication).\n- Blocked by **QA-01** (replace with actual issue link on publication).\n\n## Likely touch points\n\niOS signing/distribution notes; docs/install-ios.md; artifact link\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:REL-02 -->\n",
+      "depends_on": [
+        "SET-08",
+        "QA-01"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "Team",
+      "parent_draft": "REL-01"
+    },
+    {
+      "id": "REL-03",
+      "title": "[REL-03] Document and test data-preserving recovery and rollback",
+      "body": "## Outcome\n\nDocument and test data-preserving recovery and rollback.\n\n## Current evidence\n\nAt baseline `7d8cb81`: Uninstall-based downgrade cannot be described as preserving local survey photos/data. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §12.3; NFR-04.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** Busque + Cuasay\n\n**Refines previous draft:** REL-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Define tested recovery for failed migration/build and device reinstall with explicit unsynced/photo limitations.\n- [ ] Document signed-build/version constraints and restore verification without silent local reset.\n\n## Verification\n\nRehearse upgrade failure/recovery and photo-less cloud restore on test data.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **REL-01** (replace with actual issue link on publication).\n- Blocked by **REL-02** (replace with actual issue link on publication).\n- Blocked by **SYNC-06** (replace with actual issue link on publication).\n\n## Likely touch points\n\ndocs/recovery.md; migration/recovery fixtures\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:REL-03 -->\n",
+      "depends_on": [
+        "REL-01",
+        "REL-02",
+        "SYNC-06"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "Busque + Cuasay",
+      "parent_draft": "REL-01"
+    },
+    {
+      "id": "REL-04",
+      "title": "[REL-04] Reconcile PRD, final report and release evidence",
+      "body": "## Outcome\n\nReconcile PRD, final report and release evidence.\n\n## Current evidence\n\nAt baseline `7d8cb81`: PRD still describes the scaffold as uncommitted and several labels/stack choices differ from code. These are source observations, not executed runtime failures.\n\n## Scope and traceability\n\n[PRD](https://github.com/hubertsangil/project_isda/blob/7d8cb81/PRD.md) — §12.3; §16.\n\n**Phase:** M5 · **Priority:** P1 · **Suggested owner:** Team; San Gil compiles\n\n**Refines previous draft:** REL-01. These are local draft IDs, not existing GitHub issue numbers. Use existing matching issues when publishing; do not create duplicate parent work.\n\n## Acceptance criteria\n\n- [ ] Reconcile approved platform/map/model/naming choices and mark planned/implemented/verified separately.\n- [ ] Index TC-001–TC-016/AT-01–AT-10 evidence, resolve critical/high defects and record course demo/team release review.\n\n## Verification\n\nAudit all nine feature criteria and unresolved decisions against actual artifacts and device results.\n\nRun focused checks using verified project scripts and attach actual results. Proposed model/policy choices still require review; passing AI-generated tests alone does not validate science or native behavior.\n\n## Dependencies\n\n- Blocked by **QA-02** (replace with actual issue link on publication).\n- Blocked by **QA-03** (replace with actual issue link on publication).\n- Blocked by **QA-04** (replace with actual issue link on publication).\n- Blocked by **QA-05** (replace with actual issue link on publication).\n- Blocked by **UX-02** (replace with actual issue link on publication).\n- Blocked by **REL-03** (replace with actual issue link on publication).\n\n## Likely touch points\n\nPRD.md; evidence index; final-report updates; release checklist\n\nTarget one focused session and roughly 1–5 source/test files. Device evidence may require external access. Split further if scope grows; do not add unrelated implementation or lower acceptance criteria.\n\n<!-- linaw-fine-task:REL-04 -->\n",
+      "depends_on": [
+        "QA-02",
+        "QA-03",
+        "QA-04",
+        "QA-05",
+        "UX-02",
+        "REL-03"
+      ],
+      "priority": "P1",
+      "phase": "M5",
+      "suggested_owner": "Team; San Gil compiles",
+      "parent_draft": "REL-01"
+    }
+  ]
+}

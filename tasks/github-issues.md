@@ -2,6 +2,8 @@
 
 Status: **Drafted locally; no issues have been created on GitHub.**
 
+**December 6 update:** use [fine-grained-issues.md](fine-grained-issues.md) and its structured manifest for the current 83-task refinement against the committed application scaffold. The 35 broad drafts below are retained as parent/context references; do not publish both backlogs. GitHub publication remains blocked and no real issue numbers are claimed.
+
 Repository: https://github.com/hubertsangil/project_isda
 
 Source: [PRD.md](../PRD.md), version 0.1. GitHub Issues is the requested task tracker. This file stages publication; it is not a separate completion tracker. After publication, update the index and [plan.md](plan.md) with real issue links.
