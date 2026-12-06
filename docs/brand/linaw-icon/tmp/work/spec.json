@@ -1,0 +1,112 @@
+{
+  "name": "Linaw",
+  "source_reference": "brief: Linaw design system (docs/DESIGN_SYSTEM.md) - Lagoon accent #005A9C, white ground, no gradients, Apple-like restraint",
+  "brief": "Linaw (Filipino: clarity) assesses a water-surface photo and ranks suitable fish. Mark: a white lens/viewfinder disc (clear water, the camera) cut by a Lagoon water-surface wave, with a Lagoon fish seen clearly beneath. Blue-field-cutout-badge direction: solid Lagoon field, one white disc, same-colour cuts.",
+  "semantic_review": {
+    "status": "exact-enough",
+    "identity_risk": "low",
+    "basis": "new mark authored in-task from the design-system brief; no external brand identity",
+    "route": "semantic-svg",
+    "notes": "Flat white SVG geometry on a solid Lagoon field; eye is a Lagoon overlay layer, not a hole."
+  },
+  "source_analysis": {
+    "fidelity_target": "white disc on solid Lagoon; Lagoon wave band across the upper disc; plump blunt-headed Lagoon fish below; white eye",
+    "identity_risk": "low",
+    "route": "semantic-svg",
+    "must_preserve": [
+      "white lens disc",
+      "wave band crossing the disc edge to edge",
+      "plump fish with rounded head and forked tail (not a lens-shaped ichthys)",
+      "solid #005A9C field"
+    ],
+    "must_not_add": [
+      "gradient",
+      "glow, bevel, shadow or highlight",
+      "scales, fins or mouth detail",
+      "text",
+      "rounded mask in source assets"
+    ],
+    "components": [
+      {
+        "id": "lens",
+        "layer": "lens",
+        "format": "svg",
+        "spec_constraints": [
+          "one circle r300 centred"
+        ]
+      },
+      {
+        "id": "surface",
+        "layer": "surface wave",
+        "format": "svg",
+        "spec_constraints": [
+          "Lagoon band, ends hidden outside the disc"
+        ]
+      },
+      {
+        "id": "fish",
+        "layer": "fish",
+        "format": "svg",
+        "spec_constraints": [
+          "one closed Lagoon path"
+        ]
+      },
+      {
+        "id": "eye",
+        "layer": "eye",
+        "format": "svg",
+        "spec_constraints": [
+          "white overlay dot"
+        ]
+      }
+    ],
+    "acceptance_checks": [
+      "reads as fish + water at 64px",
+      "no svg_material_warnings"
+    ]
+  },
+  "fill": {
+    "solid": "extended-srgb:0.00000,0.35294,0.61176,1.00000"
+  },
+  "layers": [
+    {
+      "name": "background",
+      "svg": "<rect width=\"1024\" height=\"1024\" fill=\"#005A9C\"/>",
+      "composer": {
+        "include": false
+      }
+    },
+    {
+      "name": "lens",
+      "svg": "<circle cx=\"512\" cy=\"512\" r=\"300\" fill=\"#FFFFFF\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "simple flat geometry"
+      }
+    },
+    {
+      "name": "surface wave",
+      "svg": "<path d=\"M196 404 C248 368 300 368 352 404 S456 440 508 404 S612 368 664 404 S768 440 828 404\" fill=\"none\" stroke=\"#005A9C\" stroke-width=\"44\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "simple flat geometry"
+      }
+    },
+    {
+      "name": "fish",
+      "svg": "<path d=\"M326 590 C326 520 520 450 640 566 L724 504 Q694 590 724 676 L640 614 C520 730 326 660 326 590 Z\" fill=\"#005A9C\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "simple flat geometry"
+      }
+    },
+    {
+      "name": "eye",
+      "svg": "<circle cx=\"388\" cy=\"572\" r=\"18\" fill=\"#FFFFFF\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "simple flat geometry"
+      }
+    }
+  ]
+}

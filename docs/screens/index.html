@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Linaw — Main screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* Design tokens — identical names to the Paper file "ISDA Design System" */
+  :root {
+    --color-bg: #FFFFFF; --color-surface: #F5F5F7; --color-ink: #1D1D1F; --color-slate: #424245;
+    --color-hairline: #D2D2D7; --color-accent: #005A9C; --color-accent-soft: #E8F1F9; --color-on-accent: #FFFFFF;
+    --color-highly: #009E73; --color-moderately: #0072B2; --color-marginally: #E69F00; --color-unsuitable: #D55E00;
+    --color-warning-bg: #FFF4DC; --color-warning-fg: #5C3D00; --color-error-bg: #FBEDE3; --color-error-fg: #8A3B00;
+    --color-destructive: #B3261E;
+    --font-sans: "Inter", system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --text-caption: 13px; --text-footnote: 14px; --text-subhead: 15px; --text-callout: 16px; --text-body: 18px; --text-title-3: 20px;
+    --text-title-2: 22px; --text-title-1: 28px; --text-large-title: 34px;
+    --tracking-large-title: -0.022em; --tracking-title-1: -0.02em; --tracking-title-2: -0.017em; --tracking-title-3: -0.014em;
+    --tracking-title: var(--tracking-title-1); --tracking-body: 0em; --tracking-caps: 0.06em;
+    /* Materials: translucent chrome that content scrolls under */
+    --material-bar: rgba(255,255,255,0.78); --material-float: rgba(255,255,255,0.84); --material-dark: rgba(0,0,0,0.42);
+    --material-blur: blur(20px) saturate(180%);
+    --radius-sm: 8px; --radius-md: 14px; --radius-lg: 22px; --radius-full: 999px;
+  }
+  /* Preview page only — not part of the Paper-ready screen markup */
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #E8E8ED; font-family: var(--font-sans); color: var(--color-ink); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 0; }
+  .page { display: flex; flex-direction: column; gap: 72px; padding: 72px 64px 120px; }
+  .page-header { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+  .section { display: flex; flex-direction: column; gap: 28px; }
+  .section-title { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+  .row { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .device { display: flex; flex-direction: column; gap: 14px; }
+  .device > .screen { border-radius: 48px; overflow: hidden; box-shadow: 0 0 0 10px #1D1D1F, 0 30px 60px rgba(0,0,0,0.18); }
+  .label { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; }
+  .label b { font-size: 16px; line-height: 22px; font-weight: 600; }
+  .label span { font-size: 14px; line-height: 20px; color: var(--color-slate); }
+  .tnum { font-variant-numeric: tabular-nums; }
+  /* Preview only: press feedback on pointer-down, so the mockups respond like the app */
+  .screen [style*="height:56px"][style*="border-radius"], .screen [style*="height:52px"][style*="border-radius"], .screen [layer-name="Shutter"] {
+    cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .screen [style*="height:56px"][style*="border-radius"]:active, .screen [style*="height:52px"][style*="border-radius"]:active, .screen [layer-name="Shutter"]:active {
+    transform: scale(0.97); transition-duration: 100ms; }
+  .screen [layer-name^="Row"], .screen [layer-name^="Tab ·"] { cursor: pointer; }
+  .screen [layer-name^="Row"]:active { background-color: var(--color-surface); }
+  @media (prefers-reduced-motion: reduce) {
+    .screen [style*="border-radius"]:active, .screen [layer-name="Shutter"]:active { transform: none; opacity: 0.7; } }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-material="bar"], [data-material="float"] { background: var(--color-bg) !important; backdrop-filter: none !important; }
+    [data-material="dark"] { background: rgba(0,0,0,0.82) !important; backdrop-filter: none !important; } }
+  @media (prefers-contrast: more) {
+    [data-material="bar"], [data-material="float"] { background: var(--color-bg) !important; backdrop-filter: none !important; box-shadow: inset 0 1px 0 var(--color-ink) !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-header">
+    <span style="font-size:14px;line-height:20px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--color-slate);">Linaw · Main screens · v0.2</span>
+    <h1 style="font-size:64px;line-height:64px;font-weight:700;letter-spacing:-0.035em;">Main screens</h1>
+    <p style="font-size:18px;line-height:26px;color:var(--color-slate);">Built from the Linaw design system and the UX case study (§6–§8). Each phone is a Paper-ready block (inline styles, flex only, design-system token names) that can be pasted into Paper with <code>write_html</code>.</p>
+  </div>
+
+<!-- SCREENS:START -->
+
+  <!-- ===================== FIRST RUN ===================== -->
+  <div class="section">
+    <h2 class="section-title">First run</h2>
+    <div class="row">
+
+      <!-- SCREEN: 01 Welcome -->
+      <div class="device">
+        <div layer-name="01 — Welcome" class="screen" style="display:flex;flex-direction:column;width:390px;height:844px;background:var(--color-bg);font-family:var(--font-sans);position:relative;">
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M36.57 7.8c2.49 0 4.88.92 6.68 2.58.14.13.36.12.49 0l1.3-1.27a.34.34 0 0 0 0-.5 12.55 12.55 0 0 0-16.93 0 .34.34 0 0 0 0 .5l1.3 1.26c.13.13.34.14.48 0a10 10 0 0 1 6.68-2.57m0 4.22a5.4 5.4 0 0 1 3.67 1.44c.14.13.35.13.48 0l1.3-1.33a.37.37 0 0 0-.01-.52 7.9 7.9 0 0 0-10.88 0 .37.37 0 0 0 0 .52l1.29 1.32c.13.14.34.14.48 0 1-.92 2.31-1.43 3.67-1.43m2.52 2.8q0 .15-.1.28l-2.18 2.45a.3.3 0 0 1-.24.11.3.3 0 0 1-.24-.1l-2.18-2.46a.43.43 0 0 1 .01-.56 3.44 3.44 0 0 1 4.82 0 .4.4 0 0 1 .11.28" clip-rule="evenodd"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.850 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.640a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/><path d="M78 9.5v4.08a2.2 2.2 0 0 0 1.33-2.04A2.2 2.2 0 0 0 78 9.5" opacity=".35"/></svg></div>
+          </div>
+
+          <div layer-name="Content" style="display:flex;flex-direction:column;gap:28px;flex:1;padding:20px 24px 0;">
+            <div layer-name="Forel-Ule scale" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;height:132px;border-radius:var(--radius-lg);overflow:hidden;">
+                <div style="flex:1;background:#2158BC;"></div><div style="flex:1;background:#316DC5;"></div><div style="flex:1;background:#327CBB;"></div><div style="flex:1;background:#4B80A0;"></div><div style="flex:1;background:#568F96;"></div><div style="flex:1;background:#6D9298;"></div><div style="flex:1;background:#698C86;"></div><div style="flex:1;background:#759E72;"></div><div style="flex:1;background:#7BA654;"></div><div style="flex:1;background:#7DAE38;"></div><div style="flex:1;background:#94B660;"></div><div style="flex:1;background:#9DB55A;"></div><div style="flex:1;background:#A5B249;"></div><div style="flex:1;background:#A8A53E;"></div><div style="flex:1;background:#AE9B3B;"></div><div style="flex:1;background:#B48F3A;"></div><div style="flex:1;background:#B88338;"></div><div style="flex:1;background:#A9773A;"></div><div style="flex:1;background:#A16C3A;"></div><div style="flex:1;background:#96603A;"></div><div style="flex:1;background:#8C5434;"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <span style="font-size:var(--text-caption);line-height:18px;font-weight:500;color:var(--color-slate);">Clear blue</span>
+                <span style="font-size:var(--text-caption);line-height:18px;font-weight:500;color:var(--color-slate);">Water colour scale</span>
+                <span style="font-size:var(--text-caption);line-height:18px;font-weight:500;color:var(--color-slate);">Muddy brown</span>
+              </div>
+            </div>
+
+            <div layer-name="Headline" style="display:flex;flex-direction:column;gap:12px;">
+              <h1 style="font-size:var(--text-large-title);line-height:40px;font-weight:700;letter-spacing:var(--tracking-large-title);color:var(--color-ink);">Photograph your pond. See which fish it suits.</h1>
+              <p style="font-size:var(--text-body);line-height:26px;letter-spacing:var(--tracking-body);color:var(--color-slate);">Linaw reads the water’s colour and cloudiness, then ranks 5 common fish for it.</p>
+            </div>
+
+            <div layer-name="Can't measure" style="display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:var(--radius-lg);background:var(--color-surface);">
+              <span style="font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);">What Linaw can’t measure</span>
+              <div style="display:flex;align-items:center;gap:10px;"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0;"><circle cx="9" cy="9" r="7.5" stroke="#424245" stroke-width="1.6"/><path d="M5 13L13 5" stroke="#424245" stroke-width="1.6" stroke-linecap="round"/></svg><span style="font-size:var(--text-callout);line-height:22px;color:var(--color-ink);">Dissolved oxygen</span></div>
+              <div style="display:flex;align-items:center;gap:10px;"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0;"><circle cx="9" cy="9" r="7.5" stroke="#424245" stroke-width="1.6"/><path d="M5 13L13 5" stroke="#424245" stroke-width="1.6" stroke-linecap="round"/></svg><span style="font-size:var(--text-callout);line-height:22px;color:var(--color-ink);">pH, chemicals and contaminants</span></div>
+              <div style="display:flex;align-items:center;gap:10px;"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0;"><circle cx="9" cy="9" r="7.5" stroke="#424245" stroke-width="1.6"/><path d="M5 13L13 5" stroke="#424245" stroke-width="1.6" stroke-linecap="round"/></svg><span style="font-size:var(--text-callout);line-height:22px;color:var(--color-ink);">Lab turbidity (NTU) — cloudiness is relative</span></div>
+              <span style="font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);padding-top:2px;">A guide, not a lab test.</span>
+            </div>
+          </div>
+
+          <div layer-name="Actions" style="display:flex;flex-direction:column;gap:4px;padding:16px 24px 0;">
+            <div style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:var(--radius-md);background:var(--color-accent);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-on-accent);">Get started</span></div>
+            <div style="display:flex;align-items:center;justify-content:center;height:56px;"><span style="font-size:var(--text-body);line-height:24px;font-weight:500;color:var(--color-accent);">I already have an account</span></div>
+          </div>
+          <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:8px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+        </div>
+        <div class="label"><b>01 · Welcome</b><span>One screen, not a carousel · states limits up front</span></div>
+      </div>
+
+<!-- MARK:FIRST-RUN-END -->
+    </div>
+  </div>
+
+  <!-- ===================== ASSESSMENT FLOW ===================== -->
+  <div class="section">
+    <h2 class="section-title">Assessment flow</h2>
+    <div class="row">
+
+      <!-- SCREEN: 02 Capture (tab root, empty state) -->
+      <div class="device">
+        <div layer-name="02 — Capture · Empty" class="screen" style="display:flex;flex-direction:column;width:390px;height:844px;background:var(--color-bg);font-family:var(--font-sans);">
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Header" style="display:flex;flex-direction:column;gap:10px;padding:8px 20px 0;">
+            <h1 style="font-size:var(--text-large-title);line-height:40px;font-weight:700;letter-spacing:var(--tracking-large-title);color:var(--color-ink);">Capture</h1>
+            <div layer-name="Offline badge" style="display:flex;align-items:center;gap:8px;align-self:flex-start;height:32px;padding:0 12px;border-radius:var(--radius-full);background:var(--color-surface);">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 6a9 9 0 0 1 12 0M4.3 8.6a5.6 5.6 0 0 1 7.4 0M6.6 11.1a2.2 2.2 0 0 1 2.8 0" stroke="#424245" stroke-width="1.5" stroke-linecap="round"/><path d="M2.5 2.5l11 11" stroke="#424245" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Offline · assessments still work</span>
+            </div>
+          </div>
+
+          <div layer-name="Empty state" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex:1;padding:0 36px;">
+            <div style="display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:var(--radius-full);background:var(--color-accent-soft);">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none"><path d="M8 15a3 3 0 0 1 3-3h4l2.5-3.5h9L29 12h4a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" stroke="#005A9C" stroke-width="2.2" stroke-linejoin="round"/><circle cx="22" cy="20.5" r="5" stroke="#005A9C" stroke-width="2.2"/><path d="M6 35c3 0 3-2 6-2s3 2 6 2 3-2 6-2 3 2 6 2 3-2 6-2" stroke="#005A9C" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </div>
+            <span style="font-size:var(--text-title-2);line-height:28px;font-weight:600;letter-spacing:var(--tracking-title-2);color:var(--color-ink);text-align:center;">No assessments yet</span>
+            <span style="font-size:var(--text-body);line-height:26px;color:var(--color-slate);text-align:center;">Your first one takes about 2 minutes. Stand where you can see open water.</span>
+          </div>
+
+          <div layer-name="Actions" style="display:flex;flex-direction:column;gap:4px;padding:0 20px 8px;">
+            <div style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:var(--radius-md);background:var(--color-accent);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-on-accent);">Start assessment</span></div>
+            <div style="display:flex;align-items:center;justify-content:center;height:56px;"><span style="font-size:var(--text-body);line-height:24px;font-weight:500;color:var(--color-accent);">Photo tips</span></div>
+          </div>
+
+          <div layer-name="Tab bar" data-material="bar" style="display:flex;flex-direction:column;background:var(--material-bar);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);">
+            <div style="display:flex;padding:6px 6px 0;">
+              <div layer-name="Tab · Capture" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#005A9C" stroke-width="2" stroke-linejoin="round"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h2.3l1.7-2.5h6l1.7 2.5H20A2.5 2.5 0 0 1 22.5 9v9.5A2.5 2.5 0 0 1 20 21H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="13" cy="13.5" r="4"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:600;color:var(--color-accent);">Capture</span></div>
+              <div layer-name="Tab · Map" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7l6-2.5 7 2.5 6-2.5v14.5l-6 2.5-7-2.5-6 2.5z"/><path d="M9.5 4.5v14.5M16.5 7v14.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Map</span></div>
+              <div layer-name="Tab · History" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linecap="round"><circle cx="13" cy="13" r="9"/><path d="M13 8.5V13l3 2"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">History</span></div>
+              <div layer-name="Tab · Species" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3 13c2.6-4.4 7-6 11-4.8 2.4.7 4.4 2.4 6 4.8-1.6 2.4-3.6 4.1-6 4.8C10 19 5.6 17.4 3 13z"/><path d="M20 13l3.5-3.5v7z"/><circle cx="7.5" cy="12.2" r="1" fill="#424245" stroke="none"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Species</span></div>
+              <div layer-name="Tab · Settings" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linecap="round"><path d="M4 8.5h10M19 8.5h3M4 17.5h3M12 17.5h10"/><circle cx="16.5" cy="8.5" r="2.5"/><circle cx="9.5" cy="17.5" r="2.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Settings</span></div>
+            </div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:14px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>02 · Capture</b><span>Tab root · empty state leads to the first task</span></div>
+      </div>
+
+      <!-- SCREEN: 03 Camera -->
+      <div class="device">
+        <div layer-name="03 — Camera" class="screen" style="display:flex;flex-direction:column;width:390px;height:844px;font-family:var(--font-sans);position:relative;overflow:hidden;background:linear-gradient(180deg,#56664A 0%,#46563A 45%,#36432C 100%);">
+          <div layer-name="Water texture" style="position:absolute;left:-60px;top:250px;width:510px;height:140px;border-radius:999px;border:1.5px solid rgba(255,255,255,0.08);"></div>
+          <div layer-name="Water texture" style="position:absolute;left:20px;top:330px;width:360px;height:90px;border-radius:999px;border:1.5px solid rgba(255,255,255,0.07);"></div>
+          <div layer-name="Water texture" style="position:absolute;left:-40px;top:470px;width:470px;height:120px;border-radius:999px;border:1.5px solid rgba(255,255,255,0.06);"></div>
+
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:white;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="white"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Top controls" style="display:flex;align-items:flex-start;justify-content:space-between;padding:4px 16px 0;position:relative;">
+            <div layer-name="Cancel" data-material="dark" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex-shrink:0;border-radius:var(--radius-full);background:var(--material-dark);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+            <div layer-name="GPS chip" data-material="dark" style="display:flex;flex-direction:column;gap:8px;width:230px;padding:10px 14px;border-radius:var(--radius-md);background:var(--material-dark);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" fill="#FFFFFF"/><circle cx="8" cy="8" r="6.2" stroke="#FFFFFF" stroke-width="1.5"/></svg>
+                <span style="font-size:var(--text-subhead);line-height:20px;font-weight:600;color:#FFFFFF;">Finding location…</span>
+                <span class="tnum" style="font-size:var(--text-subhead);line-height:20px;color:#E5E5EA;font-variant-numeric:tabular-nums;">±34 m</span>
+              </div>
+              <div style="display:flex;height:4px;border-radius:999px;background:rgba(255,255,255,0.25);"><div style="width:58%;height:4px;border-radius:999px;background:#4DA3E8;"></div></div>
+              <span style="font-size:var(--text-caption);line-height:16px;color:#E5E5EA;">Need ±20 m to save · keep framing</span>
+            </div>
+            <div style="width:44px;height:44px;flex-shrink:0;"></div>
+          </div>
+
+          <div layer-name="Viewfinder" style="display:flex;align-items:center;justify-content:center;flex:1;position:relative;">
+            <div layer-name="Reticle" style="position:relative;width:290px;height:290px;">
+              <div style="position:absolute;left:0;top:0;width:44px;height:44px;border-top:3px solid #FFFFFF;border-left:3px solid #FFFFFF;border-top-left-radius:14px;"></div>
+              <div style="position:absolute;right:0;top:0;width:44px;height:44px;border-top:3px solid #FFFFFF;border-right:3px solid #FFFFFF;border-top-right-radius:14px;"></div>
+              <div style="position:absolute;left:0;bottom:0;width:44px;height:44px;border-bottom:3px solid #FFFFFF;border-left:3px solid #FFFFFF;border-bottom-left-radius:14px;"></div>
+              <div style="position:absolute;right:0;bottom:0;width:44px;height:44px;border-bottom:3px solid #FFFFFF;border-right:3px solid #FFFFFF;border-bottom-right-radius:14px;"></div>
+            </div>
+          </div>
+
+          <div layer-name="Hint" style="display:flex;justify-content:center;padding:0 24px 20px;position:relative;">
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:var(--radius-full);background:var(--material-dark);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="5.5" y="1.5" width="7" height="12" rx="1.8" stroke="#FFFFFF" stroke-width="1.5" transform="rotate(-25 9 7.5)"/><path d="M3 16.5h12" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:#FFFFFF;">Tilt the phone down a little more</span>
+            </div>
+          </div>
+
+          <div layer-name="Bottom bar" data-material="dark" style="display:flex;flex-direction:column;background:var(--material-dark);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);position:relative;">
+            <div style="display:flex;align-items:center;padding:18px 20px 6px;">
+              <div layer-name="Photo tips" style="display:flex;align-items:center;gap:8px;flex:1;height:56px;"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8.2" stroke="#FFFFFF" stroke-width="1.6"/><path d="M7.7 7.6a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1.1.9-1.1 1.6v.4M10 14.6v.1" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg><span style="font-size:var(--text-callout);line-height:22px;font-weight:600;color:#FFFFFF;">Photo tips</span></div>
+              <div layer-name="Shutter" style="display:flex;align-items:center;justify-content:center;width:80px;height:80px;flex-shrink:0;border-radius:999px;border:4px solid #FFFFFF;"><div style="width:62px;height:62px;border-radius:999px;background:#FFFFFF;"></div></div>
+              <div style="display:flex;justify-content:flex-end;flex:1;"><span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:#E5E5EA;">Step 1 of 3</span></div>
+            </div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:14px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:#FFFFFF;"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>03 · Camera</b><span>Full-screen modal · GPS runs while framing · manual shutter</span></div>
+      </div>
+
+      <!-- SCREEN: 04 Photo tips sheet -->
+      <div class="device">
+        <div layer-name="04 — Photo tips sheet" class="screen" style="display:flex;flex-direction:column;width:390px;height:844px;font-family:var(--font-sans);position:relative;overflow:hidden;background:linear-gradient(180deg,#56664A 0%,#46563A 45%,#36432C 100%);">
+          <div layer-name="Dim" style="position:absolute;left:0;top:0;width:390px;height:844px;background:rgba(0,0,0,0.45);"></div>
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;position:relative;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:white;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="white"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Sheet" style="display:flex;flex-direction:column;gap:20px;position:absolute;left:0;bottom:0;width:390px;padding:10px 24px 0;background:var(--color-bg);border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg);">
+            <div style="display:flex;justify-content:center;"><div style="width:36px;height:5px;border-radius:999px;background:var(--color-hairline);"></div></div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <span style="font-size:var(--text-title-2);line-height:28px;font-weight:600;letter-spacing:var(--tracking-title-2);color:var(--color-ink);">Take a good water photo</span>
+              <span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">Four habits that make the reading trustworthy.</span>
+            </div>
+
+            <div layer-name="Tips" style="display:flex;flex-direction:column;gap:18px;">
+              <div layer-name="Tip · Sun" style="display:flex;gap:14px;">
+                <div style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;border-radius:var(--radius-md);background:var(--color-surface);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></div>
+                <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Sun behind you</span><span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">Keep your shadow out of the frame.</span></div>
+              </div>
+              <div layer-name="Tip · Tilt" style="display:flex;gap:14px;">
+                <div style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;border-radius:var(--radius-md);background:var(--color-surface);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="1.8" stroke-linecap="round"><rect x="8" y="2.5" width="8" height="13" rx="2" transform="rotate(-40 12 9)"/><path d="M3 20.5h18"/></svg></div>
+                <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Tilt down about 40°</span><span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">Not straight down, not at the horizon.</span></div>
+              </div>
+              <div layer-name="Tip · Frame" style="display:flex;gap:14px;">
+                <div style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;border-radius:var(--radius-md);background:var(--color-surface);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="1.8" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 13c1.7 0 1.7-1.2 3.3-1.2S12 13 13.7 13s1.7-1.2 3.3-1.2"/></svg></div>
+                <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Only water in the frame</span><span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">No sky, shore, plants or shade.</span></div>
+              </div>
+              <div layer-name="Tip · Distance" style="display:flex;gap:14px;">
+                <div style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;border-radius:var(--radius-md);background:var(--color-surface);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/><path d="M8 12h12"/><path d="M4 4v16"/></svg></div>
+                <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Stand back from the edge</span><span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">The bottom shouldn’t show through.</span></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;padding-top:4px;">
+              <div style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:var(--radius-md);background:var(--color-accent);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-on-accent);">Got it</span></div>
+              <span style="font-size:var(--text-footnote, 14px);line-height:20px;color:var(--color-slate);text-align:center;">Shown on your first 2 assessments.<br/>Tap Photo tips to see it again.</span>
+            </div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:10px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>04 · Photo tips</b><span>Form sheet · auto-shown on first 2 runs, then behind Photo tips</span></div>
+      </div>
+
+      <!-- SCREEN: 05 Confirm conditions -->
+      <div class="device">
+        <div layer-name="05 — Confirm conditions" class="screen" style="display:flex;flex-direction:column;width:390px;background:var(--color-bg);font-family:var(--font-sans);">
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Nav" style="display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 16px;">
+            <div style="display:flex;align-items:center;gap:4px;"><svg width="12" height="20" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10l8 8" stroke="#005A9C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size:var(--text-body);line-height:24px;font-weight:500;color:var(--color-accent);">Retake</span></div>
+            <span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">Step 2 of 3</span>
+          </div>
+
+          <div layer-name="Title" style="display:flex;flex-direction:column;gap:6px;padding:8px 20px 20px;">
+            <h1 style="font-size:var(--text-title-1);line-height:34px;font-weight:700;letter-spacing:var(--tracking-title-1);color:var(--color-ink);">Confirm conditions</h1>
+            <p style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">Check each value. Anything you don’t measure is marked as assumed.</p>
+          </div>
+
+          <div style="display:flex;flex-direction:column;padding:0 20px;">
+          <div layer-name="Reading" style="display:flex;gap:14px;padding:14px;border-radius:var(--radius-lg);background:var(--color-surface);">
+            <div layer-name="Photo" style="width:84px;height:84px;flex-shrink:0;border-radius:var(--radius-md);background:linear-gradient(160deg,#8A9658 0%,#717D42 100%);"></div>
+            <div style="display:flex;flex-direction:column;justify-content:center;gap:4px;flex:1;">
+              <div style="display:flex;align-items:center;gap:8px;"><div style="width:16px;height:16px;border-radius:999px;background:#7BA654;flex-shrink:0;"></div><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">FU 9 · greenish</span></div>
+              <span class="tnum" style="font-size:var(--text-callout);line-height:22px;color:var(--color-ink);font-variant-numeric:tabular-nums;">Cloudiness 62 / 100</span>
+              <span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Relative index, not lab NTU</span>
+            </div>
+          </div>
+          </div>
+
+          <div layer-name="Fields" style="display:flex;flex-direction:column;gap:28px;padding:28px 20px 28px;">
+            <div layer-name="Water body" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Water body</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Required</span></div>
+              <div style="display:flex;padding:4px;gap:4px;border-radius:var(--radius-md);background:var(--color-surface);">
+                <div style="display:flex;align-items:center;justify-content:center;flex:1;height:48px;border-radius:10px;background:var(--color-bg);box-shadow:0 1px 3px rgba(0,0,0,0.12);"><span style="font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);">Pond</span></div>
+                <div style="display:flex;align-items:center;justify-content:center;flex:1;height:48px;border-radius:10px;"><span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:var(--color-slate);">River</span></div>
+                <div style="display:flex;align-items:center;justify-content:center;flex:1;height:48px;border-radius:10px;"><span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:var(--color-slate);">Lake</span></div>
+                <div style="display:flex;align-items:center;justify-content:center;flex:1;height:48px;border-radius:10px;"><span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:var(--color-slate);">Coastal</span></div>
+              </div>
+            </div>
+
+            <div layer-name="Temperature" style="display:flex;flex-direction:column;gap:12px;">
+              <span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Water temperature</span>
+              <div style="display:flex;gap:8px;">
+                <div style="display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:var(--color-accent-soft);border:1.5px solid var(--color-accent);"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7.5L5.5 10.5L11.5 3.5" stroke="#005A9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-accent);">Measured</span></div>
+                <div style="display:flex;align-items:center;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--color-hairline);"><span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:var(--color-ink);">Use assumed 28 °C</span></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:center;width:56px;height:56px;flex-shrink:0;border-radius:var(--radius-md);background:var(--color-surface);"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12" stroke="#1D1D1F" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+                <div style="display:flex;align-items:center;justify-content:center;flex:1;height:56px;border-radius:var(--radius-md);border:1.5px solid var(--color-hairline);"><span class="tnum" style="font-size:var(--text-title-2);line-height:28px;font-weight:600;color:var(--color-ink);font-variant-numeric:tabular-nums;">29.5</span></div>
+                <div style="display:flex;align-items:center;justify-content:center;width:56px;height:56px;flex-shrink:0;border-radius:var(--radius-md);background:var(--color-surface);"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12M9 3v12" stroke="#1D1D1F" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+                <span style="width:40px;flex-shrink:0;font-size:var(--text-body);line-height:24px;font-weight:500;color:var(--color-ink);">°C</span>
+              </div>
+              <span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">0–45 °C</span>
+            </div>
+
+            <div layer-name="Salinity" style="display:flex;flex-direction:column;gap:12px;">
+              <span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Salinity</span>
+              <div style="display:flex;gap:8px;">
+                <div style="display:flex;align-items:center;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--color-hairline);"><span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:var(--color-ink);">Measured</span></div>
+                <div style="display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:var(--color-accent-soft);border:1.5px solid var(--color-accent);"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7.5L5.5 10.5L11.5 3.5" stroke="#005A9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-accent);">Use assumed 0 ppt</span></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--radius-md);background:var(--color-surface);">
+                <span class="tnum" style="font-size:var(--text-title-2);line-height:28px;font-weight:600;color:var(--color-ink);font-variant-numeric:tabular-nums;">0.0 ppt</span>
+                <div style="display:flex;align-items:center;height:28px;padding:0 10px;border-radius:var(--radius-sm);border:1.5px solid var(--color-ink);"><span style="font-size:var(--text-caption);line-height:16px;font-weight:700;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--color-ink);">Assumed</span></div>
+              </div>
+              <span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">0 means fresh water. Brackish ponds are usually 10–35 ppt — measure if you can.</span>
+            </div>
+          </div>
+
+          <div layer-name="Bottom bar" data-material="bar" style="display:flex;flex-direction:column;gap:12px;padding:14px 20px 0;background:var(--material-bar);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);">
+            <div layer-name="GPS ready" style="display:flex;align-items:center;gap:10px;">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" fill="#009E73"/><path d="M5 9.2L7.8 12L13 6.2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span style="font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);">Location ready</span>
+              <span class="tnum" style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);font-variant-numeric:tabular-nums;">±14 m</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:var(--radius-md);background:var(--color-accent);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-on-accent);">See suitability</span></div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:8px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>05 · Confirm conditions</b><span>Push · no silent defaults · Measured vs Assumed recorded</span></div>
+      </div>
+
+      <!-- SCREEN: 06 Results -->
+      <div class="device">
+        <div layer-name="06 — Results" class="screen" style="display:flex;flex-direction:column;width:390px;background:var(--color-bg);font-family:var(--font-sans);">
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Header" style="display:flex;flex-direction:column;gap:14px;padding:0 20px 20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;height:44px;">
+              <div style="display:flex;align-items:center;gap:4px;"><svg width="12" height="20" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10l8 8" stroke="#005A9C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size:var(--text-body);line-height:24px;font-weight:500;color:var(--color-accent);">Conditions</span></div>
+              <span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">Step 3 of 3</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;align-self:flex-start;padding:10px 14px;border-radius:var(--radius-md);background:var(--color-warning-bg);">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8.5" stroke="#5C3D00" stroke-width="1.8"/><path d="M10 5.5v5.2M10 13.8v.2" stroke="#5C3D00" stroke-width="2" stroke-linecap="round"/></svg>
+              <span style="font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-warning-fg);">Not saved yet</span>
+            </div>
+            <h1 style="font-size:var(--text-large-title);line-height:40px;font-weight:700;letter-spacing:var(--tracking-large-title);color:var(--color-ink);">Suitability for<br/>this water</h1>
+            <div layer-name="Based on" style="display:flex;flex-wrap:wrap;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;height:32px;padding:0 10px 0 6px;border-radius:var(--radius-sm);background:var(--color-surface);"><div style="width:20px;height:20px;border-radius:999px;background:#7BA654;"></div><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">FU 9</span></div>
+              <div style="display:flex;align-items:center;height:32px;padding:0 10px;border-radius:var(--radius-sm);background:var(--color-surface);"><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Cloudiness 62</span></div>
+              <div style="display:flex;align-items:center;height:32px;padding:0 10px;border-radius:var(--radius-sm);background:var(--color-surface);"><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">29.5 °C</span></div>
+              <div style="display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:var(--radius-sm);border:1.5px solid var(--color-ink);"><span style="font-size:var(--text-caption);line-height:16px;font-weight:700;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--color-ink);">Assumed</span><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">0 ppt</span></div>
+            </div>
+          </div>
+
+          <div layer-name="Species list" style="display:flex;flex-direction:column;padding:0 20px;">
+            <div layer-name="Row · Tilapia" style="display:flex;gap:12px;padding:16px 0;border-top:1px solid var(--color-hairline);">
+              <span style="width:12px;flex-shrink:0;font-size:var(--text-callout);line-height:28px;font-weight:600;color:var(--color-slate);">1</span>
+              <div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;"><div style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:var(--color-highly);"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.5 12L13 4.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+              <div style="display:flex;flex-direction:column;gap:8px;flex:1;">
+                <div style="display:flex;flex-direction:column;"><span style="font-size:var(--text-title-3);line-height:28px;font-weight:600;letter-spacing:var(--tracking-title-3);color:var(--color-ink);">Tilapia <span style="font-weight:400;color:var(--color-slate);">(Nile Tilapia)</span></span><span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:var(--color-ink);">Highly suitable · Best match</span></div>
+                <div style="display:flex;align-items:center;gap:10px;"><div style="position:relative;display:flex;flex:1;height:6px;border-radius:999px;background:var(--color-surface);"><div style="width:82%;height:6px;border-radius:999px;background:var(--color-highly);"></div><div style="position:absolute;left:25%;top:-3px;width:1.5px;height:12px;background:var(--color-slate);"></div><div style="position:absolute;left:50%;top:-3px;width:1.5px;height:12px;background:var(--color-slate);"></div><div style="position:absolute;left:75%;top:-3px;width:1.5px;height:12px;background:var(--color-slate);"></div></div><span class="tnum" style="width:36px;flex-shrink:0;text-align:right;font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);font-variant-numeric:tabular-nums;">0.82</span></div>
+                <span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">No factor limiting</span>
+              </div>
+            </div>
+            <div layer-name="Row · Hito" style="display:flex;gap:12px;padding:16px 0;border-top:1px solid var(--color-hairline);">
+              <span style="width:12px;flex-shrink:0;font-size:var(--text-callout);line-height:28px;font-weight:600;color:var(--color-slate);">2</span>
+              <div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="#0072B2" stroke-width="2.5"/><path d="M14 2a12 12 0 0 1 0 24z" fill="#0072B2"/></svg></div>
+              <div style="display:flex;flex-direction:column;gap:8px;flex:1;">
+                <div style="display:flex;flex-direction:column;"><span style="font-size:var(--text-title-3);line-height:28px;font-weight:600;letter-spacing:var(--tracking-title-3);color:var(--color-ink);">Hito <span style="font-weight:400;color:var(--color-slate);">(African Catfish)</span></span><span style="font-size:var(--text-callout);line-height:22px;font-weight:500;color:var(--color-ink);">Moderately suitable</span></div>
+                <div style="display:flex;align-items:center;gap:10px;"><div style="position:relative;display:flex;flex:1;height:6px;border-radius:999px;background:var(--color-surface);"><div style="width:61%;height:6px;border-radius:999px;background:var(--color-moderately);"></div><div style="position:absolute;left:25%;top:-3px;width:1.5px;height:12px;background:var(--color-slate);"></div><div style="position:absolute;left:50%;top:-3px;width:1.5px;height:12px;background:var(--color-slate);"></div><div style="position:absolute;left:75%;top:-3px;width:1.5px;height:12px;background:var(--color-slate);"></div></div><span class="tnum" style="width:36px;flex-shrink:0;text-align:right;font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);font-variant-numeric:tabular-nums;">0.61</span></div>
+                <span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Limited by: <span style="font-weight:600;color:var(--color-ink);">cloudiness</span></span>
+              </div>
+            </div>
+            <div layer-name="Row · Dalag" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--color-hairline);">
+              <span style="width:12px;flex-shrink:0;font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-slate);">3</span>
+              <div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;"><svg width="24" height="22" viewBox="0 0 30 28" fill="none"><path d="M15 2L28 26H2z" fill="#E69F00" stroke="#E69F00" stroke-width="2" stroke-linejoin="round"/></svg></div>
+              <div style="display:flex;flex-direction:column;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Dalag</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Marginally suitable · cloudiness</span></div>
+              <span class="tnum" style="width:36px;flex-shrink:0;text-align:right;font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);font-variant-numeric:tabular-nums;">0.33</span>
+            </div>
+            <div layer-name="Row · Common Carp" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--color-hairline);">
+              <span style="width:12px;flex-shrink:0;font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-slate);">4</span>
+              <div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;"><div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;background:var(--color-unsuitable);"><svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/></svg></div></div>
+              <div style="display:flex;flex-direction:column;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Common Carp</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Unsuitable · temperature</span></div>
+              <span class="tnum" style="width:36px;flex-shrink:0;text-align:right;font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);font-variant-numeric:tabular-nums;">0.12</span>
+            </div>
+            <div layer-name="Row · Bangus" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--color-hairline);border-bottom:1px solid var(--color-hairline);">
+              <span style="width:12px;flex-shrink:0;font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-slate);">5</span>
+              <div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;"><div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;background:var(--color-unsuitable);"><svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/></svg></div></div>
+              <div style="display:flex;flex-direction:column;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Bangus <span style="font-weight:400;color:var(--color-slate);">(Milkfish)</span></span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Unsuitable · salinity too low</span></div>
+              <span class="tnum" style="width:36px;flex-shrink:0;text-align:right;font-size:var(--text-callout);line-height:22px;font-weight:600;color:var(--color-ink);font-variant-numeric:tabular-nums;">0.00</span>
+            </div>
+          </div>
+
+          <div layer-name="Limitations" style="display:flex;gap:10px;padding:20px 20px 24px;">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style="flex-shrink:0;"><circle cx="10" cy="10" r="8.5" stroke="#1D1D1F" stroke-width="1.8"/><path d="M10 9v5M10 6v.2" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round"/></svg>
+            <span style="flex:1;font-size:var(--text-body);line-height:26px;color:var(--color-ink);">A screening estimate, not a lab test. <span style="font-weight:600;">Oxygen, pH and chemicals weren’t measured.</span> Ask your MAO or BFAR officer before stocking.</span>
+          </div>
+
+          <div layer-name="Action bar" data-material="bar" style="display:flex;flex-direction:column;padding:12px 20px 0;background:var(--material-bar);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);">
+            <div style="display:flex;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:center;height:56px;padding:0 18px;flex-shrink:0;border-radius:var(--radius-md);background:var(--color-surface);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-accent);white-space:nowrap;">Edit conditions</span></div>
+              <div style="display:flex;align-items:center;justify-content:center;flex:1;height:56px;border-radius:var(--radius-md);background:var(--color-accent);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-on-accent);">Save survey</span></div>
+            </div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:21px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>06 · Results</b><span>Push · class first, score second, limits inline</span></div>
+      </div>
+
+      <!-- SCREEN: 07 Saved -->
+      <div class="device">
+        <div layer-name="07 — Saved" class="screen" style="display:flex;flex-direction:column;width:390px;height:844px;background:var(--color-bg);font-family:var(--font-sans);">
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+          <div layer-name="Nav" style="display:flex;justify-content:flex-end;align-items:center;height:44px;padding:0 20px;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-accent);">Done</span></div>
+
+          <div layer-name="Confirmation" style="display:flex;flex-direction:column;gap:14px;padding:40px 24px 32px;">
+            <div style="display:flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:999px;background:var(--color-accent);"><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><path d="M8 17.5l6 6L26 10.5" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <h1 style="font-size:var(--text-large-title);line-height:40px;font-weight:700;letter-spacing:var(--tracking-large-title);color:var(--color-ink);">Saved on this phone</h1>
+            <p style="font-size:var(--text-body);line-height:26px;color:var(--color-slate);">Find it later in History or on the Map.</p>
+          </div>
+
+          <div style="display:flex;flex-direction:column;padding:0 20px;">
+          <div layer-name="Summary" style="display:flex;flex-direction:column;padding:6px 18px;border-radius:var(--radius-lg);background:var(--color-surface);">
+            <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--color-hairline);">
+              <div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;"><div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:var(--color-highly);"><svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.5 12L13 4.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+              <div style="display:flex;flex-direction:column;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Tilapia ranked first</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Highly suitable · 0.82</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--color-hairline);">
+              <div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;"><svg width="20" height="22" viewBox="0 0 20 22" fill="none"><path d="M10 20.5s7-6.2 7-11.5a7 7 0 0 0-14 0c0 5.3 7 11.5 7 11.5z" stroke="#1D1D1F" stroke-width="1.8"/><circle cx="10" cy="9" r="2.5" stroke="#1D1D1F" stroke-width="1.8"/></svg></div>
+              <div style="display:flex;flex-direction:column;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Pond · Agoncillo, Batangas</span><span class="tnum" style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Today, 9:41 AM · ±14 m</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;padding:12px 0;">
+              <div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><rect x="1.5" y="1.5" width="13" height="19" rx="3" stroke="#1D1D1F" stroke-width="1.8"/><path d="M6 17h4" stroke="#1D1D1F" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div style="display:flex;flex-direction:column;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Backup is off</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">This survey stays private on this phone.</span></div>
+            </div>
+          </div>
+          </div>
+
+          <div style="flex:1;"></div>
+          <div layer-name="Actions" style="display:flex;flex-direction:column;gap:10px;padding:0 20px;">
+            <div style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:var(--radius-md);background:var(--color-accent);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-on-accent);">New survey</span></div>
+            <div style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:var(--radius-md);background:var(--color-surface);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-accent);">View survey</span></div>
+          </div>
+          <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:21px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+        </div>
+        <div class="label"><b>07 · Saved</b><span>Replace · one-way: back can’t reopen the unsaved result</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================== TABS ===================== -->
+  <div class="section">
+    <h2 class="section-title">Tabs</h2>
+    <div class="row">
+
+      <!-- SCREEN: 08 History -->
+      <div class="device">
+        <div layer-name="08 — History" class="screen" style="display:flex;flex-direction:column;width:390px;height:844px;background:var(--color-bg);font-family:var(--font-sans);overflow:hidden;position:relative;">
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Header" style="display:flex;flex-direction:column;gap:4px;padding:0 20px 12px;">
+            <div style="display:flex;justify-content:flex-end;align-items:center;height:44px;"><span style="font-size:var(--text-body);line-height:24px;font-weight:500;color:var(--color-accent);">Select</span></div>
+            <h1 style="font-size:var(--text-large-title);line-height:40px;font-weight:700;letter-spacing:var(--tracking-large-title);color:var(--color-ink);">History</h1>
+            <span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">12 surveys · 3 not backed up</span>
+          </div>
+
+          <div layer-name="List" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+            <span style="padding:14px 20px 6px;font-size:var(--text-caption);line-height:18px;font-weight:600;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--color-slate);">This week</span>
+
+            <div layer-name="Row" style="display:flex;gap:14px;padding:14px 20px;border-bottom:1px solid var(--color-hairline);">
+              <div style="width:56px;height:56px;flex-shrink:0;border-radius:var(--radius-md);background:linear-gradient(160deg,#8A9658 0%,#717D42 100%);"></div>
+              <div style="display:flex;flex-direction:column;gap:3px;flex:1;">
+                <span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Pond · Agoncillo</span>
+                <span class="tnum" style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Today, 9:41 AM</span>
+                <div style="display:flex;align-items:center;gap:8px;padding-top:2px;"><div style="display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:var(--color-highly);flex-shrink:0;"><svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.5 12L13 4.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Tilapia · Highly suitable</span></div>
+                <div style="display:flex;align-items:center;gap:6px;"><svg width="12" height="16" viewBox="0 0 16 22" fill="none"><rect x="1.5" y="1.5" width="13" height="19" rx="3" stroke="#424245" stroke-width="2"/></svg><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">On this phone</span></div>
+              </div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+
+            <div layer-name="Row" style="display:flex;gap:14px;padding:14px 20px;border-bottom:1px solid var(--color-hairline);">
+              <div style="width:56px;height:56px;flex-shrink:0;border-radius:var(--radius-md);background:linear-gradient(160deg,#6E978E 0%,#55796F 100%);"></div>
+              <div style="display:flex;flex-direction:column;gap:3px;flex:1;">
+                <span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Lake cage · Talisay</span>
+                <span class="tnum" style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Yesterday, 4:10 PM</span>
+                <div style="display:flex;align-items:center;gap:8px;padding-top:2px;"><svg width="18" height="18" viewBox="0 0 28 28" fill="none" style="flex-shrink:0;"><circle cx="14" cy="14" r="12" stroke="#0072B2" stroke-width="3"/><path d="M14 2a12 12 0 0 1 0 24z" fill="#0072B2"/></svg><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Tilapia · Moderately suitable</span></div>
+                <div style="display:flex;align-items:center;gap:6px;"><svg width="16" height="14" viewBox="0 0 18 16" fill="none"><path d="M5 13.5a3.5 3.5 0 0 1-.4-7A4.5 4.5 0 0 1 13.4 6a3.75 3.75 0 0 1-.4 7.5z" stroke="#005A9C" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.5 9.5l1.8 1.8L11.5 8" stroke="#005A9C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-accent);">Backed up</span></div>
+              </div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+
+            <div layer-name="Row" style="display:flex;gap:14px;padding:14px 20px;border-bottom:1px solid var(--color-hairline);">
+              <div style="width:56px;height:56px;flex-shrink:0;border-radius:var(--radius-md);background:linear-gradient(160deg,#A98A5C 0%,#8A6B40 100%);"></div>
+              <div style="display:flex;flex-direction:column;gap:3px;flex:1;">
+                <span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Pond · Lemery</span>
+                <span class="tnum" style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Dec 2, 7:55 AM</span>
+                <div style="display:flex;align-items:center;gap:8px;padding-top:2px;"><div style="display:flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:4px;background:var(--color-unsuitable);flex-shrink:0;"><svg width="9" height="9" viewBox="0 0 14 14" fill="none"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/></svg></div><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">None suit these conditions</span></div>
+                <div style="display:flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1.8L15 14H1z" stroke="#8A3B00" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3M8 11.6v.1" stroke="#8A3B00" stroke-width="1.6" stroke-linecap="round"/></svg><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-error-fg);">Backup failed · safe on phone</span></div>
+              </div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+
+            <span style="padding:20px 20px 6px;font-size:var(--text-caption);line-height:18px;font-weight:600;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--color-slate);">November</span>
+
+            <div layer-name="Row" style="display:flex;gap:14px;padding:14px 20px;border-bottom:1px solid var(--color-hairline);">
+              <div style="display:flex;align-items:center;justify-content:center;width:56px;height:56px;flex-shrink:0;border-radius:var(--radius-md);background:var(--color-surface);border:1px solid var(--color-hairline);"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2.5" y="4.5" width="17" height="13" rx="2.5" stroke="#424245" stroke-width="1.6"/><circle cx="8" cy="9.5" r="1.6" stroke="#424245" stroke-width="1.4"/><path d="M2 2l18 18" stroke="#424245" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+              <div style="display:flex;flex-direction:column;gap:3px;flex:1;">
+                <span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Coastal pond · Balayan</span>
+                <span class="tnum" style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Nov 21, 8:05 AM · photo not available</span>
+                <div style="display:flex;align-items:center;gap:8px;padding-top:2px;"><div style="display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:var(--color-highly);flex-shrink:0;"><svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.5 12L13 4.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Bangus · Highly suitable</span></div>
+                <div style="display:flex;align-items:center;gap:6px;"><svg width="16" height="14" viewBox="0 0 18 16" fill="none"><path d="M5 13.5a3.5 3.5 0 0 1-.4-7A4.5 4.5 0 0 1 13.4 6a3.75 3.75 0 0 1-.4 7.5z" stroke="#005A9C" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.5 9.5l1.8 1.8L11.5 8" stroke="#005A9C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-accent);">Restored from backup</span></div>
+              </div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+
+          <div layer-name="Tab bar" data-material="bar" style="display:flex;flex-direction:column;position:absolute;left:0;bottom:0;width:390px;background:var(--material-bar);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);">
+            <div style="display:flex;padding:6px 6px 0;">
+              <div layer-name="Tab · Capture" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h2.3l1.7-2.5h6l1.7 2.5H20A2.5 2.5 0 0 1 22.5 9v9.5A2.5 2.5 0 0 1 20 21H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="13" cy="13.5" r="4"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Capture</span></div>
+              <div layer-name="Tab · Map" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7l6-2.5 7 2.5 6-2.5v14.5l-6 2.5-7-2.5-6 2.5z"/><path d="M9.5 4.5v14.5M16.5 7v14.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Map</span></div>
+              <div layer-name="Tab · History" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#005A9C" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="13" r="9"/><path d="M13 8.5V13l3 2"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:600;color:var(--color-accent);">History</span></div>
+              <div layer-name="Tab · Species" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3 13c2.6-4.4 7-6 11-4.8 2.4.7 4.4 2.4 6 4.8-1.6 2.4-3.6 4.1-6 4.8C10 19 5.6 17.4 3 13z"/><path d="M20 13l3.5-3.5v7z"/><circle cx="7.5" cy="12.2" r="1" fill="#424245" stroke="none"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Species</span></div>
+              <div layer-name="Tab · Settings" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linecap="round"><path d="M4 8.5h10M19 8.5h3M4 17.5h3M12 17.5h10"/><circle cx="16.5" cy="8.5" r="2.5"/><circle cx="9.5" cy="17.5" r="2.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Settings</span></div>
+            </div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:14px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>08 · History</b><span>Two facts per row: result + backup state · no swipe-to-delete</span></div>
+      </div>
+
+      <!-- SCREEN: 09 Map -->
+      <div class="device">
+        <div layer-name="09 — Map" class="screen" style="display:flex;flex-direction:column;width:390px;height:844px;background:#EEF0EA;font-family:var(--font-sans);position:relative;overflow:hidden;">
+          <div layer-name="Basemap" style="position:absolute;left:0;top:0;width:390px;height:844px;">
+            <div style="position:absolute;left:150px;top:150px;width:300px;height:360px;border-radius:46%;background:#CFE0E8;transform:rotate(-18deg);"></div>
+            <div style="position:absolute;left:-120px;top:560px;width:260px;height:340px;border-radius:44%;background:#CFE0E8;"></div>
+            <div style="position:absolute;left:62px;top:258px;width:58px;height:40px;border-radius:12px;background:#D7E4D0;"></div>
+            <div style="position:absolute;left:96px;top:340px;width:44px;height:34px;border-radius:10px;background:#D7E4D0;"></div>
+            <div style="position:absolute;left:-40px;top:420px;width:520px;height:5px;background:#FFFFFF;transform:rotate(-24deg);"></div>
+            <div style="position:absolute;left:20px;top:140px;width:5px;height:620px;background:#FFFFFF;transform:rotate(14deg);"></div>
+            <span style="position:absolute;left:262px;top:300px;font-size:var(--text-caption);line-height:18px;font-weight:600;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:#5B7684;">Taal Lake</span>
+            <span style="position:absolute;left:44px;top:224px;font-size:var(--text-caption);line-height:18px;font-weight:500;color:#5D6157;">Agoncillo</span>
+          </div>
+
+          <div layer-name="Markers" style="position:absolute;left:0;top:0;width:390px;height:844px;">
+            <div layer-name="Accuracy ring" style="position:absolute;left:52px;top:242px;width:76px;height:76px;border-radius:999px;background:rgba(0,90,156,0.12);border:1.5px solid rgba(0,90,156,0.5);"></div>
+            <div layer-name="Marker · selected" style="position:absolute;left:68px;top:258px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:#FFFFFF;border:3px solid var(--color-accent);box-shadow:0 2px 8px rgba(0,0,0,0.2);"><div style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:var(--color-highly);"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.5 12L13 4.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+            <div layer-name="Marker" style="position:absolute;left:236px;top:230px;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.2);"><svg width="22" height="22" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="#0072B2" stroke-width="2.8"/><path d="M14 2a12 12 0 0 1 0 24z" fill="#0072B2"/></svg></div>
+            <div layer-name="Marker" style="position:absolute;left:300px;top:400px;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.2);"><svg width="20" height="18" viewBox="0 0 30 28" fill="none"><path d="M15 2L28 26H2z" fill="#E69F00" stroke="#E69F00" stroke-width="2" stroke-linejoin="round"/></svg></div>
+            <div layer-name="Marker" style="position:absolute;left:44px;top:470px;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.2);"><div style="display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;background:var(--color-unsuitable);"><svg width="10" height="10" viewBox="0 0 14 14" fill="none"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg></div></div>
+          </div>
+
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;position:relative;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Map controls" style="display:flex;justify-content:space-between;align-items:flex-start;padding:4px 16px 0;position:relative;">
+            <div style="display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:var(--radius-full);background:var(--material-float);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);box-shadow:0 2px 10px rgba(0,0,0,0.14);" data-material="float">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 6a9 9 0 0 1 12 0M4.3 8.6a5.6 5.6 0 0 1 7.4 0M6.6 11.1a2.2 2.2 0 0 1 2.8 0" stroke="#424245" stroke-width="1.5" stroke-linecap="round"/><path d="M2.5 2.5l11 11" stroke="#424245" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Offline · saved map</span>
+            </div>
+            <div style="display:flex;flex-direction:column;border-radius:var(--radius-md);background:var(--material-float);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);box-shadow:0 2px 10px rgba(0,0,0,0.14);" data-material="float">
+              <div layer-name="Legend" style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-bottom:1px solid var(--color-hairline);"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#1D1D1F" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="11" r="1.6"/><circle cx="5" cy="16" r="1.6"/><path d="M9.5 6H18M9.5 11H18M9.5 16H18"/></svg></div>
+              <div layer-name="Locate" style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M19 3L3 10l7 2 2 7z" stroke="#005A9C" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+
+          <div style="flex:1;"></div>
+
+          <div layer-name="Attribution" style="display:flex;padding:0 16px 10px;position:relative;"><span style="padding:2px 8px;border-radius:6px;background:rgba(255,255,255,0.85);font-size:var(--text-caption);line-height:18px;color:var(--color-slate);">© OpenStreetMap contributors</span></div>
+
+          <div layer-name="Preview card" style="display:flex;flex-direction:column;gap:14px;padding:8px 18px 18px;border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg);background:#FFFFFF;box-shadow:0 -6px 24px rgba(0,0,0,0.12);position:relative;">
+            <div layer-name="Grabber" style="display:flex;justify-content:center;padding-bottom:2px;"><div style="width:36px;height:5px;border-radius:999px;background:var(--color-hairline);"></div></div>
+            <div style="display:flex;gap:12px;">
+              <div style="width:56px;height:56px;flex-shrink:0;border-radius:var(--radius-md);background:linear-gradient(160deg,#8A9658 0%,#717D42 100%);"></div>
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;">
+                <span style="font-size:var(--text-title-3);line-height:26px;font-weight:600;letter-spacing:var(--tracking-title-3);color:var(--color-ink);">Pond · Agoncillo</span>
+                <span class="tnum" style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Today, 9:41 AM · ±14 m</span>
+                <div style="display:flex;align-items:center;gap:8px;padding-top:2px;"><div style="display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:var(--color-highly);"><svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.5 12L13 4.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Tilapia · Highly suitable</span></div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;height:52px;border-radius:var(--radius-md);background:var(--color-surface);"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-accent);">View survey</span></div>
+          </div>
+
+          <div layer-name="Tab bar" data-material="bar" style="display:flex;flex-direction:column;background:var(--material-bar);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);position:relative;">
+            <div style="display:flex;padding:6px 6px 0;">
+              <div layer-name="Tab · Capture" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h2.3l1.7-2.5h6l1.7 2.5H20A2.5 2.5 0 0 1 22.5 9v9.5A2.5 2.5 0 0 1 20 21H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="13" cy="13.5" r="4"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Capture</span></div>
+              <div layer-name="Tab · Map" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#005A9C" stroke-width="2" stroke-linejoin="round"><path d="M3.5 7l6-2.5 7 2.5 6-2.5v14.5l-6 2.5-7-2.5-6 2.5z"/><path d="M9.5 4.5v14.5M16.5 7v14.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:600;color:var(--color-accent);">Map</span></div>
+              <div layer-name="Tab · History" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linecap="round"><circle cx="13" cy="13" r="9"/><path d="M13 8.5V13l3 2"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">History</span></div>
+              <div layer-name="Tab · Species" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3 13c2.6-4.4 7-6 11-4.8 2.4.7 4.4 2.4 6 4.8-1.6 2.4-3.6 4.1-6 4.8C10 19 5.6 17.4 3 13z"/><path d="M20 13l3.5-3.5v7z"/><circle cx="7.5" cy="12.2" r="1" fill="#424245" stroke="none"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Species</span></div>
+              <div layer-name="Tab · Settings" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linecap="round"><path d="M4 8.5h10M19 8.5h3M4 17.5h3M12 17.5h10"/><circle cx="16.5" cy="8.5" r="2.5"/><circle cx="9.5" cy="17.5" r="2.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Settings</span></div>
+            </div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:14px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>09 · Map</b><span>Glyph + colour markers · accuracy ring · works offline</span></div>
+      </div>
+
+      <!-- SCREEN: 10 Species -->
+      <div class="device">
+        <div layer-name="10 — Species" class="screen" style="display:flex;flex-direction:column;width:390px;height:844px;background:var(--color-bg);font-family:var(--font-sans);overflow:hidden;position:relative;">
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Header" style="display:flex;flex-direction:column;gap:4px;padding:52px 20px 16px;">
+            <h1 style="font-size:var(--text-large-title);line-height:40px;font-weight:700;letter-spacing:var(--tracking-large-title);color:var(--color-ink);">Species</h1>
+            <span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">5 fish · profiles v1 · ranges provisional</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;padding:0 20px 8px;">
+            <div layer-name="Explainer" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--radius-lg);background:var(--color-surface);">
+              <span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">Green water isn’t muddy water</span>
+              <div style="display:flex;gap:12px;">
+                <div style="display:flex;gap:10px;flex:1;"><div style="width:28px;height:28px;flex-shrink:0;border-radius:var(--radius-sm);background:#7BA654;"></div><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-ink);"><span style="font-weight:600;">Green</span> — plankton, often productive</span></div>
+                <div style="display:flex;gap:10px;flex:1;"><div style="width:28px;height:28px;flex-shrink:0;border-radius:var(--radius-sm);background:#A16C3A;"></div><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-ink);"><span style="font-weight:600;">Brown</span> — mud or silt, true cloudiness</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div layer-name="List" style="display:flex;flex-direction:column;flex:1;padding:0 20px;overflow:hidden;">
+            <div layer-name="Row · Tilapia" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--color-hairline);">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-title-3);line-height:26px;font-weight:600;letter-spacing:var(--tracking-title-3);color:var(--color-ink);">Tilapia</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Nile Tilapia · <span style="font-style:italic;">Oreochromis niloticus</span></span><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Fresh water · tolerates brackish</span></div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+            <div layer-name="Row · Bangus" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--color-hairline);">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-title-3);line-height:26px;font-weight:600;letter-spacing:var(--tracking-title-3);color:var(--color-ink);">Bangus</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Milkfish · <span style="font-style:italic;">Chanos chanos</span></span><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Brackish or salt water</span></div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+            <div layer-name="Row · Hito" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--color-hairline);">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-title-3);line-height:26px;font-weight:600;letter-spacing:var(--tracking-title-3);color:var(--color-ink);">Hito</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">African Catfish · <span style="font-style:italic;">Clarias gariepinus</span></span><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Fresh water</span></div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+            <div layer-name="Row · Dalag" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--color-hairline);">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-title-3);line-height:26px;font-weight:600;letter-spacing:var(--tracking-title-3);color:var(--color-ink);">Dalag</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Striped Snakehead · <span style="font-style:italic;">Channa striata</span></span><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Fresh water</span></div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+            <div layer-name="Row · Common Carp" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--color-hairline);">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:var(--text-title-3);line-height:26px;font-weight:600;letter-spacing:var(--tracking-title-3);color:var(--color-ink);">Common Carp</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);"><span style="font-style:italic;">Cyprinus carpio</span></span><span style="font-size:var(--text-subhead);line-height:20px;font-weight:500;color:var(--color-ink);">Fresh water</span></div>
+              <div style="display:flex;align-items:center;width:12px;flex-shrink:0;"><svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+            <span style="padding-top:14px;font-size:var(--text-footnote);line-height:20px;color:var(--color-slate);">Ranges are provisional and awaiting expert confirmation. Each profile lists its sources.</span>
+          </div>
+
+          <div layer-name="Tab bar" data-material="bar" style="display:flex;flex-direction:column;position:absolute;left:0;bottom:0;width:390px;background:var(--material-bar);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);">
+            <div style="display:flex;padding:6px 6px 0;">
+              <div layer-name="Tab · Capture" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h2.3l1.7-2.5h6l1.7 2.5H20A2.5 2.5 0 0 1 22.5 9v9.5A2.5 2.5 0 0 1 20 21H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="13" cy="13.5" r="4"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Capture</span></div>
+              <div layer-name="Tab · Map" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7l6-2.5 7 2.5 6-2.5v14.5l-6 2.5-7-2.5-6 2.5z"/><path d="M9.5 4.5v14.5M16.5 7v14.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Map</span></div>
+              <div layer-name="Tab · History" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linecap="round"><circle cx="13" cy="13" r="9"/><path d="M13 8.5V13l3 2"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">History</span></div>
+              <div layer-name="Tab · Species" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#005A9C" stroke-width="2" stroke-linejoin="round"><path d="M3 13c2.6-4.4 7-6 11-4.8 2.4.7 4.4 2.4 6 4.8-1.6 2.4-3.6 4.1-6 4.8C10 19 5.6 17.4 3 13z"/><path d="M20 13l3.5-3.5v7z"/><circle cx="7.5" cy="12.2" r="1" fill="#005A9C" stroke="none"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:600;color:var(--color-accent);">Species</span></div>
+              <div layer-name="Tab · Settings" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linecap="round"><path d="M4 8.5h10M19 8.5h3M4 17.5h3M12 17.5h10"/><circle cx="16.5" cy="8.5" r="2.5"/><circle cx="9.5" cy="17.5" r="2.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Settings</span></div>
+            </div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:14px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>10 · Species</b><span>Local name first · explains green vs muddy water</span></div>
+      </div>
+
+      <!-- SCREEN: 11 Settings -->
+      <div class="device">
+        <div layer-name="11 — Settings" class="screen" style="display:flex;flex-direction:column;width:390px;background:var(--color-surface);font-family:var(--font-sans);">
+          <div layer-name="Status bar" style="display:flex;align-items:center;gap:154px;padding:21px 24px 19px;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;"><div style="color:black;font-family:system-ui;font-size:17px;font-weight:600;text-align:center;">9:41</div></div>
+            <div style="display:flex;flex-direction:column;flex:1;align-items:center;justify-content:center;"><svg width="82" height="22" viewBox="0 0 82 22" fill="black"><path d="M3.7 13H2.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V14a1 1 0 0 0-1-1m5.2-2.5H7.7a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1M14.1 8h-1.2a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1m5.2-2.5h-1.2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1.2a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1"/><path fill-rule="evenodd" d="M70.5 5c2.05 0 3.08 0 3.88.34a4.3 4.3 0 0 1 2.28 2.28c.34.8.34 1.83.34 3.88s0 3.08-.34 3.88a4.3 4.3 0 0 1-2.28 2.28c-.8.34-1.83.34-3.88.34h-12c-2.05 0-3.08 0-3.88-.34a4.3 4.3 0 0 1-2.28-2.28c-.34-.8-.34-1.83-.34-3.88s0-3.08.34-3.88a4.3 4.3 0 0 1 2.28-2.28C55.42 5 56.45 5 58.5 5zM58.28 6c-1.85 0-2.77 0-3.48.36a3.3 3.3 0 0 0-1.44 1.44C53 8.5 53 9.43 53 11.28v.44c0 1.85 0 2.77.36 3.48a3.3 3.3 0 0 0 1.44 1.44c.7.36 1.63.36 3.48.36h12.44c1.85 0 2.77 0 3.48-.36a3.3 3.3 0 0 0 1.44-1.44c.36-.7.36-1.63.36-3.48v-.44c0-1.85 0-2.77-.36-3.48a3.3 3.3 0 0 0-1.44-1.44C73.5 6 72.57 6 70.72 6z" clip-rule="evenodd" opacity=".35"/><path d="M54 11c0-1.4 0-2.1.27-2.63a2.5 2.5 0 0 1 1.1-1.1C55.9 7 56.6 7 58 7h13c1.4 0 2.1 0 2.64.27q.72.37 1.09 1.1C75 8.9 75 9.6 75 11v1c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C73.1 16 72.4 16 71 16H58c-1.4 0-2.1 0-2.63-.27a2.5 2.5 0 0 1-1.1-1.1C54 14.1 54 13.4 54 12z"/></svg></div>
+          </div>
+
+          <div layer-name="Header" style="display:flex;padding:52px 20px 12px;"><h1 style="font-size:var(--text-large-title);line-height:40px;font-weight:700;letter-spacing:var(--tracking-large-title);color:var(--color-ink);">Settings</h1></div>
+
+          <div layer-name="Groups" style="display:flex;flex-direction:column;gap:28px;padding:8px 16px 32px;">
+
+            <div layer-name="Group · Account" style="display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--color-bg);">
+              <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;">
+                <div style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;border-radius:999px;background:var(--color-accent-soft);"><span style="font-size:var(--text-title-3);line-height:26px;font-weight:600;color:var(--color-accent);">R</span></div>
+                <div style="display:flex;flex-direction:column;flex:1;"><span style="font-size:var(--text-body);line-height:24px;font-weight:600;color:var(--color-ink);">ramon.dizon@example.com</span><span style="font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Signed in · works offline</span></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span style="padding:0 16px;font-size:var(--text-caption);line-height:18px;font-weight:600;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--color-slate);">Backup</span>
+              <div layer-name="Group · Backup" style="display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--color-bg);">
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-bottom:1px solid var(--color-hairline);">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">Back up survey records</span>
+                  <div layer-name="Switch · off" style="display:flex;align-items:center;width:51px;height:31px;flex-shrink:0;padding:2px;border-radius:999px;background:#E3E3E8;"><div style="width:27px;height:27px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 4px rgba(0,0,0,0.18);"></div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">Restore from backup</span>
+                  <svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+              </div>
+              <span style="padding:0 16px;font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);">Off by default. Photos are never backed up — only your survey records, and only when you turn this on.</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span style="padding:0 16px;font-size:var(--text-caption);line-height:18px;font-weight:600;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--color-slate);">Offline maps</span>
+              <div layer-name="Group · Offline" style="display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--color-bg);">
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-bottom:1px solid var(--color-hairline);">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">Saved areas</span>
+                  <span class="tnum" style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">Batangas · 84 MB</span>
+                  <svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">Download on Wi-Fi only</span>
+                  <div layer-name="Switch · on" style="display:flex;align-items:center;justify-content:flex-end;width:51px;height:31px;flex-shrink:0;padding:2px;border-radius:999px;background:var(--color-accent);"><div style="width:27px;height:27px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 4px rgba(0,0,0,0.18);"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span style="padding:0 16px;font-size:var(--text-caption);line-height:18px;font-weight:600;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--color-slate);">In the field</span>
+              <div layer-name="Group · Field" style="display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--color-bg);">
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-bottom:1px solid var(--color-hairline);">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">Photo tips</span>
+                  <svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">Haptics</span>
+                  <div layer-name="Switch · on" style="display:flex;align-items:center;justify-content:flex-end;width:51px;height:31px;flex-shrink:0;padding:2px;border-radius:999px;background:var(--color-accent);"><div style="width:27px;height:27px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 4px rgba(0,0,0,0.18);"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span style="padding:0 16px;font-size:var(--text-caption);line-height:18px;font-weight:600;letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--color-slate);">About</span>
+              <div layer-name="Group · About" style="display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--color-bg);">
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-bottom:1px solid var(--color-hairline);">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">What Linaw can’t measure</span>
+                  <svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-bottom:1px solid var(--color-hairline);">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">Species sources</span>
+                  <svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.5 1.5L6.5 7l-5 5.5" stroke="#424245" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;">
+                  <span style="flex:1;font-size:var(--text-body);line-height:24px;color:var(--color-ink);">Map data</span>
+                  <span style="font-size:var(--text-callout);line-height:22px;color:var(--color-slate);">© OpenStreetMap</span>
+                </div>
+              </div>
+            </div>
+
+            <div layer-name="Group · Session" style="display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--color-bg);">
+              <div style="display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;"><span style="font-size:var(--text-body);line-height:24px;font-weight:500;color:var(--color-accent);">Sign out</span></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div layer-name="Group · Delete" style="display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--color-bg);">
+                <div style="display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;"><span style="font-size:var(--text-body);line-height:24px;font-weight:500;color:var(--color-destructive);">Delete account</span></div>
+              </div>
+              <span style="padding:0 16px;font-size:var(--text-subhead);line-height:20px;color:var(--color-slate);text-align:center;">Linaw 1.0 · species profiles v1</span>
+            </div>
+          </div>
+
+          <div layer-name="Tab bar" data-material="bar" style="display:flex;flex-direction:column;background:var(--material-bar);backdrop-filter:var(--material-blur);-webkit-backdrop-filter:var(--material-blur);">
+            <div style="display:flex;padding:6px 6px 0;">
+              <div layer-name="Tab · Capture" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h2.3l1.7-2.5h6l1.7 2.5H20A2.5 2.5 0 0 1 22.5 9v9.5A2.5 2.5 0 0 1 20 21H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="13" cy="13.5" r="4"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Capture</span></div>
+              <div layer-name="Tab · Map" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7l6-2.5 7 2.5 6-2.5v14.5l-6 2.5-7-2.5-6 2.5z"/><path d="M9.5 4.5v14.5M16.5 7v14.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Map</span></div>
+              <div layer-name="Tab · History" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linecap="round"><circle cx="13" cy="13" r="9"/><path d="M13 8.5V13l3 2"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">History</span></div>
+              <div layer-name="Tab · Species" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#424245" stroke-width="1.7" stroke-linejoin="round"><path d="M3 13c2.6-4.4 7-6 11-4.8 2.4.7 4.4 2.4 6 4.8-1.6 2.4-3.6 4.1-6 4.8C10 19 5.6 17.4 3 13z"/><path d="M20 13l3.5-3.5v7z"/><circle cx="7.5" cy="12.2" r="1" fill="#424245" stroke="none"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:500;color:var(--color-slate);">Species</span></div>
+              <div layer-name="Tab · Settings" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:56px;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#005A9C" stroke-width="2" stroke-linecap="round"><path d="M4 8.5h10M19 8.5h3M4 17.5h3M12 17.5h10"/><circle cx="16.5" cy="8.5" r="2.5"/><circle cx="9.5" cy="17.5" r="2.5"/></svg><span style="font-size:var(--text-caption);line-height:16px;font-weight:600;color:var(--color-accent);">Settings</span></div>
+            </div>
+            <div layer-name="Home indicator" style="display:flex;justify-content:center;padding:14px 0 8px;"><div style="width:134px;height:5px;border-radius:999px;background:var(--color-ink);"></div></div>
+          </div>
+        </div>
+        <div class="label"><b>11 · Settings</b><span>Grouped list · backup off by default · destructive kept apart</span></div>
+      </div>
+
+    </div>
+  </div>
+
+<!-- SCREENS:END -->
+
+</div>
+</body>
+</html>

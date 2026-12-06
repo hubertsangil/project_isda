@@ -1,0 +1,127 @@
+{
+  "mode": "icon-spec-authoring",
+  "layout": "delivery",
+  "spec": "D:\\Downloads\\project_isda\\docs\\brand\\linaw-icon\\tmp\\work\\spec.json",
+  "work_spec": "tmp/work/spec.json",
+  "name": "Linaw",
+  "canvas": 1024,
+  "target_platforms": [],
+  "deliverable_type": null,
+  "source_reference": "brief: Linaw design system (docs/DESIGN_SYSTEM.md) - Lagoon accent #005A9C, white ground, no gradients, Apple-like restraint",
+  "brief": "Linaw (Filipino: clarity) assesses a water-surface photo and ranks suitable fish. Mark: a white lens/viewfinder disc (clear water, the camera) cut by a Lagoon water-surface wave, with a Lagoon fish seen clearly beneath. Blue-field-cutout-badge direction: solid Lagoon field, one white disc, same-colour cuts.",
+  "renderer": "@resvg/resvg-js",
+  "generated_files": [
+    "linaw-icon.preview.svg",
+    "linaw-icon.preview.png",
+    "linaw-icon.svg",
+    "linaw-icon.png",
+    "layers/01-background.svg",
+    "layers/02-lens.svg",
+    "layers/03-surface-wave.svg",
+    "layers/04-fish.svg",
+    "layers/05-eye.svg",
+    "tmp/README.md",
+    "tmp/reports/style-report.json",
+    "tmp/reports/package-verification.json",
+    "tmp/reports/reference-diff.png",
+    "tmp/reports/reference-overlay.png",
+    "tmp/reports/reference-side-by-side.png",
+    "tmp/reports/visual-review.json"
+  ],
+  "generated_directories": [
+    "tmp/reports",
+    "layers",
+    "tmp"
+  ],
+  "preview_svg": "linaw-icon.preview.svg",
+  "preview_png": "linaw-icon.preview.png",
+  "app_svg": "linaw-icon.svg",
+  "app_png": "linaw-icon.png",
+  "layers": [
+    "layers/01-background.svg",
+    "layers/02-lens.svg",
+    "layers/03-surface-wave.svg",
+    "layers/04-fish.svg",
+    "layers/05-eye.svg"
+  ],
+  "apple_adapter": null,
+  "preview_background_layers": [
+    {
+      "layer": "background",
+      "source_layer": "layers/01-background.svg",
+      "role": "preview-only-simple-fill"
+    }
+  ],
+  "icon_composer_layer_decisions": [],
+  "background_mode": "spec",
+  "semantic_review": {
+    "status": "exact-enough",
+    "identity_risk": "low",
+    "basis": "new mark authored in-task from the design-system brief; no external brand identity",
+    "route": "semantic-svg",
+    "notes": "Flat white SVG geometry on a solid Lagoon field; eye is a Lagoon overlay layer, not a hole."
+  },
+  "source_analysis": {
+    "fidelity_target": "white disc on solid Lagoon; Lagoon wave band across the upper disc; plump blunt-headed Lagoon fish below; white eye",
+    "identity_risk": "low",
+    "route": "semantic-svg",
+    "must_preserve": [
+      "white lens disc",
+      "wave band crossing the disc edge to edge",
+      "plump fish with rounded head and forked tail (not a lens-shaped ichthys)",
+      "solid #005A9C field"
+    ],
+    "must_not_add": [
+      "gradient",
+      "glow, bevel, shadow or highlight",
+      "scales, fins or mouth detail",
+      "text",
+      "rounded mask in source assets"
+    ],
+    "components": [
+      {
+        "id": "lens",
+        "layer": "lens",
+        "format": "svg",
+        "spec_constraints": [
+          "one circle r300 centred"
+        ]
+      },
+      {
+        "id": "surface",
+        "layer": "surface wave",
+        "format": "svg",
+        "spec_constraints": [
+          "Lagoon band, ends hidden outside the disc"
+        ]
+      },
+      {
+        "id": "fish",
+        "layer": "fish",
+        "format": "svg",
+        "spec_constraints": [
+          "one closed Lagoon path"
+        ]
+      },
+      {
+        "id": "eye",
+        "layer": "eye",
+        "format": "svg",
+        "spec_constraints": [
+          "white overlay dot"
+        ]
+      }
+    ],
+    "acceptance_checks": [
+      "reads as fish + water at 64px",
+      "no svg_material_warnings"
+    ]
+  },
+  "warnings": [],
+  "claims": [
+    "spec-driven reusable cross-platform icon source package",
+    "semantic source layers retained",
+    "rounded preview PNG rendered by @resvg/resvg-js",
+    "unrounded app/source canvas outputs retained separately from preview masking"
+  ]
+}
