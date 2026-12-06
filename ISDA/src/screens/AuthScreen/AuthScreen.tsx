@@ -7,44 +7,31 @@ import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { ActionBar, Banner, Button, Text, TextField, type TextFieldRef } from '../../components';
 import { createStyles, space } from '../../theme';
-import type { AuthErrorKind } from '../../services/AuthService';
-import { useAuthService } from '../../app/auth/AuthProvider';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Mirrors AuthService.isValidPassword so the rule is shown before the server rejects it. */
-const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-const PASSWORD_RULE = '8 or more characters, with an uppercase and a lowercase letter, a number and one of @ $ ! % * ? &';
+import { useAuthService, useAuthState } from '../../app/auth/AuthProvider';
+import {
+  EMAIL_RE,
+  PASSWORD_RE,
+  PASSWORD_RULE,
+  friendlyAuthError as friendly,
+  noticeCopy,
+} from './authCopy';
 
 type FieldErrors = { email?: string; password?: string; confirm?: string };
 
-/** Plain-language messages per error kind (case study A15, Appendix A). Never shows raw backend text. */
-function friendlyAuthError(kind: AuthErrorKind, isSignUp: boolean): string {
-  switch (kind) {
-    case 'invalidCredentials':
-      return 'Email or password is incorrect. Check them and try again.';
-    case 'emailNotConfirmed':
-      return 'Please confirm your email first. Open the link we sent you.';
-    case 'alreadyRegistered':
-      return 'An account with this email already exists. Sign in instead.';
-    case 'weakPassword':
-      return `Choose a stronger password: ${PASSWORD_RULE}.`;
-    case 'rateLimited':
-      return 'Too many attempts. Wait a minute and try again.';
-    case 'network':
-      return isSignUp
-        ? 'You need internet once to create your account. Connect and try again.'
-        : 'You need internet to sign in. Connect and try again.';
-    case 'notConfigured':
-      return 'This build of Linaw isn’t set up to sign in yet. Contact the Linaw team.';
-    case 'storage':
-      return 'Linaw couldn’t save your sign-in on this phone. Try again.';
-    default:
-      return isSignUp ? 'Couldn’t create your account. Try again.' : 'Couldn’t sign in. Try again.';
-  }
-}
+const friendlyAuthError = (kind: Parameters<typeof friendly>[0], isSignUp: boolean): string =>
+  friendly(kind, isSignUp ? 'signUp' : 'signIn');
 
-export const AuthScreen = (): React.ReactElement => {
+export const AuthScreen = ({
+  onForgotPassword,
+}: {
+  /** Opens the reset-password request, prefilled with the typed email. */
+  onForgotPassword?: (email: string) => void;
+}): React.ReactElement => {
   const s = useStyles();
+  const authState = useAuthState();
+  const notice = authState.status === 'signedOut' ? authState.notice : undefined;
+  const [canResend, setCanResend] = useState(false);
+  const [resending, setResending] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -77,6 +64,8 @@ export const AuthScreen = (): React.ReactElement => {
 
     setLoading(true);
     setConfirmSentTo(null);
+    setCanResend(false);
+    authService.clearNotice();
     try {
       // Success: the root navigator switches to the app on its own.
       if (isSignUp) {
@@ -90,7 +79,10 @@ export const AuthScreen = (): React.ReactElement => {
         }
       } else {
         const result = await authService.signIn(email.trim(), password);
-        if (!result.ok) setFormError(friendlyAuthError(result.error.kind, false));
+        if (!result.ok) {
+          setFormError(friendlyAuthError(result.error.kind, false));
+          setCanResend(result.error.kind === 'emailNotConfirmed');
+        }
       }
     } catch {
       setFormError(friendlyAuthError('unknown', isSignUp));
@@ -99,10 +91,29 @@ export const AuthScreen = (): React.ReactElement => {
     }
   };
 
+  const handleResend = async (): Promise<void> => {
+    if (resending) return;
+    setResending(true);
+    try {
+      const result = await authService.resendConfirmation(email.trim());
+      if (result.ok) {
+        setFormError(null);
+        setCanResend(false);
+        setConfirmSentTo(email.trim());
+      } else {
+        setFormError(friendly(result.error.kind, 'resend'));
+      }
+    } finally {
+      setResending(false);
+    }
+  };
+
   const toggleMode = (): void => {
     setIsSignUp(prev => !prev);
     setFieldErrors({});
     setFormError(null);
+    setCanResend(false);
+    authService.clearNotice();
     setConfirmPassword('');
   };
 
@@ -126,7 +137,34 @@ export const AuthScreen = (): React.ReactElement => {
           </Text>
         </View>
 
-        {formError ? <Banner tone="error" title={formError} /> : null}
+        {notice && !formError ? (
+          <Banner
+            tone="warning"
+            {...noticeCopy(notice)}
+            action={
+              notice.link === 'reset' && onForgotPassword
+                ? {
+                    label: 'Get a new link',
+                    onPress: () => {
+                      authService.clearNotice();
+                      onForgotPassword(email.trim());
+                    },
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        {formError ? (
+          <Banner
+            tone="error"
+            title={formError}
+            action={
+              canResend && !resending
+                ? { label: 'Send a new link', onPress: handleResend }
+                : undefined
+            }
+          />
+        ) : null}
         {confirmSentTo && !formError ? (
           <Text variant="body" accessibilityLiveRegion="polite">
             Check your email. Open the link we sent to {confirmSentTo}, then sign in here.
@@ -179,6 +217,18 @@ export const AuthScreen = (): React.ReactElement => {
             />
           ) : null}
         </View>
+
+        {!isSignUp && onForgotPassword ? (
+          <Button
+            variant="plain"
+            label="Forgot password?"
+            onPress={() => {
+              authService.clearNotice();
+              onForgotPassword(email.trim());
+            }}
+            disabled={loading}
+          />
+        ) : null}
 
         <Button
           variant="plain"

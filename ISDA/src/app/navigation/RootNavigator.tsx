@@ -1,6 +1,7 @@
 /**
  * RootNavigator - routes by auth state (DATA_POLICY §1.1).
- * loading → splash, error → retry, signedOut → AuthNavigator, signedIn → MainNavigator.
+ * loading → splash, error → retry, signedOut → AuthNavigator, signedIn → MainNavigator,
+ * passwordReset (opened from a reset link) → SetNewPasswordScreen.
  */
 
 import React from 'react';
@@ -10,6 +11,7 @@ import { createStyles } from '../../theme';
 import { useAuthService, useAuthState } from '../auth/AuthProvider';
 import { AuthNavigator } from './AuthNavigator';
 import { MainNavigator } from './MainNavigator';
+import { SetNewPasswordScreen } from '../../screens/AuthScreen/SetNewPasswordScreen';
 
 export function RootNavigator(): React.ReactElement {
   const state = useAuthState();
@@ -42,6 +44,8 @@ export function RootNavigator(): React.ReactElement {
       );
     case 'signedOut':
       return <AuthNavigator />;
+    case 'passwordReset':
+      return <SetNewPasswordScreen email={state.email} />;
     case 'signedIn':
       // Keyed by user so an account switch rebuilds every screen and its state.
       return <MainNavigator key={state.account.userId} />;

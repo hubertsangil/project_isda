@@ -1,6 +1,8 @@
 /**
  * AuthProvider - starts the auth service once and exposes its state.
  * Screens read the active account from here instead of asking the network.
+ * Also passes email links (linaw://auth/...) to the service, after the stored
+ * account is restored so a link never races the bootstrap.
  */
 
 import React, {
@@ -9,6 +11,7 @@ import React, {
   useEffect,
   useSyncExternalStore,
 } from 'react';
+import { Linking } from 'react-native';
 import {
   authService as defaultService,
   type AuthService,
@@ -25,8 +28,18 @@ export function AuthProvider({
   children: React.ReactNode;
 }): React.ReactElement {
   useEffect(() => {
-    service.start();
-    return () => service.stop();
+    let active = true;
+    const started = service.start();
+    const handle = (url: string | null | undefined): void => {
+      if (url) started.then(() => (active ? service.handleLink(url) : undefined));
+    };
+    Linking.getInitialURL().then(handle, () => undefined);
+    const subscription = Linking.addEventListener('url', ({ url }) => handle(url));
+    return () => {
+      active = false;
+      subscription.remove();
+      service.stop();
+    };
   }, [service]);
 
   return (

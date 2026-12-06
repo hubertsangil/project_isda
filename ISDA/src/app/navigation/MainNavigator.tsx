@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CaptureScreen } from '../../screens/CaptureScreen/CaptureScreen';
+import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon, type IconName } from '../../components/Icon';
 import { useTheme } from '../../theme';
@@ -71,14 +72,6 @@ const SpeciesPlaceholder = (): React.ReactElement => (
   />
 );
 
-const SettingsPlaceholder = (): React.ReactElement => (
-  <NotImplementedScreen
-    title="Settings"
-    detail="Account, sync, and privacy controls are tracked under SYNC-01 and PRIV-01."
-    icon="settings"
-  />
-);
-
 const CaptureStack = (): React.ReactElement => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="CaptureHome" component={CaptureScreen} />
@@ -113,7 +106,7 @@ export const MainNavigator = (): React.ReactElement => {
       <Tab.Screen name="Surveys" component={SurveysPlaceholder} options={{ title: 'Surveys' }} />
       <Tab.Screen name="Map" component={MapPlaceholder} options={{ title: 'Map' }} />
       <Tab.Screen name="Species" component={SpeciesPlaceholder} options={{ title: 'Species' }} />
-      <Tab.Screen name="Settings" component={SettingsPlaceholder} options={{ title: 'Settings' }} />
+      <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
     </Tab.Navigator>
   );
 };
