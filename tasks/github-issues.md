@@ -1,4 +1,4 @@
-# Project ISDA — Prepared GitHub issue backlog
+# Project Linaw — Prepared GitHub issue backlog
 
 Status: **Drafted locally; no issues have been created on GitHub.**
 

@@ -5,7 +5,7 @@
 
 ## Shared context
 
-- **Project:** Project ISDA, a cross-platform React Native (0.79, TypeScript) mobile app for Android and iOS. The user photographs a water body. The app geotags the photo, estimates its Forel-Ule (FU) color and turbidity on the device, computes habitat suitability (HSI) and recommends fish species. Data is stored offline in op-sqlite. Supabase (Auth and PostgreSQL) is used optionally when the device is online.
+- **Project:** Project Linaw, a cross-platform React Native (0.79, TypeScript) mobile app for Android and iOS. The user photographs a water body. The app geotags the photo, estimates its Forel-Ule (FU) color and turbidity on the device, computes habitat suitability (HSI) and recommends fish species. Data is stored offline in op-sqlite. Supabase (Auth and PostgreSQL) is used optionally when the device is online.
 - **Architecture:** layered MVC, offline-first. The View (RN screens) calls the Controller (Species Recommendation & GIS Controller). The Controller calls the Optical Classifier & HSI Matcher and the Repositories, and the Repositories read and write op-sqlite. Supabase sits behind a service interface and is called only when online. Most calls are **in-process function calls**. The only network calls are to Supabase (HTTPS) and to map tiles. **Do not describe the app as a distributed system.**
 - **Selected feature (team decision, do not change):** *Assess water body and get species recommendations.* It spans F-02 Photo Capture → F-03 Optical Analysis → F-04 HSI Recommendation → F-05 Survey Records.
 - **Normal scenario:** a valid photo with a GPS fix (accuracy ≤ 20 m) → FU class and turbidity → ranked species → survey saved.

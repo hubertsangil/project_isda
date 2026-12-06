@@ -1,10 +1,11 @@
-# Project ISDA — Product Requirements Document
+# Project Linaw — Product Requirements Document
 
 | Field | Value |
 | --- | --- |
-| Full name | Image-based Species Determination and Aquatic Habitat Mapping System |
-| Version | 0.1 — implementation baseline draft |
-| Date | December 5, 2026 |
+| Full name | Image-based Water Assessment and Fish Habitat Suitability Mapping System |
+| Name | *Linaw* (Filipino: "clarity", as in clear water). Renamed from "Project ISDA" in v0.3 because the earlier name and "Species Determination" suggested fish identification from images, which is a non-goal (§2). |
+| Version | 0.3 — implementation baseline draft (renamed to Linaw) |
+| Date | December 6, 2026 |
 | Status | Draft for team review; no feature is claimed as implemented or tested |
 | Product owners | Busque, Eon Maxell P.; Cuasay, Genesis Jim C.; San Gil, Hubert Ross O. |
 | Delivery context | CS 413 — Advanced Software Engineering; three-person, one-semester project |
@@ -12,9 +13,9 @@
 
 ## 1. Purpose and source of requirements
 
-This PRD defines the whole product the team intends to build, including all nine features F-01–F-09. It is the starting point for implementation planning, module specifications, acceptance testing and the final demonstration. The repository currently contains project documents rather than an application scaffold; commands, libraries, release artifacts and test results described in those reports are not evidence of an existing implementation.
+This PRD defines the whole product the team intends to build, including all nine features F-01–F-09. It is the starting point for implementation planning, module specifications, acceptance testing and the final demonstration. The committed repository contains project documents rather than an application scaffold; commands, libraries, release artifacts and test results described in those reports are not evidence of an existing implementation. An uncommitted, unreviewed React Native scaffold exists in at least one local working copy (`ISDA/`). It selects library versions and a map library that differ from the report, and its data types already conflict with this PRD (for example, suitability classes `Excellent/Good/Fair/Poor` instead of the F-04 classes). It must not be treated as the baseline until the team reviews it against this PRD and resolves D-03 and D-04.
 
-The primary source is `Busque_Cuasay_San Gil_CS413_FinalProject.docx`, particularly §§2–7 and §§9–12. `LA2_HANDOFF_BRIEF.md` supplies team ownership and the selected integration workflow. `ASE LA2.docx` supplies academic integration and documentation expectations. The companion PDFs remain reference artifacts; this draft was derived from the Word report and handoff, without an independent review of the PDF text or embedded diagrams.
+The primary source is `Busque_Cuasay_San Gil_CS413_FinalProject.docx`, particularly §§2–7 and §§9–12. `LA2_HANDOFF_BRIEF.md` supplies team ownership and the selected integration workflow. `ASE LA2.docx` supplies academic integration and documentation expectations. The companion PDFs remain reference artifacts. This draft was derived from the Word report and handoff; a spot check of key values in the final-project PDF text matched the Word report, but the embedded diagrams (Appendices A and B) have not been independently reviewed.
 
 Existing feature IDs are retained. Requirements inherited from the report are the baseline; additions that close gaps are labeled **proposed**. Numeric scientific values, package compatibility and legal compliance are not independently certified by this document. Unresolved choices are listed in §15. Once reviewed, changes to this PRD and the final report should be reconciled so implementation does not follow conflicting specifications.
 
@@ -22,7 +23,7 @@ Existing feature IDs are retained. Requirements inherited from the report are th
 
 Fishpond operators and municipal fisheries staff need an inexpensive way to record water-body observations, compare candidate fish species and share geotagged assessment records. Field connectivity is unreliable, and a photograph alone cannot establish all conditions needed for successful stocking.
 
-Project ISDA will let a previously authenticated user capture a water-surface photograph, obtain a GPS fix, estimate Forel-Ule water color and relative turbidity on the phone, enter temperature and salinity, and receive five ranked habitat-suitability estimates. The app will save the assessment locally, display it on a map and export it for desktop GIS. Optional cloud services will provide authentication, reference-profile updates and backup of survey records without photographs.
+Project Linaw will let a previously authenticated user capture a water-surface photograph, obtain a GPS fix, estimate Forel-Ule water color and relative turbidity on the phone, enter temperature and salinity, and receive five ranked habitat-suitability estimates. The app will save the assessment locally, display it on a map and export it for desktop GIS. Supabase Auth provides the required online sign-in, which is needed once before offline use. Optional cloud services provide reference-profile updates and backup of survey records without photographs.
 
 ### Goals
 
@@ -73,13 +74,13 @@ Dependency direction is from each module to its listed providers. Providers do n
 
 ### Five baseline species
 
-| Common name | Local name | Scientific name from the report's references |
+| Common name | Local name | Scientific name (genus expanded from the report's FishBase reference) |
 | --- | --- | --- |
 | Nile Tilapia | Tilapia | Oreochromis niloticus |
 | Milkfish | Bangus | Chanos chanos |
 | African Catfish | Hito | Clarias gariepinus |
 | Striped Snakehead | Dalag | Channa striata |
-| Common Carp | Carp | Cyprinus carpio |
+| Common Carp | — (none given in the report) | Cyprinus carpio |
 
 Tolerance values in Appendix E of the report are provisional inputs requiring confirmation, not approved scientific truth. Version 1 must use exactly five validated profiles.
 
@@ -98,7 +99,7 @@ Tolerance values in Appendix E of the report are provisional inputs requiring co
 1. User opens Capture and follows the reticle/daylight/glare guidance.
 2. Capture a JPEG and obtain coordinates with reported accuracy ≤ 20 m within a 30-second location timeout.
 3. Extract the intended ROI; reject unusable input before computing accepted optical readings.
-4. Display FU and relative turbidity. User confirms temperature, salinity and water-body type; proposed defaults from the report are 28 °C and freshwater salinity 0 ppt and must be visibly confirmed.
+4. Display FU and relative turbidity. User confirms temperature, salinity and water-body type; the report's defaults are "freshwater and 28 °C"; representing freshwater as 0 ppt is a **proposed** interpretation (D-07). Defaults must be visibly confirmed.
 5. Load five validated profiles, compute four suitability indices per species, calculate HSI and rank results.
 6. Write the survey and all five recommendation rows in one transaction.
 7. Show ranked results and confirmed local save status; the saved survey is available in History and on the map.
@@ -116,7 +117,7 @@ A previously authenticated account can relaunch, capture, analyze, score, save, 
 
 ### 5.5 Restore on another installation
 
-After online sign-in and explicit Restore, download only the current user's backups and merge by survey UUID without duplicates or silent replacement of newer local data. Restore stored recommendations rather than recalculating with today's profiles. Photos are absent from cloud backups: restored detail views and map callouts must show an explicit photo-unavailable state, and restored records must remain usable without a local photo path.
+After online sign-in and explicit Restore, download only the current user's backups into the local database (report baseline). **Proposed:** merge by survey UUID without duplicates or silent replacement of newer local data. Restore stored recommendations rather than recalculating with today's profiles. Photos are absent from cloud backups: restored detail views and map callouts must show an explicit photo-unavailable state, and restored records must remain usable without a local photo path.
 
 ## 6. Functional requirements and acceptance criteria
 
@@ -144,7 +145,7 @@ After online sign-in and explicit Restore, download only the current user's back
 **Requirements**
 
 - Use the rear camera with a framing reticle and concise daylight/angle/glare instructions.
-- Capture a JPEG and associate latitude, longitude, accuracy and UTC capture time with the assessment.
+- Capture a JPEG and associate latitude, longitude, accuracy and UTC capture time with the assessment. The report also describes writing an EXIF geotag into the photo; whether to embed GPS in the image file is an open decision (D-12) because shared photos would then disclose the location.
 - Require precise location with accuracy ≤ 20 m; time out after 30 seconds rather than waiting indefinitely.
 - Handle camera/GPS permission denial, unavailable camera, location failure and low storage without partial saved surveys.
 - **Proposed:** distinguish temporary photos from committed survey photos and recover orphaned files after interruption.
@@ -177,7 +178,7 @@ After online sign-in and explicit Restore, download only the current user's back
 **Requirements**
 
 - Use FU, relative turbidity, confirmed temperature and confirmed salinity against all five profiles.
-- Compute each parameter SI from a defined suitability curve with optimum/tolerance breakpoints. Every curve and endpoint rule must be specified numerically before implementation is accepted.
+- Compute each parameter SI with the report's trapezoid function: SI = 1 inside the optimum range, falling linearly to 0 at the tolerance limits. The trapezoid form is the baseline; the numeric breakpoints for every species/parameter, endpoint inclusivity and degenerate cases (for example optimum minimum equal to tolerance minimum) must be specified before implementation is accepted (D-01).
 - Calculate `HSI = (SI_temperature × SI_salinity × SI_FU × SI_turbidity)^(1/4)`; a zero SI yields zero HSI.
 - Rank descending and assign classes: Highly Suitable ≥ 0.75; Moderately Suitable ≥ 0.50; Marginally Suitable ≥ 0.25; otherwise Unsuitable.
 - **Proposed:** deterministic ties use stable species ID order. Persist algorithm/profile provenance and per-parameter scores so results can be explained later.
@@ -233,7 +234,7 @@ After online sign-in and explicit Restore, download only the current user's back
 - Export selected own surveys to an RFC 7946 FeatureCollection with Point coordinates in longitude, latitude order, using WGS 84 coordinates.
 - Include survey ID, capture time, FU, relative turbidity, manual parameters, species scores/classes and model/profile provenance when available.
 - Write a `.geojson` file offline; sharing is available when the platform share capability is installed/configured.
-- Explain that exported locations/notes leave the app's account protections. Do not include tokens, credentials or unusable device-private photo paths.
+- Explain that exported locations/notes leave the app's account protections. Do not include tokens or credentials. **Proposed:** omit device-private photo paths, which the report's serializer reads (§3.8) but which are unusable outside the device.
 - Treat GeoJSON as an interchange artifact, not a complete backup of local photos or application state.
 
 **Acceptance**
@@ -291,7 +292,7 @@ After online sign-in and explicit Restore, download only the current user's back
 | Survey | UUID v4, owner UID, capture UTC time, coordinates, GPS accuracy, optical outputs, temperature, salinity, water-body type, notes, local photo reference/availability, update time, synchronization state | Owner-scoped access; immutable original assessment inputs for version 1; notes editable |
 | Recommendation | Survey/species IDs, HSI score, class and rank | Five unique species per complete survey; foreign keys; unique survey/species pair |
 | Recommendation provenance — proposed | Model version, profile version or snapshot, four component SIs, manual-input source/default confirmation | Must support interpretation after profile updates and restore |
-| App metadata | Schema/seed versions, account-scoped sync cursors, tile-cache metadata and preferences | Migrations and sync state must not mix accounts |
+| App metadata | Schema/seed versions, sync cursor(s), tile-cache metadata and preferences; the report has one global `last_sync_at`, and making it account-scoped is **proposed** | Migrations and sync state must not mix accounts |
 | Sync operation/deletion intent — proposed | Owner, survey ID, operation/version, retry/acknowledgment state | Survives restart; supports safe retry and deletion propagation |
 | Cloud backup | Survey data and recommendations, owner, stable UUID, revision/update information | No photos or device-private photo paths; server-enforced ownership |
 
@@ -332,7 +333,7 @@ Reject non-finite values, malformed payloads and incomplete profiles explicitly.
 | ID | Requirement | Acceptance method |
 | --- | --- | --- |
 | NFR-01 Offline operation | After initial login/setup, capture, analysis, recommendation, local save/history and export work without network | Physical-device airplane-mode end-to-end run, including app restart |
-| NFR-02 Processing time | Report target: ranked results within 3 seconds on a named mid-range test phone; user-entry and GPS wait excluded from the measurement | Proposed measurement: from submission of a valid captured image with confirmed parameters to ranked results; record image size, device, app build and timing distribution over at least 20 runs; target p95 ≤ 3 seconds |
+| NFR-02 Processing time | Report target (TC-016): "time from capture to ranked results" ≤ 3 seconds on a mid-range phone. Because the report's flow places manual parameter entry between capture and results, **proposed:** exclude user entry and GPS wait, and name the test phone | Proposed measurement: from submission of a valid captured image with confirmed parameters to ranked results; record image size, device, app build and timing distribution over at least 20 runs; target p95 ≤ 3 seconds |
 | NFR-03 Optical acceptance | FU within ±1 for at least 80% of declared guided reference captures | Freeze fixtures and protocol before measurement; publish counts and device/lighting conditions |
 | NFR-04 Integrity | No partial survey/recommendation writes or duplicate records after retry | Transaction-failure, restart and duplicate-ID tests |
 | NFR-05 Compatibility | Both Android and iOS supported; report proposes Android API 24+ and iOS 15.1+ | Confirm achievable minimum versions against the selected framework/libraries before setup; install and test on at least one physical device per platform |
@@ -360,11 +361,11 @@ There is no established fleet size or maximum local survey count in the report. 
 
 ### 11.1 Architecture baseline
 
-Use a layered MVC mobile application with an offline-first repository pattern. `SurveyController` coordinates `CameraService`, `LocationService`, `OpticsService`, `HsiEngine` and `SurveyRepository`. `SpeciesRepository` supplies profiles; repositories access op-sqlite. `MapController`, `ExportController` and `SyncController` support their respective screens/services. `AuthService` and `SyncService` isolate Supabase integration.
+Use a layered MVC mobile application with an offline-first repository pattern. `SurveyController` coordinates `CameraService`, `LocationService`, `OpticsService`, `HsiEngine` and `SurveyRepository`. `SpeciesRepository` supplies profiles; `SurveyRepository`, `RecommendationRepository` and `SpeciesRepository` access op-sqlite. `MapController`, `ExportController` (using `GeoJsonSerializer`) and `SyncController` support their respective screens/services. `AuthService` and `SyncService` isolate Supabase integration.
 
 Capture, analysis, recommendation and local persistence communicate in-process. Supabase and online map/tile requests use network connections. There is no requirement for team-hosted microservices or a custom application backend.
 
-Use final-report names consistently. The handoff's `SpeciesRecommendationController`, `OpticalClassifier` and `HSIMatcher` correspond to `SurveyController`, `OpticsService` and `HsiEngine`; do not create duplicate components solely to match the handoff's alternate labels.
+Use final-report §3.4 names consistently. The report's §3.1/§3.6 "Species Recommendation & GIS Controller" (the handoff's `SpeciesRecommendationController`) spans `SurveyController`, `MapController` and `ExportController`; its "Optical Classifier & HSI Matcher" (the handoff's `OpticalClassifier` and `HSIMatcher`) corresponds to `OpticsService` and `HsiEngine`. Do not create duplicate components solely to match these alternate labels.
 
 ### 11.2 Technology status
 
@@ -391,11 +392,11 @@ __tests__/         # Unit, component and integration tests
 docs/              # Decisions, field protocol and test evidence
 ```
 
-This structure is proposed; none of these application directories is claimed to exist yet.
+This structure is proposed. No application directory exists in the committed repository; the uncommitted local `ISDA/` scaffold (§1) uses a different root and layout (for example `src/types`) and must be reconciled with this structure or this section updated.
 
 ### 11.4 Development verification contract
 
-After scaffolding, provide working scripts with this intended command surface: `npm ci`, `npm start`, `npm run android`, `npm run ios`, `npm run typecheck`, `npm run lint`, and `npm test -- --runInBand`. On macOS, document CocoaPods setup; for Android, document a working signed/release build command. These commands are requirements for the future scaffold, not currently executable project commands.
+After scaffolding, provide working scripts with this intended command surface: `npm ci`, `npm start`, `npm run android`, `npm run ios`, `npm run typecheck`, `npm run lint`, and `npm test -- --runInBand`. On macOS, document CocoaPods setup; for Android, document a working signed/release build command. These commands are requirements for the scaffold, not currently verified project commands; the uncommitted local scaffold has no `typecheck` script.
 
 Use strict TypeScript, descriptive domain names and explicit failure results at boundaries. A proposed error shape is `type Result<T> = { ok: true; value: T } | { ok: false; error: { code: string; message: string } };`. Domain errors must distinguish validation, permission, optical quality, unavailable profiles, database failure and cloud failure. Final operation signatures and typed error unions belong in module specifications.
 
@@ -434,7 +435,7 @@ TC-014 tests protection of master profiles; it does not prove cross-user survey-
 
 - All nine feature requirements are demonstrated, with no unresolved critical/high-severity defects.
 - All baseline tests have recorded outcomes; mandatory feature/security criteria and additional failure-path checks pass.
-- FU acceptance and processing-time targets are measured against declared datasets/devices.
+- FU accuracy meets the report's acceptance criterion (within ±1 on at least 80% of declared guided reference captures). The processing-time target is measured against declared devices; the report did not list TC-016 among the high-priority cases that must pass (TC-001–TC-013, TC-015), so whether ≤ 3 seconds is release-blocking is a team decision (D-09).
 - Capture → analysis → recommendation → save → map works offline after setup, and export opens correctly in QGIS.
 - Data isolation, secure session behavior, transaction rollback, profile provenance and safe backup/restore/deletion are verified.
 - Native installation and the main journey pass on at least one Android and one iOS device; selected OS minimums are documented accurately.
@@ -483,7 +484,7 @@ These are targeted decisions for the relevant implementation slice; they do not 
 
 | ID | Decision | Current baseline / proposed direction | Resolve before |
 | --- | --- | --- | --- |
-| D-01 | Exact numeric temperature/salinity/FU/turbidity SI curves, endpoint behavior and authoritative sources | Report's Appendix E is provisional and incomplete; do not invent missing coefficients | HSI implementation acceptance; Busque + Cuasay |
+| D-01 | Exact numeric temperature/salinity/FU/turbidity SI curves, endpoint behavior and authoritative sources | Report's Appendix E is provisional and incomplete: no FU lower tolerance, qualitative turbidity only, and opt-min = tol-min = 0 ppt salinity for freshwater species. With its values, TC-008 inputs give Tilapia, Catfish and Snakehead equal temperature/salinity/FU scores, so ranking depends on undefined turbidity curves or tie order, and Milkfish at 0 ppt sits exactly on its tolerance endpoint. Do not invent missing coefficients | HSI implementation acceptance; Busque + Cuasay |
 | D-02 | Optical upstream repository/license, algorithm equations, hue convention, glare/shadow thresholds, minimum usable ROI and turbidity formula | Use a licensed, documented on-device implementation; define reference dataset/protocol and camera/ROI transformation | Optical implementation acceptance; Cuasay |
 | D-03 | Framework/library versions and achievable OS minimums | Report's RN 0.79/API 24/iOS 15.1 stack is unverified; choose a compatible set using current official docs and builds | Native scaffold; team |
 | D-04 | Offline tile provider, legal caching support, storage budget and map API costs | Report proposes provider-compatible tiles; avoid promising arbitrary public-tile bulk download | Offline-map implementation; San Gil |
@@ -491,9 +492,10 @@ These are targeted decisions for the relevant implementation slice; they do not 
 | D-06 | Cloud conflict, revision, deletion/tombstone retention and clock policy | Report says last-write-wins; require deterministic enforcement, no silent overwrite of newer local data, safe deletes and retry | Sync schema/implementation; Cuasay + Busque |
 | D-07 | Defaults and provenance of manual values | Proposed: visibly confirmed 28 °C / 0 ppt defaults, recorded as assumed unless measured; never present defaults as sensor readings | Parameter-entry UI and data schema; team |
 | D-08 | Consent text, data retention and account-deletion procedure | Backup opt-in; documented local/cloud deletion and photo exclusions; privacy review required | Account lifecycle and distribution; team |
-| D-09 | Devices, target record volume, usability and performance protocol | One physical Android and iPhone minimum; select mid-range timing device and dataset size; §9 adds a proposed p95 measurement | Performance/release sign-off; team |
+| D-09 | Devices, target record volume, usability and performance protocol | One physical Android and iPhone minimum; select mid-range timing device and dataset size; §9 adds a proposed p95 measurement; decide whether the TC-016 ≤ 3 s target is release-blocking | Performance/release sign-off; team |
 | D-10 | Model/profile snapshot format and restore fidelity | Proposed immutable provenance and stored results; do not recompute restored historical surveys automatically | Survey schema; Busque + Cuasay |
 | D-11 | Broader cost/platform feasibility and delivery date | Free-tier/open-source preference from report; native maps, iOS tooling and distribution may require additional access or accounts | Schedule/distribution commitment; team |
+| D-12 | Whether to write GPS EXIF tags into captured photos | Report §3.6 mentions EXIF/geotag handling; coordinates are stored on the survey regardless. Embedding GPS exposes location if photos are shared | Capture implementation; San Gil + Cuasay |
 
 ## 16. Change control
 
@@ -502,3 +504,5 @@ Keep F-01–F-09 IDs stable and reference them in issues, module specifications,
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | December 5, 2026 | Initial whole-product requirements draft derived from the Final Project Word report and LA2 handoff; unresolved decisions and proposed gap closures identified |
+| 0.2 | December 6, 2026 | Accuracy review against the Word/PDF report, handoff and local working copy: noted the uncommitted `ISDA/` scaffold; corrected misattributed defaults, NFR-02 scope, carp local name and sync cursors; labeled export photo-path omission and restore merge rules as proposed; restored the report's trapezoid SI baseline; clarified that sign-in is required; corrected component-name mapping; clarified release-gate pass criteria; added TC-008 evidence to D-01 and new decision D-12 (EXIF geotags) |
+| 0.3 | December 6, 2026 | Renamed the product from Project ISDA to Linaw and the full name to "Image-based Water Assessment and Fish Habitat Suitability Mapping System" after adviser feedback that the old name implied fish-species identification. The `ISDA/` scaffold folder, repository name and issue markers are unchanged. |
