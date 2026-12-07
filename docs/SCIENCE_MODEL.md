@@ -205,7 +205,7 @@ The TypeScript implementation must pass the same expectations.
 - **Input range.**
   - Inputs stay at the PRD validation ranges: temperature 0–45 °C, salinity 0–40 ppt.
   - Curves may extend beyond those ranges (milkfish salinity runs to 70 ppt). The app never asks for values there; the curve just records the source.
-- **Life stage and time.** Curves describe grow-out juveniles and adults and come from laboratory or culture conditions. We do not use curves defined on seasonal statistics (for example the USFWS carp curves V7 and V11, which use maximum midsummer temperature and maximum salinity). The user enters one reading at the time of the survey, so the result describes current conditions only (**A-3**).
+- **Life stage and time.** Curves target grow-out juveniles and adults and draw on laboratory and culture studies, including some fry trials. The assessment uses the temperature and salinity entered for that survey (**A-3**). Results display “Based on conditions entered for this assessment.” Each input retains its measured or assumed label.
 
 ### 3.2 Approved curves
 
@@ -226,9 +226,9 @@ Each source is listed in full, with its link, in [the research report §3.3–3.
 | Species | Breakpoints `(ppt, SI)` | Basis | Change from Appendix E |
 | --- | --- | --- | --- |
 | Nile tilapia | (0,1) (8,1) (21.6,0) | Growth equal at 0 and 8, lower above that (Likongwe 1996). Mortality differences above 21.6 ppt on direct transfer (Al-Amoudi 1987, via Cnaani & Hulata 2011). | Optimum 0–15 → 0–8; tolerance 25 → 21.6 |
-| Milkfish | (0,0.5) (10,1) (32,1) (70,0) | Optimum 10–32: fry held at 10–25 and cage grow-out at 20–32 (SEAFDEC/AQD, FAO). Upper 70: fry tolerate 0–70 (Duenas & Young 1983, via FAO). SI 0.5 at 0 ppt is **A-1**. | Freshwater no longer scores 0; tolerance 60 → 70 |
+| Milkfish | (0,0.5) (10,1) (32,1) (70,0) | Optimum 10–32: fry held at 10–25 and cage grow-out at 20–32 (SEAFDEC/AQD, FAO). Upper 70: fry tolerate 0–70 (Duenas & Young 1983, via FAO). A 90-day fry trial included freshwater and found its highest growth at 25 ppt. A WorldFish trial found no significant growth difference across 0, 20 and 35 ppt with limited replication. SI 0.5 at 0 ppt is the provisional model choice (**A-1**). | Freshwater scores 0.5 and the upper endpoint moves from 60 to 70 ppt. |
 | African catfish | (0,1) (4,1) (12,0) | Growth and survival equal at 0–8 but cortisol (a stress hormone) rose from 8 ppt, and 12 ppt impaired growth and health (Dawood 2022). We treat 12 as the limit of suitability, not of survival. | Optimum 0–5 → 0–4; tolerance 10 → 12 |
-| Striped snakehead | (0,1) (10,1) (15,0) | No growth or survival difference across 2–10 ppt (Herlina 2024). The 15 ppt limit is **A-2**. | Optimum 0–3 → 0–10; tolerance 8 → 15 |
+| Striped snakehead | (0,1) (6,1) (15,0) | A Can Tho trial reported adaptation at 6 ppt without reduced growth under its test conditions. Another trial included 15 ppt and reported rising plasma osmolality and ions across 15–24 ppt. Herlina et al. found no significant weight-gain or survival difference across 2–10 ppt. The curve gives full credit through 6 ppt and tapers to the 15 ppt screening cutoff (**A-2**). | Full-score range moves from 0–3 to 0–6 ppt. The zero-score endpoint moves from 8 to 15 ppt. |
 | Common carp | (0,1) (2,1) (6,0) | From the text of the USFWS carp model (printed pp. 3–4), not its V11 graph: pond yields fall from 2.0–3.0 ppt (Soller et al. 1965; Mark 1966); salinities above 6 ppt are lethal to juveniles (Askerov 1975); 7.2 ppt is lethal to adults after 36 days. | Optimum 0–5 → 0–2; tolerance 12 → 6 |
 
 ---
@@ -271,9 +271,9 @@ This matches what the sources would predict.
 | O-3 | Confirm that the photo decoder honours Display P3 on iOS and Android | Cuasay + San Gil | #91 |
 | O-4 | Get a physical FU scale (or build the Novoa 2014 DIY scale) for ground truth | Team | NFR-03 measurement |
 | O-5 | Check the published tile rules' limits (FU 1 and 21 rejected; FU 5–6 sensitive to noise) on real photos, and only then decide whether to retune them under a new model version | Cuasay | Accuracy report |
-| A-1 | Milkfish SI = 0.5 at 0 ppt. Freshwater pond and lake-pen culture is documented (FAO), so the score must be above 0, but no source gives a number. | Busque + Cuasay to approve or source | `hsi-ts-1` |
-| A-2 | Snakehead salinity SI = 0 at 15 ppt. The highest salinity tested and tolerated is 10 ppt; no upper limit was found. | Busque + Cuasay to approve or source | `hsi-ts-1` |
-| A-3 | One reading taken at the time of the survey stands for the site's conditions. All curves are applied to that reading; none is validated against single readings, and daily or seasonal extremes may differ. The app says so on the results screen. | Team to approve | `hsi-ts-1` |
+| A-1 | **Decided for #88.** Milkfish SI = 0.5 at 0 ppt. Freshwater supports growth. The exact score is a provisional model choice. | Busque | — |
+| A-2 | **Decided for #88.** Snakehead salinity SI = 1 through 6 ppt, then falls linearly to 0 at 15 ppt. The zero score marks Linaw’s screening cutoff. | Busque | — |
+| A-3 | **Decided for #88.** Score the conditions entered for the assessment and show input provenance. A single observation describes the assessment conditions and does not capture daily or seasonal variation. | Busque | — |
 
 Several numbers come from reviews that cite the original study (Lin 1969, Britz & Hecht 1987, Al-Amoudi 1987, Duenas & Young 1983). Each is marked "via" above. Replace each with the original when someone can read it.
 
@@ -306,5 +306,5 @@ These are applied in PRD v0.4 as a proposal and become final with team sign-off 
   - Add `hue_angle`, `illumination` and `model_version`.
   - Profiles store breakpoint lists instead of four numbers.
 - **F-07 export:** drop relative turbidity and add the model and profile versions.
-- **§15:** mark D-01 and D-02 resolved, pending O-3 to O-5 and A-1 to A-3.
+- **§15:** record A-1 to A-3 as decided for D-01. O-3 to O-5 remain open for D-02.
 - **Scaffold:** rename the suitability classes `Excellent/Good/Fair/Poor` to the F-04 classes.

@@ -2,7 +2,7 @@
  * MainNavigator - signed-in app (docs/screens/index.html; states-navigation):
  * tabs Capture · Map · History · Species · Settings, with the assessment as a
  * full-screen modal above them and Photo tips / What Linaw can't measure as
- * native form sheets. Map, History and Species say plainly they aren't built yet.
+ * native form sheets.
  */
 
 import React from 'react';
@@ -15,6 +15,7 @@ import {
 } from '@react-navigation/native-stack';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import { CaptureScreen } from '../../screens/CaptureScreen/CaptureScreen';
+import { SpeciesScreen } from '../../screens/SpeciesScreen/SpeciesScreen';
 import { CaptureHomeScreen } from '../../screens/CaptureHomeScreen/CaptureHomeScreen';
 import { PhotoTipsScreen } from '../../screens/PhotoTipsScreen/PhotoTipsScreen';
 import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
@@ -70,9 +71,6 @@ const MapTab = () => (
 );
 const HistoryTab = () => (
   <NotBuiltYet title="History" icon="clock" message="Your saved surveys will be listed here in a later build." />
-);
-const SpeciesTab = () => (
-  <NotBuiltYet title="Species" icon="species" message="Profiles of the 5 species arrive in a later build." />
 );
 
 const CaptureTab = ({ navigation }: TabProps<'Capture'>) => (
@@ -139,7 +137,7 @@ function Tabs(): React.ReactElement {
       <Tab.Screen name="Capture" component={CaptureTab} />
       <Tab.Screen name="Map" component={MapTab} />
       <Tab.Screen name="History" component={HistoryTab} />
-      <Tab.Screen name="Species" component={SpeciesTab} />
+      <Tab.Screen name="Species" component={SpeciesScreen} />
       <Tab.Screen name="Settings" component={SettingsTab} />
     </Tab.Navigator>
   );
