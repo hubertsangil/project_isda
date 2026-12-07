@@ -1,0 +1,217 @@
+/**
+ * AssessmentFlowScreen (#92 / FLOW-01–FLOW-04)
+ * Full-screen assessment modal coordinating CaptureScreen -> Optical Analysis ->
+ * ConditionsStep -> Atomic Save -> ResultsStep.
+ */
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  ActionBar,
+  Banner,
+  Button,
+  ResultsSkeleton,
+  Text,
+} from '../../components';
+import { useAuthState } from '../../app/auth/AuthProvider';
+import { useBackup } from '../../app/backup/useBackup';
+import {
+  AssessmentFlowController,
+  opticalRejectionCopy,
+  type AssessmentFlowState,
+  type AssessmentProviders,
+  type CapturedPhotoHandoff,
+  type OpticalAnalysisResult,
+} from '../../services/assessment/assessmentFlow';
+import { buildCaptureMetadata } from '../../services/capture/captureMetadata';
+import { commitCapture, discardPending, toUri } from '../../services/capture/photoStore';
+import { getDatabase } from '../../services/database';
+import { scoreAndSaveAssessmentV2 } from '../../services/scoreAssessmentV2';
+import { createStyles, space } from '../../theme';
+import { CaptureScreen } from '../CaptureScreen/CaptureScreen';
+import { ConditionsStep } from './ConditionsStep';
+import { ResultsStep } from './ResultsStep';
+
+interface Props {
+  onClose: () => void;
+  onPhotoTips: () => void;
+  /** Injectable provider overrides for testing or plugging in #91's optical analyzer. */
+  providers?: Partial<AssessmentProviders>;
+}
+
+/**
+ * Default optical provider until PR #107 (#91) merges onto main.
+ * Rejects cleanly instead of fabricating optical readings.
+ */
+async function unavailableOpticalAnalyzer(): Promise<OpticalAnalysisResult> {
+  return { ok: false, reason: 'decode_failed' };
+}
+
+export function AssessmentFlowScreen({
+  onClose,
+  onPhotoTips,
+  providers: overrides,
+}: Props): React.ReactElement {
+  const styles = useStyles();
+  const auth = useAuthState();
+  const ownerUid = auth.status === 'signedIn' ? auth.account.userId : null;
+  const ownerRef = useRef<string | null>(ownerUid);
+  ownerRef.current = ownerUid;
+
+  const backup = useBackup(ownerUid);
+  const recordState = backup.settings.enabled ? 'pending' : 'local';
+
+  const controller = useMemo(() => {
+    const resolved: AssessmentProviders = {
+      analyzePhoto: overrides?.analyzePhoto ?? unavailableOpticalAnalyzer,
+      commitPhoto:
+        overrides?.commitPhoto ??
+        (async (capture: CapturedPhotoHandoff) => {
+          const metadata = buildCaptureMetadata({
+            surveyId: capture.surveyId,
+            shutterAt: capture.shutterAt,
+            fix: capture.fix,
+            photo: capture.photo,
+            geometry: capture.geometry,
+          });
+          const committedPath = await commitCapture(capture.pendingPath, metadata);
+          return { photoUri: toUri(committedPath) };
+        }),
+      discardPhoto:
+        overrides?.discardPhoto ??
+        (async (pendingPath: string) => {
+          await discardPending(pendingPath);
+        }),
+      scoreAndSave:
+        overrides?.scoreAndSave ??
+        (async (uid, assessment) => {
+          const db = await getDatabase();
+          return scoreAndSaveAssessmentV2(db, uid, assessment, uuidv4);
+        }),
+      getActiveOwnerUid: overrides?.getActiveOwnerUid ?? (() => ownerRef.current),
+    };
+    return new AssessmentFlowController(resolved);
+  }, [overrides]);
+
+  const [state, setState] = useState<AssessmentFlowState>(() => controller.getState());
+
+  useEffect(() => controller.subscribe(setState), [controller]);
+
+  useEffect(() => {
+    if (state.phase === 'cancelled') {
+      onClose();
+    }
+  }, [state.phase, onClose]);
+
+  if (state.phase === 'acquisition' || state.phase === 'cancelled') {
+    return (
+      <CaptureScreen
+        onCancel={() => {
+          controller.cancel();
+        }}
+        onPhotoTips={onPhotoTips}
+        onCaptured={capture => {
+          controller.submitCapture(capture, 'sunny');
+        }}
+      />
+    );
+  }
+
+  if (state.phase === 'analyzing') {
+    return (
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text variant="largeTitle" accessibilityRole="header">
+            Checking water photo
+          </Text>
+          <Text variant="body" color="slate">
+            Checking glare, lighting, and water colour inside the framing circle.
+          </Text>
+          <ResultsSkeleton />
+        </ScrollView>
+        <ActionBar
+          primary={
+            <Button
+              label="Cancel"
+              variant="secondary"
+              onPress={() => {
+                controller.cancel();
+              }}
+            />
+          }
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (state.phase === 'rejected') {
+    const copy = opticalRejectionCopy(state.reason);
+    return (
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text variant="largeTitle" accessibilityRole="header">
+            Photo could not be used
+          </Text>
+          <Banner tone="error" title={copy.title} detail={copy.detail} />
+          <View style={styles.hintBlock}>
+            <Text variant="body" color="slate">
+              The rejected photo was removed from this phone. Retake with clear water filling the framing circle.
+            </Text>
+          </View>
+        </ScrollView>
+        <ActionBar
+          secondary={
+            <Button
+              label="Photo tips"
+              variant="secondary"
+              fit
+              onPress={onPhotoTips}
+            />
+          }
+          primary={
+            <Button
+              label="Retake photo"
+              onPress={() => {
+                controller.retake();
+              }}
+            />
+          }
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (state.phase === 'parameter_confirmation' || state.phase === 'scoring') {
+    return (
+      <ConditionsStep
+        optical={state.optical}
+        busy={state.phase === 'scoring'}
+        saveError={state.phase === 'parameter_confirmation' ? state.saveError : null}
+        onRetake={() => {
+          controller.retake();
+        }}
+        onSave={input => {
+          controller.saveAssessment(input);
+        }}
+      />
+    );
+  }
+
+  return (
+    <ResultsStep
+      assessment={state.assessment}
+      result={state.result}
+      recordState={recordState}
+      onNewAssessment={() => controller.startNew()}
+      onDone={onClose}
+    />
+  );
+}
+
+const useStyles = createStyles(theme => ({
+  screen: { flex: 1, backgroundColor: theme.colors.bg },
+  content: { padding: space.gutter, gap: space[16] },
+  hintBlock: { gap: space[8] },
+}));
