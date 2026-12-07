@@ -170,3 +170,35 @@ test('errors are classified by whether the server answered', () => {
   expect(classifyBackupError({ code: 'PGRST301', message: 'JWT expired' })).toBe('cloudPaused');
   expect(classifyBackupError({ code: '22023', message: 'bad' })).toBe('unknown');
 });
+
+test('clearing and a clear from another phone reset local sync for that account (§6.3)', async () => {
+  const onCloudCleared = jest.fn(async () => undefined);
+  const { service } = setup({ onCloudCleared });
+  await service.enable();
+  expect(await service.clearCloud()).toEqual({ ok: true });
+  expect(onCloudCleared).toHaveBeenLastCalledWith(ANA.userId);
+  await service.markClearedElsewhere(BEN.userId, 4);
+  expect(onCloudCleared).toHaveBeenLastCalledWith(BEN.userId);
+});
+
+test('a failed local reset still reports the confirmed cloud clear', async () => {
+  const { service } = setup({ onCloudCleared: jest.fn(async () => Promise.reject(new Error('db'))) });
+  await service.enable();
+  expect(await service.clearCloud()).toEqual({ ok: true });
+  expect(service.getSettings(ANA.userId).enabled).toBe(false);
+});
+
+test('forget removes one account’s settings only', async () => {
+  const { service, deps, stored } = setup();
+  const removeItem = jest.fn(async (key: string) => {
+    stored.delete(key);
+  });
+  deps.store.removeItem = removeItem;
+  await service.enable();
+  stored.set(backupSettingsKey(BEN.userId), JSON.stringify({ enabled: true, epoch: 1 }));
+  expect(await service.forget(ANA.userId)).toEqual({ ok: true });
+  expect(removeItem).toHaveBeenCalledWith(backupSettingsKey(ANA.userId));
+  expect(stored.has(backupSettingsKey(ANA.userId))).toBe(false);
+  expect(stored.has(backupSettingsKey(BEN.userId))).toBe(true);
+  expect(service.isLoaded(ANA.userId)).toBe(false);
+});
