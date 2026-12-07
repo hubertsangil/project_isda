@@ -55,3 +55,12 @@ test('rejects invalid profile identities and curves', () => {
   expect(() => computeHsi(good, 28, 0)).toThrow('five current');
   expect(() => computeHsi([...good, flat('e', 1)], -1, 0)).toThrow('Enter temperature');
 });
+
+test('never ties or misorders near-equal scores across a class boundary', () => {
+  const below = 0.7499999999;
+  const above = 0.7500000001;
+  const profiles = [flat('a', below ** 2), flat('b', above ** 2), flat('c', 0), flat('d', 0), flat('e', 0)];
+  const result = computeHsi(profiles, 28, 0);
+  expect(result.recommendations.slice(0, 2).map(row => [row.speciesId, row.suitabilityClass, row.rank, row.tied]))
+    .toEqual([['b', 'highly', 1, false], ['a', 'moderately', 2, false]]);
+});

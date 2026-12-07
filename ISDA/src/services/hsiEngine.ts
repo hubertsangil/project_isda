@@ -110,9 +110,16 @@ function validateProfiles(profiles: readonly SpeciesCurves[]): void {
   }
 }
 
-// Scores are compared at 1e-9 so floating-point noise cannot split a real tie
-// or reorder equal scores; ordering then falls back to species ID.
+// Within a class, scores are compared at 1e-9 so floating-point noise cannot
+// split a real tie or reorder equal scores; ordering then falls back to species
+// ID. Classes come from the unrounded score and are compared first, so a near-tie
+// across a class boundary never ranks the lower class first or counts as a tie.
+const CLASS_ORDER: Record<SuitabilityClass, number> = {highly: 3, moderately: 2, marginally: 1, unsuitable: 0};
 const tieKey = (score: number) => Math.round(score * 1e9);
+const sameTie = (
+  left: {hsiScore: number; suitabilityClass: SuitabilityClass},
+  right: {hsiScore: number; suitabilityClass: SuitabilityClass},
+) => left.suitabilityClass === right.suitabilityClass && tieKey(left.hsiScore) === tieKey(right.hsiScore);
 
 /**
  * Scores the five species for one set of readings. Deterministic for equal
@@ -145,6 +152,7 @@ export function computeHsi(
   });
 
   scored.sort((left, right) =>
+    CLASS_ORDER[right.suitabilityClass] - CLASS_ORDER[left.suitabilityClass] ||
     tieKey(right.hsiScore) - tieKey(left.hsiScore) ||
     (left.speciesId < right.speciesId ? -1 : left.speciesId > right.speciesId ? 1 : 0));
 
@@ -152,7 +160,7 @@ export function computeHsi(
     ...score,
     rank: index + 1,
     tied: scored.some((other, otherIndex) =>
-      otherIndex !== index && tieKey(other.hsiScore) === tieKey(score.hsiScore)),
+      otherIndex !== index && sameTie(other, score)),
   }));
 
   return Object.freeze({
