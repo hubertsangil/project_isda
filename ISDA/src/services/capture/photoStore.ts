@@ -89,6 +89,27 @@ export async function commitCapture(pendingPath: string, metadata: CaptureMetada
   return dest;
 }
 
+/**
+ * Deletes a deleted survey's own photo and metadata file (#93). Only touches
+ * files in the saved folder named after that survey, so another survey's photo
+ * is never removed. Returns false when something stays on disk; the launch
+ * sweep removes it later because no survey refers to it.
+ */
+export async function removeSurveyPhoto(uri: string | null, surveyId: string): Promise<boolean> {
+  if (!uri) return true;
+  const path = resolvePhotoPath(uri);
+  if (!isInside(path, savedDir()) || stemOf(nameOf(path)) !== surveyId) return false;
+  let ok = true;
+  for (const file of [path, `${savedDir()}/${surveyId}.json`]) {
+    try {
+      if (await RNFS.exists(file)) await RNFS.unlink(file);
+    } catch {
+      ok = false;
+    }
+  }
+  return ok;
+}
+
 export interface CleanUpResult {
   deleted: string[];
   /** Still on disk; tried again at the next launch. */
