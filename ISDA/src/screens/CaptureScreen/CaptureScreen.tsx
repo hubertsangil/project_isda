@@ -529,7 +529,7 @@ function reviewBanner({
     return {
       tone: 'warning',
       title: 'Not saved yet',
-      detail: 'Choose the sky, then continue to the water conditions.',
+      detail: 'Check the sky, then continue to the water conditions.',
     };
   }
   return { tone: 'warning', title: 'Not saved yet' };
@@ -558,7 +558,7 @@ function Review({
   const fix = capture.fix;
   const banner = reviewBanner({ problem, locationAccess, windowClosed, located: fix !== null, onKeepTrying });
   const searchingFix = gps.fix;
-  const [sky, setSky] = useState<Illumination | null>(null);
+  const [sky, setSky] = useState<Illumination>('sunny');
 
   return (
     <View style={s.screen}>
@@ -616,9 +616,9 @@ function Review({
           onContinue ? (
             <Button
               label="Continue"
-              disabled={!fix || !sky}
+              disabled={!fix}
               onPress={() => {
-                if (fix && sky) onContinue(sky);
+                if (fix) onContinue(sky);
               }}
             />
           ) : (
