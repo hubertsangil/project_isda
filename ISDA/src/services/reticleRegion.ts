@@ -19,12 +19,12 @@ export function reticleRegionForCover(preview: Size, previewStream: Size, photo:
     throw new Error('The preview stream and photo must use the same aspect ratio');
   }
   const scale = Math.max(preview.width / photo.width, preview.height / photo.height);
-  const horizontalCrop = (photo.width * scale - preview.width) / 2;
-  const verticalCrop = (photo.height * scale - preview.height) / 2;
-  const left = Math.max(0, Math.floor((Math.max(0, reticle.x) + horizontalCrop) / scale));
-  const top = Math.max(0, Math.floor((Math.max(0, reticle.y) + verticalCrop) / scale));
-  const right = Math.min(photo.width, Math.ceil((Math.min(preview.width, reticle.x + reticle.width) + horizontalCrop) / scale));
-  const bottom = Math.min(photo.height, Math.ceil((Math.min(preview.height, reticle.y + reticle.height) + verticalCrop) / scale));
+  const photoX = (x: number) => (x - preview.width / 2) / scale + photo.width / 2;
+  const photoY = (y: number) => (y - preview.height / 2) / scale + photo.height / 2;
+  const left = Math.max(0, Math.floor(photoX(Math.max(0, reticle.x))));
+  const top = Math.max(0, Math.floor(photoY(Math.max(0, reticle.y))));
+  const right = Math.min(photo.width, Math.ceil(photoX(Math.min(preview.width, reticle.x + reticle.width))));
+  const bottom = Math.min(photo.height, Math.ceil(photoY(Math.min(preview.height, reticle.y + reticle.height))));
   if (right <= left || bottom <= top) throw new Error('The reticle has no usable photo region');
   return {x: left, y: top, width: right - left, height: bottom - top};
 }
