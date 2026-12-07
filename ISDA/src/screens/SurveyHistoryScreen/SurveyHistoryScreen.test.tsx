@@ -32,6 +32,7 @@ test('shows saved history and historical detail, then clears it for another acco
   const source: SurveyHistorySource = {
     list: jest.fn(async () => ({items: [survey]})),
     detail: jest.fn(async () => survey),
+    updateNotes: jest.fn(async (_id, notes) => notes.trim()),
   };
   let tree!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => { tree = ReactTestRenderer.create(screen(source)); });
@@ -45,9 +46,20 @@ test('shows saved history and historical detail, then clears it for another acco
   expect(text()).toContain('Moderately suitable');
   expect(text()).toContain('Backups exclude photos');
   expect(text()).toContain('hsi-ts-1');
+  const button = (label: string) => tree.root.find(node =>
+    node.props.accessibilityLabel === label && typeof node.props.onPress === 'function');
+  ReactTestRenderer.act(() => button('Edit notes').props.onPress());
+  const field = tree.root.find(node => node.props.accessibilityLabel === 'Survey notes' &&
+    typeof node.props.onChangeText === 'function');
+  ReactTestRenderer.act(() => field.props.onChangeText('  Updated field notes  '));
+  await ReactTestRenderer.act(async () => { button('Save notes').props.onPress(); });
+  expect(source.updateNotes).toHaveBeenCalledWith(survey.id, '  Updated field notes  ');
+  expect(text()).toContain('Updated field notes');
+  expect(text()).toContain('Moderately suitable');
   const second: SurveyHistorySource = {
     list: jest.fn(async () => ({items: []})),
     detail: jest.fn(async () => null),
+    updateNotes: jest.fn(async () => null),
   };
   await ReactTestRenderer.act(async () => { tree.update(screen(second)); });
   expect(second.detail).not.toHaveBeenCalled();

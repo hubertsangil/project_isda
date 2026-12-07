@@ -41,6 +41,7 @@ export interface SurveyHistoryDetail extends SurveyHistoryItem {
 export interface SurveyHistorySource {
   list(cursor?: SurveyHistoryCursor): Promise<{items: SurveyHistoryItem[]; next?: SurveyHistoryCursor}>;
   detail(id: string): Promise<SurveyHistoryDetail | null>;
+  updateNotes(id: string, notes: string): Promise<string | null>;
 }
 
 export function createSurveyHistorySource(
@@ -49,6 +50,29 @@ export function createSurveyHistorySource(
 ): SurveyHistorySource {
   if (!activeOwnerUid.trim()) throw new Error('An active account is required');
   return {
+    async updateNotes(id, text) {
+      const notes = text.trim() || null;
+      if (notes !== null && Array.from(notes).length > 500) {
+        throw new Error('Survey notes must be at most 500 characters');
+      }
+      await db.transaction(async tx => {
+        const {rows} = await tx.execute(
+          'SELECT notes FROM surveys WHERE owner_uid = ? AND survey_id = ?',
+          [activeOwnerUid, id],
+        );
+        if (!rows[0]) throw new Error('Survey is unavailable');
+        if (rows[0].notes === notes) return;
+        const now = new Date().toISOString();
+        await tx.execute(
+          `UPDATE surveys
+           SET notes = ?, notes_edited_at = ?, updated_at = ?, local_rev = local_rev + 1,
+               sync_state = CASE WHEN sync_state = 'never' THEN 'never' ELSE 'pending' END
+           WHERE owner_uid = ? AND survey_id = ?`,
+          [notes, now, now, activeOwnerUid, id],
+        );
+      });
+      return notes;
+    },
     async list(cursor) {
       const nextPage = cursor
         ? 'AND (captured_at < ? OR (captured_at = ? AND survey_id > ?))'
