@@ -5,7 +5,7 @@ import { ThemeProvider } from '../../../theme';
 import type { CompletedAssessment } from '../../../services/saveAssessmentV2';
 import type { SavedHsiResult } from '../../../services/scoreAssessmentV2';
 import { ConditionsStep } from '../ConditionsStep';
-import { ResultsStep } from '../ResultsStep';
+import { ResultsStep, limitingFactorFor } from '../ResultsStep';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -122,7 +122,17 @@ describe('AssessmentFlow UI (FLOW-01 / FLOW-04)', () => {
     expect(out).toContain('hsi-ts-1');
     expect(out).toContain('optics-wacodi-1');
     expect(out).toContain('Calm morning pond');
+    expect(out).not.toContain('limited by equally suitable');
+    expect(out).not.toContain('Best match');
     ReactTestRenderer.act(() => tree.unmount());
+  });
+
+  it('names the lower suitability index as the limiting factor, and none at full suitability', () => {
+    expect(limitingFactorFor(1, 1)).toBeNull();
+    expect(limitingFactorFor(1, 0.5)).toBe('salinity');
+    expect(limitingFactorFor(0.4, 0.8)).toBe('temperature');
+    expect(limitingFactorFor(0.5, 0.5)).toBe('temperature and salinity');
+    expect(limitingFactorFor(0, 0)).toBe('temperature and salinity');
   });
 
   it('shows the explicit No suitable species banner when allUnsuitable is true', () => {

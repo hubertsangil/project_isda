@@ -11,7 +11,9 @@ let mockCameraStatus = 'authorized';
 jest.mock('react-native-vision-camera', () => {
   const mockReact = require('react');
   return {
-    Camera: (props: object) => mockReact.createElement('Camera', props),
+    NativePreviewView: (props: object) => mockReact.createElement('Camera', props),
+    useCamera: jest.fn(),
+    usePreviewOutput: () => ({}),
     useCameraDevice: () => ({ id: 'back' }),
     usePhotoOutput: () => ({ capturePhotoToFile: jest.fn() }),
     VisionCamera: {
@@ -40,7 +42,8 @@ jest.mock('../../services/AuthService', () => ({
     completePasswordReset: jest.fn(async () => ({ ok: false, error: { kind: 'samePassword' } })),
     cancelPasswordReset: jest.fn(async () => {}),
     clearNotice: jest.fn(),
-    getActiveAccount: jest.fn(() => null),
+    getActiveAccount: jest.fn(() => (mockAuthState as { account?: object }).account ?? null),
+    getGeneration: jest.fn(() => 1),
     getState: jest.fn(() => mockAuthState),
     subscribe: jest.fn(() => () => {}),
   },
@@ -71,6 +74,26 @@ jest.mock('../../services/backup', () => {
   };
 });
 
+const mockDeletion = {
+  status: jest.fn(async () => ({ kind: 'none' })),
+  request: jest.fn(async () => ({ ok: true, requestedAt: '2026-12-07T05:00:00.000Z' })),
+};
+jest.mock('../../services/account', () => ({
+  get accountDeletionService() {
+    return mockDeletion;
+  },
+}));
+const mockLocalData = {
+  summarizeLocalData: jest.fn(async (_id: string) => ({ surveys: 42, unsynced: 3 })),
+  removeLocalAccountData: jest.fn(async (_id: string) => undefined),
+  resetSyncAfterClear: jest.fn(async (_id: string) => undefined),
+};
+jest.mock('../../services/localData', () => ({
+  summarizeLocalData: (id: string) => mockLocalData.summarizeLocalData(id),
+  removeLocalAccountData: (id: string) => mockLocalData.removeLocalAccountData(id),
+  resetSyncAfterClear: (id: string) => mockLocalData.resetSyncAfterClear(id),
+}));
+
 import { AuthScreen } from '../AuthScreen/AuthScreen';
 import { CaptureScreen } from '../CaptureScreen/CaptureScreen';
 import { BUNDLED_PROFILE_VERSION, bundledSpeciesProfiles } from '../../services/seedProfilesV2';
@@ -78,6 +101,7 @@ import { SpeciesScreen, type StoredSpeciesProfile } from '../SpeciesScreen/Speci
 import { ForgotPasswordScreen } from '../AuthScreen/ForgotPasswordScreen';
 import { SetNewPasswordScreen } from '../AuthScreen/SetNewPasswordScreen';
 import { SettingsScreen } from '../SettingsScreen/SettingsScreen';
+import { PrivacyScreen } from '../SettingsScreen/PrivacyScreen';
 import { authService } from '../../services/AuthService';
 import { PASSWORD_RE } from '../AuthScreen/authCopy';
 
@@ -408,6 +432,196 @@ test('settings: backup is off until the user confirms the opt-in, and clearing c
   expect(backupSwitch(tree).props.value).toBe(false);
 
   alert.mockRestore();
+  sheet.mockRestore();
+  mockAuthState = { status: 'signedOut' };
+});
+
+test('privacy: explains collection, photo exclusion, backup choice and limitations', () => {
+  const onDone = jest.fn();
+  const tree = render(<PrivacyScreen onDone={onDone} />);
+  const t = textOf(tree);
+  expect(t).toContain('your email is stored with our sign-in provider, Supabase');
+  expect(t).toContain('Photos are never backed up.');
+  expect(t).toContain('Backup is off until you turn it on. Assessments work the same either way.');
+  expect(t).toContain('What Linaw can’t measure');
+  expect(t).toContain('Linaw can’t wipe a lost phone.');
+  ReactTestRenderer.act(() => pressable(tree, 'Got it').props.onPress());
+  expect(onDone).toHaveBeenCalled();
+});
+
+test('settings: privacy is reachable with backup off', async () => {
+  mockAuthState = { status: 'signedIn', account: { userId: 'privacy-user', email: 'ana@example.com', cloudPaused: false } };
+  const onPrivacy = jest.fn();
+  const tree = render(<SettingsScreen onPrivacy={onPrivacy} />);
+  await ReactTestRenderer.act(async () => {});
+  ReactTestRenderer.act(() => pressable(tree, 'Your data and privacy').props.onPress());
+  expect(onPrivacy).toHaveBeenCalled();
+  mockAuthState = { status: 'signedOut' };
+});
+
+test('settings: sign out and remove from this phone confirms with counts, removes, then signs out', async () => {
+  mockAuthState = { status: 'signedIn', account: { userId: 'remove-user', email: 'ana@example.com', cloudPaused: false } };
+  (authService.signOut as jest.Mock).mockClear();
+  const { ActionSheetIOS } = require('react-native');
+  const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions');
+  // First the sign-out sheet (index 1: remove), then the confirmation (index 0: Remove from this phone).
+  sheet
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(1))
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(0));
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Sign out').props.onPress();
+  });
+  const first = sheet.mock.calls[0][0] as { options: string[]; destructiveButtonIndex: number };
+  expect(first.options).toEqual(['Sign out', 'Sign out and remove from this phone', 'Cancel']);
+  expect(first.destructiveButtonIndex).toBe(1);
+  const confirm = sheet.mock.calls[1][0] as { message: string };
+  expect(confirm.message).toContain('42 surveys and their photos');
+  expect(confirm.message).toContain('3 changes haven’t been backed up and will be lost.');
+  expect(mockLocalData.removeLocalAccountData).toHaveBeenCalledWith('remove-user');
+  expect(authService.signOut).toHaveBeenCalled();
+  sheet.mockRestore();
+  mockAuthState = { status: 'signedOut' };
+});
+
+test('settings: if removing local data fails, the user stays signed in and is told', async () => {
+  mockAuthState = { status: 'signedIn', account: { userId: 'remove-fail', email: 'ana@example.com', cloudPaused: false } };
+  (authService.signOut as jest.Mock).mockClear();
+  mockLocalData.removeLocalAccountData.mockRejectedValueOnce(new Error('db'));
+  const { ActionSheetIOS } = require('react-native');
+  const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions');
+  sheet
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(1))
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(0));
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Sign out').props.onPress();
+  });
+  expect(textOf(tree)).toContain('Couldn’t remove your data from this phone.');
+  expect(authService.signOut).not.toHaveBeenCalled();
+  sheet.mockRestore();
+  mockAuthState = { status: 'signedOut' };
+});
+
+test('settings: delete account sends a request after confirming and shows it as requested, not done', async () => {
+  mockAuthState = { status: 'signedIn', account: { userId: 'delete-user', email: 'ana@example.com', cloudPaused: false } };
+  (authService.signOut as jest.Mock).mockClear();
+  const { ActionSheetIOS } = require('react-native');
+  const sheet = jest
+    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(2))
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(0));
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+
+  // Cancel sends nothing.
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Delete account').props.onPress();
+  });
+  const options = sheet.mock.calls[0][0] as { title: string; message: string; options: string[] };
+  expect(options.title).toBe('Delete account?');
+  expect(options.message).toContain('within 30 days');
+  expect(options.message).toContain('Surveys on this phone stay here unless you remove them.');
+  expect(options.options).toEqual(['Request deletion', 'Request deletion and remove from this phone', 'Cancel']);
+  expect(mockDeletion.request).not.toHaveBeenCalled();
+
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Delete account').props.onPress();
+  });
+  expect(mockDeletion.request).toHaveBeenCalledTimes(1);
+  const t = textOf(tree);
+  expect(t).toContain('Deletion requested');
+  expect(t).toContain('We’ll email you when your account has been deleted.');
+  expect(t).not.toContain('Account deleted');
+  expect(mockLocalData.removeLocalAccountData).not.toHaveBeenCalledWith('delete-user');
+  expect(authService.signOut).not.toHaveBeenCalled();
+  sheet.mockRestore();
+  mockAuthState = { status: 'signedOut' };
+});
+
+test('settings: a failed deletion request says nothing was sent and removes nothing', async () => {
+  mockAuthState = { status: 'signedIn', account: { userId: 'delete-offline', email: 'ana@example.com', cloudPaused: false } };
+  mockDeletion.request.mockResolvedValueOnce({ ok: false, error: 'network' } as never);
+  const { ActionSheetIOS } = require('react-native');
+  const sheet = jest
+    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(1))
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(0));
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Delete account').props.onPress();
+  });
+  expect(textOf(tree)).toContain('Couldn’t send your deletion request.');
+  expect(textOf(tree)).toContain('Connect to the internet');
+  expect(mockLocalData.removeLocalAccountData).not.toHaveBeenCalledWith('delete-offline');
+  expect(textOf(tree)).toContain('Delete account');
+  sheet.mockRestore();
+  mockAuthState = { status: 'signedOut' };
+});
+
+test('settings: deletion is bound to the account the dialogs opened for', async () => {
+  mockAuthState = { status: 'signedIn', account: { userId: 'switch-user', email: 'ana@example.com', cloudPaused: false } };
+  (authService.signOut as jest.Mock).mockClear();
+  mockDeletion.request.mockClear();
+  const getGeneration = authService.getGeneration as jest.Mock;
+  const { ActionSheetIOS } = require('react-native');
+  const sheet = jest
+    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+    // "Request deletion and remove from this phone"…
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(1))
+    // …and while the second confirmation is open, another account signs in.
+    .mockImplementationOnce((...args: unknown[]) => {
+      mockAuthState = { status: 'signedIn', account: { userId: 'other-user', email: 'ben@example.com', cloudPaused: false } };
+      getGeneration.mockReturnValue(2);
+      (args[1] as (i: number) => void)(0);
+    });
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Delete account').props.onPress();
+  });
+  // The request carries the confirmed owner and generation, so the service refuses a switch.
+  expect(mockDeletion.request).toHaveBeenCalledWith('switch-user', 1);
+  expect(mockLocalData.removeLocalAccountData).not.toHaveBeenCalledWith('switch-user');
+  expect(mockLocalData.removeLocalAccountData).not.toHaveBeenCalledWith('other-user');
+  expect(authService.signOut).not.toHaveBeenCalled();
+  expect(textOf(tree)).toContain('Nothing was removed from this phone.');
+  getGeneration.mockReturnValue(1);
+  sheet.mockRestore();
+  mockAuthState = { status: 'signedOut' };
+});
+
+test('settings: if backup settings can’t be removed, the user stays signed in and can try again', async () => {
+  mockAuthState = { status: 'signedIn', account: { userId: 'forget-fail', email: 'ana@example.com', cloudPaused: false } };
+  (authService.signOut as jest.Mock).mockClear();
+  const { backupService } = require('../../services/backup');
+  const forget = jest.spyOn(backupService, 'forget').mockResolvedValueOnce({ ok: false, error: 'storage' });
+  const { ActionSheetIOS } = require('react-native');
+  const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions');
+  sheet
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(1))
+    .mockImplementationOnce((...args: unknown[]) => (args[1] as (i: number) => void)(0));
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Sign out').props.onPress();
+  });
+  expect(mockLocalData.removeLocalAccountData).toHaveBeenCalledWith('forget-fail');
+  expect(textOf(tree)).toContain('Couldn’t finish removing your data from this phone.');
+  expect(authService.signOut).not.toHaveBeenCalled();
+
+  // Try again finishes the rest without asking again.
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Try again').props.onPress();
+  });
+  expect(forget).toHaveBeenCalledTimes(2);
+  expect(forget).toHaveBeenLastCalledWith('forget-fail');
+  expect(authService.signOut).toHaveBeenCalledTimes(1);
+  expect(sheet).toHaveBeenCalledTimes(2);
+  forget.mockRestore();
   sheet.mockRestore();
   mockAuthState = { status: 'signedOut' };
 });

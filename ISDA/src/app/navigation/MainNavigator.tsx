@@ -1,8 +1,8 @@
 /**
  * MainNavigator - signed-in app (docs/screens/index.html; states-navigation):
  * tabs Capture · Map · History · Species · Settings, with the assessment as a
- * full-screen modal above them and Photo tips / What Linaw can't measure as
- * native form sheets.
+ * full-screen modal above them and Photo tips / What Linaw can't measure /
+ * Your data and privacy as native form sheets.
  */
 
 import React from 'react';
@@ -16,10 +16,13 @@ import {
 import type { CompositeScreenProps } from '@react-navigation/native';
 import { AssessmentFlowScreen } from '../../screens/AssessmentFlow/AssessmentFlowScreen';
 import { SpeciesScreen } from '../../screens/SpeciesScreen/SpeciesScreen';
+import { HistoryScreen } from '../../screens/SurveyHistoryScreen/HistoryScreen';
+import { SurveyDetailScreen } from '../../screens/SurveyHistoryScreen/SurveyDetailScreen';
 import { CaptureHomeScreen } from '../../screens/CaptureHomeScreen/CaptureHomeScreen';
 import { PhotoTipsScreen } from '../../screens/PhotoTipsScreen/PhotoTipsScreen';
 import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
 import { CantMeasureScreen } from '../../screens/SettingsScreen/CantMeasureScreen';
+import { PrivacyScreen } from '../../screens/SettingsScreen/PrivacyScreen';
 import { AuthScreen } from '../../screens/AuthScreen/AuthScreen';
 import { EmptyState, Icon, Text, type IconName } from '../../components';
 import { createStyles, radius, space, useTheme } from '../../theme';
@@ -38,7 +41,9 @@ export type AppStackParamList = {
   Assessment: undefined;
   PhotoTips: undefined;
   CantMeasure: undefined;
+  Privacy: undefined;
   SignInAgain: undefined;
+  SurveyDetail: { surveyId: string };
 };
 
 type TabProps<T extends keyof MainTabParamList> = CompositeScreenProps<
@@ -69,8 +74,12 @@ function NotBuiltYet({ title, message, icon }: { title: string; message: string;
 const MapTab = () => (
   <NotBuiltYet title="Map" icon="map" message="Your surveys on an offline map arrive in a later build." />
 );
-const HistoryTab = () => (
-  <NotBuiltYet title="History" icon="clock" message="Your saved surveys will be listed here in a later build." />
+/** The signed-in account's saved surveys; a row pushes Survey detail. */
+const HistoryTab = ({ navigation }: TabProps<'History'>) => (
+  <HistoryScreen
+    onOpen={surveyId => navigation.navigate('SurveyDetail', { surveyId })}
+    onStartAssessment={() => navigation.navigate('Assessment')}
+  />
 );
 
 const CaptureTab = ({ navigation }: TabProps<'Capture'>) => (
@@ -85,6 +94,7 @@ const SettingsTab = ({ navigation }: TabProps<'Settings'>) => (
     onSignInAgain={() => navigation.navigate('SignInAgain')}
     onPhotoTips={() => navigation.navigate('PhotoTips')}
     onCantMeasure={() => navigation.navigate('CantMeasure')}
+    onPrivacy={() => navigation.navigate('Privacy')}
   />
 );
 
@@ -155,6 +165,14 @@ const CantMeasureRoute = ({ navigation }: NativeStackScreenProps<AppStackParamLi
   <CantMeasureScreen onDone={() => navigation.goBack()} />
 );
 
+const PrivacyRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'Privacy'>) => (
+  <PrivacyScreen onDone={() => navigation.goBack()} />
+);
+
+const SurveyDetailRoute = ({ navigation, route }: NativeStackScreenProps<AppStackParamList, 'SurveyDetail'>) => (
+  <SurveyDetailScreen surveyId={route.params.surveyId} onClose={() => navigation.goBack()} />
+);
+
 /** DATA_POLICY §1.4: from cloud paused, sign in online to resume backup. */
 const SignInAgainRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'SignInAgain'>) => {
   const state = useAuthState();
@@ -175,7 +193,13 @@ export const MainNavigator = (): React.ReactElement => (
     <Stack.Screen name="Assessment" component={AssessmentRoute} options={{ presentation: 'fullScreenModal' }} />
     <Stack.Screen name="PhotoTips" component={PhotoTipsRoute} options={SHEET} />
     <Stack.Screen name="CantMeasure" component={CantMeasureRoute} options={SHEET} />
+    <Stack.Screen name="Privacy" component={PrivacyRoute} options={SHEET} />
     <Stack.Screen name="SignInAgain" component={SignInAgainRoute} />
+    <Stack.Screen
+      name="SurveyDetail"
+      component={SurveyDetailRoute}
+      options={{ headerShown: true, title: 'Survey', headerBackTitle: 'History' }}
+    />
   </Stack.Navigator>
 );
 

@@ -9,10 +9,11 @@
 import { SALINITY_RANGE_PPT, TEMPERATURE_RANGE_C } from '../hsiEngine';
 import type { CompletedAssessment } from '../saveAssessmentV2';
 import type { SavedHsiResult } from '../scoreAssessmentV2';
-import type { CaptureMetadata, PreviewGeometry } from '../capture/captureMetadata';
-import type { GpsFix } from '../capture/gpsFix';
+import type { CaptureMetadata, PreviewGeometry, Size } from '../capture/captureMetadata';
+import { GPS_ACCURACY_REQUIRED_M, type GpsFix } from '../capture/gpsFix';
+import type { Illumination } from '../opticalAnalysis';
 
-export type Illumination = 'sunny' | 'overcast';
+export type { Illumination };
 export type WaterBodyType = CompletedAssessment['waterBodyType'];
 export type ReadingSource = 'measured' | 'assumed';
 
@@ -36,6 +37,8 @@ export interface CapturedPhotoHandoff {
   pendingPath: string;
   photo: CaptureMetadata['photo'];
   geometry: PreviewGeometry;
+  /** Camera preview stream resolution at the shutter press; #91 maps the reticle through it. */
+  previewStream: Size | null;
   /** Precise GPS fix pinned to this capture. */
   fix: GpsFix;
 }
@@ -45,7 +48,8 @@ export type OpticalRejectionReason =
   | 'glare'
   | 'dark'
   | 'no_valid_water'
-  | 'decode_failed';
+  | 'decode_failed'
+  | 'location_imprecise';
 
 export type OpticalAnalysisResult =
   | {
@@ -179,6 +183,11 @@ export function opticalRejectionCopy(reason: OpticalRejectionReason): { title: s
         title: 'Could not read the photo',
         detail: 'The captured image could not be analysed. Retake the photo to continue.',
       };
+    case 'location_imprecise':
+      return {
+        title: 'Location was not precise enough',
+        detail: `Wait until the location chip shows ±${GPS_ACCURACY_REQUIRED_M} m or better, then retake the photo.`,
+      };
   }
 }
 
@@ -248,18 +257,25 @@ export class AssessmentFlowController {
     this.listeners.forEach(listener => listener(next));
   }
 
-  async submitCapture(
-    capture: CapturedPhotoHandoff,
-    illumination: Illumination = 'sunny',
-  ): Promise<void> {
-    if (!Number.isFinite(capture.fix.accuracy) || capture.fix.accuracy < 0 || capture.fix.accuracy > 20) {
-      await this.providers.discardPhoto(capture.pendingPath).catch(() => undefined);
-      this.setState({ phase: 'rejected', reason: 'decode_failed' });
+  /** Accepts one handed-off photo; ignored unless the flow is waiting for a capture. */
+  async submitCapture(capture: CapturedPhotoHandoff, illumination: Illumination): Promise<void> {
+    if (this.state.phase !== 'acquisition') {
       return;
     }
 
     const activeRun = this.runId + 1;
     this.runId = activeRun;
+
+    if (
+      !Number.isFinite(capture.fix.accuracy) ||
+      capture.fix.accuracy < 0 ||
+      capture.fix.accuracy > GPS_ACCURACY_REQUIRED_M
+    ) {
+      this.setState({ phase: 'rejected', reason: 'location_imprecise' });
+      await this.providers.discardPhoto(capture.pendingPath).catch(() => undefined);
+      return;
+    }
+
     this.setState({ phase: 'analyzing', capture, illumination });
 
     let analysis: OpticalAnalysisResult;
@@ -375,32 +391,49 @@ export class AssessmentFlowController {
     }
   }
 
+  /** Drops the current photo and returns to the camera. Ignored while a save is in flight. */
   async retake(): Promise<void> {
+    if (this.state.phase === 'scoring') {
+      return;
+    }
     const prev = this.state;
     this.runId += 1;
-    if (
-      (prev.phase === 'analyzing' ||
-        prev.phase === 'parameter_confirmation' ||
-        prev.phase === 'scoring') &&
-      !(prev.phase !== 'analyzing' && prev.committedPhotoUri)
-    ) {
-      await this.providers.discardPhoto(prev.capture.pendingPath).catch(() => undefined);
-    }
     this.setState({ phase: 'acquisition' });
+    await this.discardUncommitted(prev);
   }
 
+  /**
+   * Leaves the flow. A save already in flight is left to finish (the photo is
+   * being committed and the survey written), so nothing is discarded under it.
+   */
   async cancel(): Promise<void> {
     const prev = this.state;
     this.runId += 1;
-    if (
-      (prev.phase === 'analyzing' ||
-        prev.phase === 'parameter_confirmation' ||
-        prev.phase === 'scoring') &&
-      !(prev.phase !== 'analyzing' && prev.committedPhotoUri)
-    ) {
+    this.setState({ phase: 'cancelled' });
+    if (prev.phase !== 'scoring') {
+      await this.discardUncommitted(prev);
+    }
+  }
+
+  /**
+   * The screen went away (back gesture, modal dismissed) without Cancel: drop
+   * stale async work and any unsaved photo, without notifying listeners. A save
+   * already in flight still finishes.
+   */
+  async abandon(): Promise<void> {
+    const prev = this.state;
+    this.runId += 1;
+    this.state = { phase: 'acquisition' };
+    if (prev.phase !== 'scoring') {
+      await this.discardUncommitted(prev);
+    }
+  }
+
+  /** Deletes the pending photo unless it was already moved into captures/photos. */
+  private async discardUncommitted(prev: AssessmentFlowState): Promise<void> {
+    if (prev.phase === 'analyzing' || (prev.phase === 'parameter_confirmation' && !prev.committedPhotoUri)) {
       await this.providers.discardPhoto(prev.capture.pendingPath).catch(() => undefined);
     }
-    this.setState({ phase: 'cancelled' });
   }
 
   startNew(): void {

@@ -16,7 +16,17 @@ const SAMPLE_CAPTURE: CapturedPhotoHandoff = {
   pendingPath: '/tmp/pending/photo.jpg',
   photo: { width: 1000, height: 1000, orientation: 'up', isMirrored: false },
   geometry: { preview: { width: 390, height: 600 }, reticle: { x: 95, y: 200, width: 200, height: 200 } },
+  previewStream: { width: 1000, height: 1000 },
   fix: { latitude: 14.6, longitude: 121.05, accuracy: 8.5, timestamp: Date.parse('2026-12-07T08:30:01.000Z') },
+};
+
+const CONFIRMED_INPUT = {
+  waterBodyType: 'pond' as const,
+  temperatureSource: 'assumed' as const,
+  temperatureC: 28,
+  salinitySource: 'assumed' as const,
+  salinityPpt: 0,
+  notes: '',
 };
 
 const ACCEPTED_OPTICAL: OpticalAnalysisResult = {
@@ -236,5 +246,74 @@ describe('AssessmentFlowController (FLOW-02 / FLOW-03)', () => {
     expect(providers.commitPhoto).toHaveBeenCalledTimes(1);
     expect(scoreAndSave).toHaveBeenCalledTimes(2);
     expect(scoreAndSave.mock.calls[0][1].surveyId).toBe(scoreAndSave.mock.calls[1][1].surveyId);
+  });
+
+  it('passes the chosen illumination to the analyzer', async () => {
+    const providers = makeProviders();
+    const controller = new AssessmentFlowController(providers);
+    await controller.submitCapture(SAMPLE_CAPTURE, 'overcast');
+    expect(providers.analyzePhoto).toHaveBeenCalledWith(SAMPLE_CAPTURE, 'overcast');
+  });
+
+  it('ignores a second handoff while the first is being analysed', async () => {
+    const providers = makeProviders();
+    const controller = new AssessmentFlowController(providers);
+    const first = controller.submitCapture(SAMPLE_CAPTURE, 'sunny');
+    await controller.submitCapture(SAMPLE_CAPTURE, 'sunny');
+    await first;
+    expect(providers.analyzePhoto).toHaveBeenCalledTimes(1);
+    expect(controller.getState().phase).toBe('parameter_confirmation');
+  });
+
+  it('rejects an imprecise location with location copy, not a photo error', async () => {
+    const providers = makeProviders();
+    const controller = new AssessmentFlowController(providers);
+    await controller.submitCapture({ ...SAMPLE_CAPTURE, fix: { ...SAMPLE_CAPTURE.fix, accuracy: 35 } }, 'sunny');
+    expect(controller.getState()).toMatchObject({ phase: 'rejected', reason: 'location_imprecise' });
+    expect(providers.analyzePhoto).not.toHaveBeenCalled();
+    expect(providers.discardPhoto).toHaveBeenCalledWith(SAMPLE_CAPTURE.pendingPath);
+  });
+
+  it('ignores Retake while a save is in flight and does not discard the photo under it', async () => {
+    let resolveSave!: (res: SavedHsiResult) => void;
+    const providers = makeProviders({
+      scoreAndSave: jest.fn(() => new Promise<SavedHsiResult>(resolve => { resolveSave = resolve; })),
+    });
+    const controller = new AssessmentFlowController(providers);
+    await controller.submitCapture(SAMPLE_CAPTURE, 'sunny');
+    const saving = controller.saveAssessment(CONFIRMED_INPUT);
+
+    await controller.retake();
+    expect(controller.getState().phase).toBe('scoring');
+    expect(providers.discardPhoto).not.toHaveBeenCalled();
+
+    resolveSave(SAMPLE_SAVED_RESULT);
+    expect(await saving).toBe(true);
+    expect(controller.getState().phase).toBe('saved');
+  });
+
+  it('keeps a committed photo when retaking after a failed save', async () => {
+    const providers = makeProviders({ scoreAndSave: jest.fn(async () => { throw new Error('SQLITE_BUSY'); }) });
+    const controller = new AssessmentFlowController(providers);
+    await controller.submitCapture(SAMPLE_CAPTURE, 'sunny');
+    expect(await controller.saveAssessment(CONFIRMED_INPUT)).toBe(false);
+
+    await controller.retake();
+    expect(controller.getState().phase).toBe('acquisition');
+    expect(providers.discardPhoto).not.toHaveBeenCalled();
+  });
+
+  it('discards the handed-off photo when the screen is abandoned', async () => {
+    const providers = makeProviders();
+    const controller = new AssessmentFlowController(providers);
+    const listener = jest.fn();
+    await controller.submitCapture(SAMPLE_CAPTURE, 'sunny');
+    controller.subscribe(listener);
+
+    await controller.abandon();
+    expect(providers.discardPhoto).toHaveBeenCalledWith(SAMPLE_CAPTURE.pendingPath);
+    expect(listener).not.toHaveBeenCalled();
+    expect(await controller.saveAssessment(CONFIRMED_INPUT)).toBe(false);
+    expect(providers.scoreAndSave).not.toHaveBeenCalled();
   });
 });
