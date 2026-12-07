@@ -14,7 +14,7 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import type { CompositeScreenProps } from '@react-navigation/native';
-import { CaptureScreen } from '../../screens/CaptureScreen/CaptureScreen';
+import { AssessmentFlowScreen } from '../../screens/AssessmentFlow/AssessmentFlowScreen';
 import { SpeciesScreen } from '../../screens/SpeciesScreen/SpeciesScreen';
 import { HistoryScreen } from '../../screens/SurveyHistoryScreen/HistoryScreen';
 import { SurveyDetailScreen } from '../../screens/SurveyHistoryScreen/SurveyDetailScreen';
@@ -154,7 +154,7 @@ function Tabs(): React.ReactElement {
 }
 
 const AssessmentRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'Assessment'>) => (
-  <CaptureScreen onCancel={() => navigation.goBack()} onPhotoTips={() => navigation.navigate('PhotoTips')} />
+  <AssessmentFlowScreen onClose={() => navigation.goBack()} onPhotoTips={() => navigation.navigate('PhotoTips')} />
 );
 
 const PhotoTipsRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'PhotoTips'>) => (

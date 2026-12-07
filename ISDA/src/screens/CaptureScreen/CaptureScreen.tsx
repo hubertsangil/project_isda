@@ -2,15 +2,17 @@
  * CaptureScreen - F-02: photo capture with GPS and a framing reticle (#90).
  * Built on the Linaw kit (.claude/skills/linaw-design-system).
  *
- * States: permission needed → camera → review (not saved yet) → saved.
- * Saving is held until the assessment flow (#92) supplies the v2 readings.
- * GPS runs while framing; the shutter is never blocked by GPS, but saving is,
+ * States: permission needed → camera → review (not saved yet).
+ * In review the user picks the sky (sunny or overcast) and Continue hands the
+ * photo to the assessment flow (#92), which analyses, scores and saves it.
+ * GPS runs while framing; the shutter is never blocked by GPS, but Continue is,
  * until a precise (±20 m), fresh fix taken close to the shutter press is
  * pinned to the photo. The photo is kept while waiting (§7.1).
  *
- * Photo files: a new photo moves straight into captures/pending. Retake,
- * leaving the screen or a later rejection deletes it; Save moves it into
- * captures/photos with its metadata. See services/capture/photoStore.
+ * Photo files: a new photo moves straight into captures/pending. Retake or
+ * leaving the screen deletes it; once handed off, the assessment flow owns it
+ * (it deletes it on rejection, retake or cancel, and commits it on save into
+ * captures/photos with its metadata). See services/capture/photoStore.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -26,11 +28,13 @@ import {
   CameraIconButton,
   CameraIconSlot,
   Card,
+  FieldGroup,
   GPS_TARGET_M,
   GpsChip,
   Icon,
   Material,
   Reticle,
+  SegmentedControl,
   Shutter,
   Text,
   type IconName,
@@ -52,9 +56,9 @@ import {
   type LocationAccess,
 } from '../../services/capture/permissions';
 import { type CaptureMetadata, type PreviewGeometry } from '../../services/capture/captureMetadata';
-import { analyseCapturedPhoto, captureSizes } from '../../services/analyseCapturedPhoto';
-import type { Illumination, OpticalResult } from '../../services/opticalAnalysis';
+import type { Illumination } from '../../services/opticalAnalysis';
 import { adoptCapture, discardPending, toUri } from '../../services/capture/photoStore';
+import { type CapturedPhotoHandoff } from '../../services/assessment/assessmentFlow';
 
 interface Capture {
   /** Also the survey's id: generated once per photo, so a repeated save can't duplicate it. */
@@ -76,6 +80,11 @@ type Phase = 'camera' | 'review' | 'saved';
 
 /** What, if anything, stops Linaw from getting a precise location. */
 type LocationProblem = 'permission' | 'approximate' | 'off' | 'timedOut' | null;
+
+const SKY_OPTIONS: ReadonlyArray<{ value: Illumination; label: string }> = [
+  { value: 'sunny', label: 'Sunny' },
+  { value: 'overcast', label: 'Overcast' },
+];
 
 const CAPTURE_TIPS = 'Sun behind you · Tilt phone down · Only water in the frame · Stand back from the edge';
 const NO_GEOMETRY: PreviewGeometry = { preview: { width: 0, height: 0 }, reticle: null };
@@ -102,9 +111,11 @@ interface Props {
   onCancel?: () => void;
   /** Opens the Photo tips sheet. */
   onPhotoTips?: () => void;
+  /** Hands the photo, its precise GPS fix and the chosen sky to the assessment flow (#92). */
+  onCaptured?: (capture: CapturedPhotoHandoff, illumination: Illumination) => void;
 }
 
-export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElement => {
+export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): React.ReactElement => {
   const device = useCameraDevice('back');
   const camera = useCameraAccess();
   const photoOutput = usePhotoOutput({ quality: 1 });
@@ -126,12 +137,13 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
   const geometryRef = useRef<PreviewGeometry>(NO_GEOMETRY);
   const captureRef = useRef<Capture | null>(null);
   captureRef.current = capture;
+  const handedOffRef = useRef(false);
 
-  // Leaving the screen with an unsaved photo deletes it.
+  // Leaving the screen with an unsaved photo deletes it unless handed off to #92.
   useEffect(
     () => () => {
       const c = captureRef.current;
-      if (c && !c.savedPath) discardPending(c.pendingPath);
+      if (c && !c.savedPath && !handedOffRef.current) discardPending(c.pendingPath);
     },
     [],
   );
@@ -189,12 +201,6 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
     }
   }, [capturing, photoOutput, previewOutput]);
 
-  // Saving is held until the assessment flow (#92) hands over the optical readings
-  // (#91) and the confirmed conditions that a v2 survey requires. It will commit the
-  // photo with buildCaptureMetadata/commitCapture and save through
-  // scoreAndSaveAssessmentV2 for the active account. Until then nothing is written
-  // and the photo stays in captures/pending.
-
   const retake = useCallback(() => {
     if (capture && !capture.savedPath) discardPending(capture.pendingPath);
     setCapture(null);
@@ -209,6 +215,26 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
   const onGeometry = useCallback((g: PreviewGeometry) => {
     geometryRef.current = g;
   }, []);
+
+  const continueToConditions = useCallback(
+    (illumination: Illumination) => {
+      if (!capture?.fix || !onCaptured || handedOffRef.current) return;
+      handedOffRef.current = true;
+      onCaptured(
+        {
+          surveyId: capture.surveyId,
+          shutterAt: capture.shutterAt,
+          pendingPath: capture.pendingPath,
+          photo: capture.photo,
+          geometry: capture.geometry,
+          previewStream: capture.previewStream ?? null,
+          fix: capture.fix,
+        },
+        illumination,
+      );
+    },
+    [capture, onCaptured],
+  );
 
   if (camera.access !== null && camera.access !== 'granted') {
     return (
@@ -234,6 +260,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
         windowClosed={windowClosed}
         onRetake={retake}
         onKeepTrying={retryGps}
+        onContinue={onCaptured ? continueToConditions : undefined}
       />
     );
   }
@@ -502,18 +529,11 @@ function reviewBanner({
     return {
       tone: 'warning',
       title: 'Not saved yet',
-      detail: 'Saving comes with the water conditions step, which isn’t in this build yet.',
+      detail: 'Check the sky, then continue to the water conditions.',
     };
   }
   return { tone: 'warning', title: 'Not saved yet' };
 }
-
-const OPTICAL_RETAKE_MESSAGES: Record<Extract<OpticalResult, { ok: false }>['reason'], string> = {
-  glare: 'Too much glare. Retake with the sun behind you.',
-  dark: 'The photo is too dark. Retake in better light.',
-  no_valid_water: 'Couldn’t read the water colour. Retake with the reticle over water.',
-  region_too_small: 'The analysed area is too small. Retake the photo.',
-};
 
 function Review({
   capture,
@@ -523,6 +543,7 @@ function Review({
   windowClosed,
   onRetake,
   onKeepTrying,
+  onContinue,
 }: {
   capture: Capture;
   gps: GpsState;
@@ -531,56 +552,13 @@ function Review({
   windowClosed: boolean;
   onRetake: () => void;
   onKeepTrying: () => void;
+  onContinue?: (illumination: Illumination) => void;
 }) {
   const s = useStyles();
   const fix = capture.fix;
   const banner = reviewBanner({ problem, locationAccess, windowClosed, located: fix !== null, onKeepTrying });
   const searchingFix = gps.fix;
-  const [analysing, setAnalysing] = useState(false);
-  const analysingRef = useRef(false);
-  const [opticalMessage, setOpticalMessage] = useState<string | null>(null);
-
-  async function analyse(illumination: Illumination) {
-    if (analysingRef.current) return;
-    const { photo, geometry, previewStream } = capture;
-    if (!previewStream || !geometry.reticle || photo.isMirrored) {
-      setOpticalMessage('Couldn’t align the reticle with this photo. Retake the photo.');
-      return;
-    }
-    const sizes = captureSizes(photo, previewStream);
-    analysingRef.current = true;
-    setAnalysing(true);
-    setOpticalMessage(null);
-    try {
-      const result = await analyseCapturedPhoto({
-        path: capture.pendingPath,
-        preview: geometry.preview,
-        ...sizes,
-        reticle: geometry.reticle,
-        illumination,
-      });
-      setOpticalMessage(result.optics.ok
-        ? `Water colour FU ${result.optics.fuClass} · Hue ${result.optics.hueAngle.toFixed(1)}°`
-        : OPTICAL_RETAKE_MESSAGES[result.optics.reason]);
-      if (__DEV__) console.info('Optical processing', {
-        decodeMs: result.decodeMs,
-        analysisMs: result.analysisMs,
-        accepted: result.optics.ok,
-        rejection: result.optics.ok ? undefined : result.optics.reason,
-        image: sizes.orientedPhoto,
-        region: result.region,
-      });
-    } catch (error) {
-      if (__DEV__) console.info('Optical photo failed', {
-        message: error instanceof Error ? error.message : 'Unknown error',
-        ...sizes,
-      });
-      setOpticalMessage('Couldn’t read this photo. Retake the photo.');
-    } finally {
-      analysingRef.current = false;
-      setAnalysing(false);
-    }
-  }
+  const [sky, setSky] = useState<Illumination>('sunny');
 
   return (
     <View style={s.screen}>
@@ -615,18 +593,38 @@ function Review({
           />
           <SummaryRow icon="clock" title={formatTime(capture.shutterAt)} detail="Photo taken" last />
         </Card>
-        <Card>
-          <Text variant="headline">Sky conditions</Text>
-          <Button label="Sunny" variant="secondary" disabled={analysing} onPress={() => analyse('sunny')} />
-          <Button label="Overcast" variant="secondary" disabled={analysing} onPress={() => analyse('overcast')} />
-          {analysing ? <Text variant="body" accessibilityLiveRegion="polite">Analysing water colour…</Text> : null}
-          {opticalMessage ? <Text variant="body" accessibilityLiveRegion="polite">{opticalMessage}</Text> : null}
-        </Card>
+        {onContinue ? (
+          <FieldGroup
+            label="Sky"
+            required
+            tight
+            helper="Sunny includes scattered cloud. Choose Overcast only when cloud covers most of the sky."
+          >
+            <SegmentedControl
+              options={SKY_OPTIONS}
+              value={sky}
+              onChange={setSky}
+              accessibilityLabel="Sky when the photo was taken"
+            />
+          </FieldGroup>
+        ) : null}
       </ScrollView>
 
       <ActionBar
-        secondary={<Button label="Retake" variant="secondary" fit disabled={analysing} onPress={onRetake} />}
-        primary={<Button label="Save survey" disabled />}
+        secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} />}
+        primary={
+          onContinue ? (
+            <Button
+              label="Continue"
+              disabled={!fix}
+              onPress={() => {
+                if (fix) onContinue(sky);
+              }}
+            />
+          ) : (
+            <Button label="Save survey" disabled />
+          )
+        }
       />
     </View>
   );
