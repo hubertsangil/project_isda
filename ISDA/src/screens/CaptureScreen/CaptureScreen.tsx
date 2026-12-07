@@ -164,6 +164,9 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
     setCapturing(true);
     setCaptureFailed(false);
     const shutterAt = Date.now();
+    // Snapshot the preview at the shutter press: a rotation or relayout during the
+    // awaits below must not change the frame #91 crops from.
+    const geometry = geometryRef.current;
     try {
       const file = await photoOutput.capturePhotoToFile({ flashMode: 'off', enableShutterSound: true }, {});
       const surveyId = uuidv4();
@@ -175,7 +178,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
         pendingPath,
         savedPath: null,
         photo: { width: file.width, height: file.height, orientation: file.orientation, isMirrored: file.isMirrored },
-        geometry: geometryRef.current,
+        geometry,
         fix: current && fixMatchesCapture(current, shutterAt, Date.now()) ? current : null,
       });
       setSaveError(null);
@@ -211,6 +214,13 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
       });
       const savedPath = capture.savedPath ?? (await commitCapture(capture.pendingPath, metadata));
       setCapture(c => (c ? { ...c, savedPath } : c));
+      // A sign-out or account switch during the file write must not let the old
+      // account's save land. The committed photo is left for the launch clean-up.
+      if (authService.getActiveAccount()?.userId !== account.userId) {
+        setCapture(null);
+        setPhase('camera');
+        return;
+      }
       await createSurvey({
         survey_id: capture.surveyId,
         owner_uid: account.userId,
