@@ -7,56 +7,17 @@ import { closeDatabase, countSurveys, getDatabase, listPhotoUris } from '../data
 import { scoreAndSaveAssessmentV2 } from '../scoreAssessmentV2';
 import { getAssessmentRecommendationsV2, getAssessmentV2 } from '../readAssessmentsV2';
 
-type Row = Record<string, unknown>;
-interface Sqlite {
-  exec(sql: string): void;
-  prepare(sql: string): { all(...params: unknown[]): Row[]; run(...params: unknown[]): unknown };
-  close(): void;
-}
+const sqlite = require('../../../jest/sqliteStub');
 
-const { DatabaseSync } = require('node:sqlite') as { DatabaseSync: new (path: string) => Sqlite };
-const engine: { current: Sqlite | null } = { current: null };
-
-jest.mock('@op-engineering/op-sqlite', () => {
-  const returnsRows = (sql: string) => /^\s*(SELECT|PRAGMA|WITH)\b/i.test(sql) || /\bRETURNING\b/i.test(sql);
-  const execute = async (sql: string, params: unknown[] = []) => {
-    const statement = engine.current!.prepare(sql);
-    if (returnsRows(sql)) return { rows: statement.all(...params).map(row => ({ ...row })) };
-    statement.run(...params);
-    return { rows: [] };
-  };
-  return {
-    open: () => ({
-      execute,
-      transaction: async (work: (tx: { execute: typeof execute }) => Promise<void>) => {
-        engine.current!.exec('BEGIN');
-        try {
-          await work({ execute });
-          engine.current!.exec('COMMIT');
-        } catch (error) {
-          engine.current!.exec('ROLLBACK');
-          throw error;
-        }
-      },
-      close: () => undefined,
-    }),
-  };
-});
+jest.mock('@op-engineering/op-sqlite', () => require('../../../jest/sqliteStub').opSqlite);
 
 const OWNER = 'owner-a';
 
-beforeEach(() => {
-  engine.current = new DatabaseSync(':memory:');
-});
+beforeEach(() => sqlite.reset());
 
-afterEach(async () => {
-  await closeDatabase();
-  engine.current?.close();
-});
+afterEach(() => closeDatabase());
 
-function scalar(sql: string): unknown {
-  return Object.values(engine.current!.prepare(sql).all()[0] ?? {})[0];
-}
+const scalar = (sql: string): unknown => sqlite.scalar(sql);
 
 test('a fresh install opens as schema v2 with the five bundled profiles', async () => {
   await getDatabase();
@@ -66,8 +27,7 @@ test('a fresh install opens as schema v2 with the five bundled profiles', async 
 });
 
 test('a v1 database is archived, upgraded and then saves and reads v2 assessments', async () => {
-  const v1 = engine.current!;
-  v1.exec(`
+  sqlite.exec(`
     CREATE TABLE species_profiles (species_id TEXT PRIMARY KEY, common_name TEXT NOT NULL);
     CREATE TABLE surveys (
       survey_id TEXT PRIMARY KEY, owner_uid TEXT NOT NULL, captured_at TEXT NOT NULL,
@@ -129,7 +89,7 @@ test('a v1 database is archived, upgraded and then saves and reads v2 assessment
 });
 
 test('a failed upgrade leaves the v1 database untouched', async () => {
-  engine.current!.exec(`
+  sqlite.exec(`
     CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     INSERT INTO app_meta VALUES ('schema_version', '1');
     CREATE TABLE surveys (survey_id TEXT PRIMARY KEY);
