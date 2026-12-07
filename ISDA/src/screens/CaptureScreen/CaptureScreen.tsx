@@ -1,17 +1,22 @@
 /**
- * CaptureScreen - F-02: photo capture with GPS and a framing reticle.
+ * CaptureScreen - F-02: photo capture with GPS and a framing reticle (#90).
  * Built on the Linaw kit (.claude/skills/linaw-design-system).
  *
  * States: permission needed → camera → review (not saved yet) → saved.
+ * Saving is held until the assessment flow (#92) supplies the v2 readings.
  * GPS runs while framing; the shutter is never blocked by GPS, but saving is,
- * until accuracy reaches ±20 m. The photo is kept while waiting (§7.1).
+ * until a precise (±20 m), fresh fix taken close to the shutter press is
+ * pinned to the photo. The photo is kept while waiting (§7.1).
+ *
+ * Photo files: a new photo moves straight into captures/pending. Retake,
+ * leaving the screen or a later rejection deletes it; Save moves it into
+ * captures/photos with its metadata. See services/capture/photoStore.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, useCameraDevice, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
-import Geolocation from '@react-native-community/geolocation';
+import { Camera, useCameraDevice, usePhotoOutput } from 'react-native-vision-camera';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ActionBar,
@@ -31,26 +36,63 @@ import {
   type IconName,
 } from '../../components';
 import { createStyles, fixedColors, haptics, hairline, lanes, radius, space, touch } from '../../theme';
-import { initDatabase, createSurvey } from '../../services/database';
-import { authService } from '../../services/AuthService';
-
-interface GPSLocation {
-  latitude: number;
-  longitude: number;
-  accuracy: number;
-  timestamp: number;
-}
+import {
+  captureWindowClosed,
+  fixMatchesCapture,
+  isPrecise,
+  type GpsFix,
+  type GpsState,
+} from '../../services/capture/gpsFix';
+import { useGpsFix } from '../../services/capture/useGpsFix';
+import {
+  canAsk,
+  openSettings,
+  useCameraAccess,
+  type Access,
+  type LocationAccess,
+} from '../../services/capture/permissions';
+import { type CaptureMetadata, type PreviewGeometry } from '../../services/capture/captureMetadata';
+import { adoptCapture, discardPending, toUri } from '../../services/capture/photoStore';
 
 interface Capture {
-  /** Native file path (stored in the database). */
-  path: string;
-  capturedAt: number;
+  /** Also the survey's id: generated once per photo, so a repeated save can't duplicate it. */
+  surveyId: string;
+  /** Shutter press, epoch ms. */
+  shutterAt: number;
+  /** The not-yet-saved file in captures/pending. */
+  pendingPath: string;
+  /** Set once the photo has moved into captures/photos (a retried save reuses it). */
+  savedPath: string | null;
+  photo: CaptureMetadata['photo'];
+  geometry: PreviewGeometry;
+  /** The fix pinned to this photo. Null until a matching precise fix arrives. */
+  fix: GpsFix | null;
 }
 
 type Phase = 'camera' | 'review' | 'saved';
-type LocationProblem = 'denied' | 'unavailable' | null;
+
+/** What, if anything, stops Linaw from getting a precise location. */
+type LocationProblem = 'permission' | 'approximate' | 'off' | 'timedOut' | null;
 
 const CAPTURE_TIPS = 'Sun behind you · Tilt phone down · Only water in the frame · Stand back from the edge';
+const NO_GEOMETRY: PreviewGeometry = { preview: { width: 0, height: 0 }, reticle: null };
+
+function locationProblemOf(access: LocationAccess, gps: GpsState): LocationProblem {
+  if (access === 'approximate' || gps.approximate) return 'approximate';
+  if (gps.status === 'denied' || access === 'blocked' || access === 'denied' || access === 'restricted') {
+    return 'permission';
+  }
+  if (gps.status === 'unavailable') return 'off';
+  if (gps.status === 'timedOut') return 'timedOut';
+  return null;
+}
+
+/** The ±m the chip shows. A stale fix never reads as "Location ready". */
+function chipAccuracy(gps: GpsState): number | null {
+  if (!gps.fix) return null;
+  if (gps.status === 'ready') return gps.fix.accuracy;
+  return isPrecise(gps.fix) ? null : gps.fix.accuracy;
+}
 
 interface Props {
   /** Shown as the Cancel button when the screen is presented as the assessment modal. */
@@ -61,63 +103,77 @@ interface Props {
 
 export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElement => {
   const device = useCameraDevice('back');
-  const permission = useCameraPermission();
+  const camera = useCameraAccess();
   const photoOutput = usePhotoOutput({ quality: 1 });
 
   const [phase, setPhase] = useState<Phase>('camera');
-  const [gps, setGps] = useState<GPSLocation | null>(null);
-  const [locationProblem, setLocationProblem] = useState<LocationProblem>(null);
   const [capture, setCapture] = useState<Capture | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [captureFailed, setCaptureFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedFix, setSavedFix] = useState<GPSLocation | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
-  const watchId = useRef<number | null>(null);
+  // GPS runs while framing, and in review until a fix is pinned to the photo.
+  const gpsWanted = camera.access === 'granted' && (phase === 'camera' || (phase === 'review' && !capture?.fix));
+  const { state: gps, access: locationAccess, retry: retryGps } = useGpsFix(gpsWanted);
+  const problem = locationProblemOf(locationAccess, gps);
 
-  // GPS starts as soon as the screen mounts, so the wait overlaps framing.
+  const gpsRef = useRef(gps);
+  gpsRef.current = gps;
+  const geometryRef = useRef<PreviewGeometry>(NO_GEOMETRY);
+  const captureRef = useRef<Capture | null>(null);
+  captureRef.current = capture;
+
+  // Leaving the screen with an unsaved photo deletes it.
+  useEffect(
+    () => () => {
+      const c = captureRef.current;
+      if (c && !c.savedPath) discardPending(c.pendingPath);
+    },
+    [],
+  );
+
+  // In review, pin the first precise fix that matches the shutter press.
+  const latestFix = gps.fix;
   useEffect(() => {
-    const onPosition = (p: { coords: { latitude: number; longitude: number; accuracy: number }; timestamp: number }) =>
-      setGps({
-        latitude: p.coords.latitude,
-        longitude: p.coords.longitude,
-        accuracy: p.coords.accuracy,
-        timestamp: p.timestamp,
-      });
+    if (!capture || capture.fix || !latestFix) return;
+    if (fixMatchesCapture(latestFix, capture.shutterAt, Date.now())) {
+      setCapture(c => (c && !c.fix ? { ...c, fix: latestFix } : c));
+      haptics.light();
+    }
+  }, [capture, latestFix]);
 
-    Geolocation.requestAuthorization(
-      () => {
-        setLocationProblem(null);
-        Geolocation.getCurrentPosition(onPosition, () => {}, {
-          enableHighAccuracy: true,
-          timeout: 15000,
-          maximumAge: 10000,
-        });
-        watchId.current = Geolocation.watchPosition(onPosition, () => setLocationProblem('unavailable'), {
-          enableHighAccuracy: true,
-          distanceFilter: 5,
-        });
-      },
-      () => setLocationProblem('denied'),
-    );
-
-    return () => {
-      if (watchId.current !== null) Geolocation.clearWatch(watchId.current);
-      watchId.current = null;
-    };
-  }, []);
-
-  const gpsReady = gps !== null && gps.accuracy <= GPS_TARGET_M;
+  // While a photo waits for its location, keep a clock to close the match window.
+  const waiting = phase === 'review' && capture !== null && capture.fix === null;
+  useEffect(() => {
+    if (!waiting) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [waiting]);
+  const windowClosed = waiting && capture !== null && captureWindowClosed(capture.shutterAt, now);
 
   const takePhoto = useCallback(async () => {
     if (capturing) return;
     setCapturing(true);
     setCaptureFailed(false);
+    const shutterAt = Date.now();
+    // Snapshot the preview at the shutter press: a rotation or relayout during the
+    // awaits below must not change the frame #91 crops from.
+    const geometry = geometryRef.current;
     try {
       const file = await photoOutput.capturePhotoToFile({ flashMode: 'off', enableShutterSound: true }, {});
-      setCapture({ path: file.filePath, capturedAt: Date.now() });
-      setSaveError(null);
+      const surveyId = uuidv4();
+      const pendingPath = await adoptCapture(file.filePath, surveyId);
+      const current = gpsRef.current.fix;
+      setCapture({
+        surveyId,
+        shutterAt,
+        pendingPath,
+        savedPath: null,
+        photo: { width: file.width, height: file.height, orientation: file.orientation, isMirrored: file.isMirrored },
+        geometry,
+        fix: current && fixMatchesCapture(current, shutterAt, Date.now()) ? current : null,
+      });
       setPhase('review');
     } catch (error) {
       console.error('Capture error:', error);
@@ -127,77 +183,39 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
     }
   }, [capturing, photoOutput]);
 
-  const saveSurvey = useCallback(async () => {
-    if (!capture || !gps || !gpsReady || saving) return;
-    setSaving(true);
-    setSaveError(null);
-    try {
-      await initDatabase();
-      const user = await authService.getCurrentUser();
-      if (!user) {
-        setSaveError('Sign in to save this survey. Your photo is kept.');
-        haptics.error();
-        return;
-      }
-      const now = new Date().toISOString();
-      await createSurvey({
-        survey_id: uuidv4(),
-        owner_uid: user.id,
-        captured_at: new Date(capture.capturedAt).toISOString(),
-        latitude: gps.latitude,
-        longitude: gps.longitude,
-        gps_accuracy_m: gps.accuracy,
-        photo_uri: capture.path,
-        fu_index: null, // TODO: F-03
-        hue_angle: null, // TODO: F-03
-        turbidity_index: null, // TODO: F-03
-        glare_ratio: null, // TODO: F-03
-        water_temp_c: null, // TODO: Confirm conditions screen
-        salinity_ppt: null, // TODO: Confirm conditions screen
-        // TODO(D-07): water body must be chosen by the user on Confirm conditions; no default.
-        water_body_type: 'pond',
-        notes: '',
-        sync_status: 'pending' as const,
-        updated_at: now,
-      });
-      setSavedFix(gps);
-      haptics.success();
-      setPhase('saved');
-    } catch (error) {
-      console.error('Save error:', error);
-      setSaveError('Couldn’t save. Nothing was lost.');
-      haptics.error();
-    } finally {
-      setSaving(false);
-    }
-  }, [capture, gps, gpsReady, saving]);
+  // Saving is held until the assessment flow (#92) hands over the optical readings
+  // (#91) and the confirmed conditions that a v2 survey requires. It will commit the
+  // photo with buildCaptureMetadata/commitCapture and save through
+  // scoreAndSaveAssessmentV2 for the active account. Until then nothing is written
+  // and the photo stays in captures/pending.
 
   const retake = useCallback(() => {
+    if (capture && !capture.savedPath) discardPending(capture.pendingPath);
     setCapture(null);
-    setSaveError(null);
     setPhase('camera');
-  }, []);
+  }, [capture]);
 
   const newSurvey = useCallback(() => {
     setCapture(null);
-    setSavedFix(null);
     setPhase('camera');
   }, []);
 
-  if (!permission.hasPermission) {
+  const onGeometry = useCallback((g: PreviewGeometry) => {
+    geometryRef.current = g;
+  }, []);
+
+  if (camera.access !== null && camera.access !== 'granted') {
     return (
       <PermissionNeeded
-        canAsk={permission.canRequestPermission}
-        onContinue={() =>
-          permission.canRequestPermission ? permission.requestPermission() : Linking.openSettings()
-        }
+        access={camera.access}
+        onContinue={() => (canAsk(camera.access ?? 'blocked') ? camera.request() : openSettings())}
         onCancel={onCancel}
       />
     );
   }
 
-  if (phase === 'saved' && capture && savedFix) {
-    return <Saved capture={capture} fix={savedFix} onNewSurvey={newSurvey} />;
+  if (phase === 'saved' && capture?.fix) {
+    return <Saved capture={capture} fix={capture.fix} onNewSurvey={newSurvey} />;
   }
 
   if (phase === 'review' && capture) {
@@ -205,26 +223,26 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
       <Review
         capture={capture}
         gps={gps}
-        gpsReady={gpsReady}
-        locationProblem={locationProblem}
-        saving={saving}
-        saveError={saveError}
+        locationAccess={locationAccess}
+        problem={problem}
+        windowClosed={windowClosed}
         onRetake={retake}
-        onSave={saveSurvey}
+        onKeepTrying={retryGps}
       />
     );
   }
 
   return (
     <CameraView
-      hasDevice={device !== undefined}
+      hasDevice={device !== undefined && camera.access === 'granted'}
       active={phase === 'camera'}
       photoOutput={photoOutput}
-      gpsAccuracy={gps?.accuracy ?? null}
-      locationProblem={locationProblem}
+      gpsAccuracy={chipAccuracy(gps)}
+      problem={problem}
       capturing={capturing}
       captureFailed={captureFailed}
       onShutter={takePhoto}
+      onGeometry={onGeometry}
       onCancel={onCancel}
       onPhotoTips={onPhotoTips}
     />
@@ -233,15 +251,23 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
 
 /* ---------------------------------------------------------------- camera */
 
+const CAMERA_HINTS: Record<Exclude<LocationProblem, null>, string> = {
+  permission: 'Linaw saves where each photo was taken. Turn on Precise location in Settings.',
+  approximate: 'Linaw needs your precise location. Turn on Precise location for Linaw in Settings.',
+  off: 'Location is off. Turn it on to save this survey.',
+  timedOut: 'Still finding your location. You can take the photo now.',
+};
+
 function CameraView({
   hasDevice,
   active,
   photoOutput,
   gpsAccuracy,
-  locationProblem,
+  problem,
   capturing,
   captureFailed,
   onShutter,
+  onGeometry,
   onCancel,
   onPhotoTips,
 }: {
@@ -249,25 +275,52 @@ function CameraView({
   active: boolean;
   photoOutput: ReturnType<typeof usePhotoOutput>;
   gpsAccuracy: number | null;
-  locationProblem: LocationProblem;
+  problem: LocationProblem;
   capturing: boolean;
   captureFailed: boolean;
   onShutter: () => void;
+  onGeometry: (g: PreviewGeometry) => void;
   onCancel?: () => void;
   onPhotoTips?: () => void;
 }) {
   const insets = useSafeAreaInsets();
 
+  // Preview geometry, in the screen's own points: the preview fills the screen.
+  const layout = useRef<{ screen?: LayoutRectangle; viewfinder?: LayoutRectangle; reticle?: LayoutRectangle }>({});
+  const report = (key: 'screen' | 'viewfinder' | 'reticle', rect: LayoutRectangle) => {
+    layout.current[key] = rect;
+    const { screen, viewfinder, reticle } = layout.current;
+    if (!screen) return;
+    onGeometry({
+      preview: { width: screen.width, height: screen.height },
+      reticle:
+        viewfinder && reticle
+          ? {
+              x: viewfinder.x + reticle.x,
+              y: viewfinder.y + reticle.y,
+              width: reticle.width,
+              height: reticle.height,
+            }
+          : null,
+    });
+  };
+
   const hint = captureFailed
     ? 'The photo didn’t save. Tap the shutter to take it again.'
-    : locationProblem === 'denied'
-    ? 'Linaw saves where each photo was taken. Turn on Precise location in Settings.'
+    : problem
+    ? CAMERA_HINTS[problem]
     : CAPTURE_TIPS;
 
   return (
-    <View style={cameraStyles.screen}>
+    <View style={cameraStyles.screen} onLayout={e => report('screen', e.nativeEvent.layout)}>
       {hasDevice ? (
-        <Camera style={StyleSheet.absoluteFill} device="back" isActive={active} outputs={[photoOutput]} />
+        <Camera
+          style={StyleSheet.absoluteFill}
+          device="back"
+          isActive={active}
+          outputs={[photoOutput]}
+          resizeMode="cover"
+        />
       ) : null}
 
       <View style={[cameraStyles.top, { paddingTop: insets.top + space[4] }]}>
@@ -282,9 +335,11 @@ function CameraView({
         <CameraIconSlot />
       </View>
 
-      <View style={cameraStyles.viewfinder}>
+      <View style={cameraStyles.viewfinder} onLayout={e => report('viewfinder', e.nativeEvent.layout)}>
         {hasDevice ? (
-          <Reticle />
+          <View onLayout={e => report('reticle', e.nativeEvent.layout)}>
+            <Reticle />
+          </View>
         ) : (
           <Text variant="body" weight="500" tint={fixedColors.white}>
             Starting camera…
@@ -293,7 +348,7 @@ function CameraView({
       </View>
 
       <View style={cameraStyles.hint}>
-        <CameraHint icon={captureFailed || locationProblem ? 'warning' : 'info'}>{hint}</CameraHint>
+        <CameraHint icon={captureFailed || problem ? 'warning' : 'info'}>{hint}</CameraHint>
       </View>
 
       <Material kind="dark" style={[cameraStyles.bottom, { paddingBottom: Math.max(insets.bottom, space[16]) }]}>
@@ -302,7 +357,7 @@ function CameraView({
             <Button label="Photo tips" variant="plain" tone="onDark" icon="info" fit onPress={onPhotoTips} />
           ) : null}
         </View>
-        <Shutter busy={capturing} onPress={onShutter} />
+        <Shutter busy={capturing || !hasDevice} onPress={onShutter} />
         <View style={cameraStyles.side} />
       </Material>
     </View>
@@ -332,15 +387,16 @@ const cameraStyles = StyleSheet.create({
 /* ------------------------------------------------------- permission state */
 
 function PermissionNeeded({
-  canAsk,
+  access,
   onContinue,
   onCancel,
 }: {
-  canAsk: boolean;
+  access: Access;
   onContinue: () => void;
   onCancel?: () => void;
 }) {
   const s = useStyles();
+  const ask = canAsk(access);
   return (
     <View style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
@@ -352,16 +408,25 @@ function PermissionNeeded({
           <Text variant="body">
             To check your water, Linaw needs the camera. Only the photo you take is used, and it stays on this phone.
           </Text>
-          {!canAsk ? (
+          <Text variant="body">
+            Linaw also asks for your precise location, so each result is saved with the pond it belongs to.
+          </Text>
+          {access === 'blocked' ? (
             <Text variant="body" color="slate">
               Camera access is off. Turn it on for Linaw in Settings.
+            </Text>
+          ) : null}
+          {access === 'restricted' ? (
+            <Text variant="body" color="slate">
+              The camera is restricted on this phone, for example by Screen Time or a work profile. Ask whoever manages
+              the phone to allow it.
             </Text>
           ) : null}
         </Card>
       </ScrollView>
       <ActionBar
         secondary={onCancel ? <Button label="Not now" variant="secondary" fit onPress={onCancel} /> : undefined}
-        primary={<Button label={canAsk ? 'Continue' : 'Open Settings'} onPress={onContinue} />}
+        primary={<Button label={ask ? 'Continue' : 'Open Settings'} onPress={onContinue} />}
       />
     </View>
   );
@@ -369,26 +434,84 @@ function PermissionNeeded({
 
 /* ----------------------------------------------------------- review state */
 
+function reviewBanner({
+  problem,
+  locationAccess,
+  windowClosed,
+  located,
+  onKeepTrying,
+}: {
+  problem: LocationProblem;
+  locationAccess: LocationAccess;
+  windowClosed: boolean;
+  located: boolean;
+  onKeepTrying: () => void;
+}): React.ComponentProps<typeof Banner> {
+  if (windowClosed) {
+    return {
+      tone: 'warning',
+      title: 'Retake the photo to save it',
+      detail: 'Your location wasn’t found within a minute of the photo, so it might not match where you took it.',
+    };
+  }
+  if (problem === 'permission' || problem === 'approximate') {
+    return {
+      tone: 'warning',
+      title: 'Turn on precise location to save',
+      detail: 'Linaw saves where each photo was taken so results match the right pond. Your photo is kept.',
+      action:
+        problem === 'permission' && canAsk(locationAccess)
+          ? { label: 'Allow location', onPress: onKeepTrying }
+          : { label: 'Open Settings', onPress: openSettings },
+    };
+  }
+  if (problem === 'off') {
+    return {
+      tone: 'warning',
+      title: 'Location is off',
+      detail: 'Turn on Location, then keep trying. Your photo is kept.',
+      action: { label: 'Keep trying', onPress: onKeepTrying },
+    };
+  }
+  if (problem === 'timedOut') {
+    return {
+      tone: 'warning',
+      title: 'Still finding your location',
+      detail: 'Move away from trees and roofs. Your photo is kept.',
+      action: { label: 'Keep trying', onPress: onKeepTrying },
+    };
+  }
+  if (located) {
+    return {
+      tone: 'warning',
+      title: 'Not saved yet',
+      detail: 'Saving comes with the water conditions step, which isn’t in this build yet.',
+    };
+  }
+  return { tone: 'warning', title: 'Not saved yet' };
+}
+
 function Review({
   capture,
   gps,
-  gpsReady,
-  locationProblem,
-  saving,
-  saveError,
+  locationAccess,
+  problem,
+  windowClosed,
   onRetake,
-  onSave,
+  onKeepTrying,
 }: {
   capture: Capture;
-  gps: GPSLocation | null;
-  gpsReady: boolean;
-  locationProblem: LocationProblem;
-  saving: boolean;
-  saveError: string | null;
+  gps: GpsState;
+  locationAccess: LocationAccess;
+  problem: LocationProblem;
+  windowClosed: boolean;
   onRetake: () => void;
-  onSave: () => void;
+  onKeepTrying: () => void;
 }) {
   const s = useStyles();
+  const fix = capture.fix;
+  const banner = reviewBanner({ problem, locationAccess, windowClosed, located: fix !== null, onKeepTrying });
+  const searchingFix = gps.fix;
   return (
     <View style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
@@ -396,45 +519,37 @@ function Review({
           Your photo
         </Text>
 
-        {saveError ? (
-          <Banner
-            tone="error"
-            title={saveError}
-            action={saveError.startsWith('Couldn’t save') ? { label: 'Try again', onPress: onSave } : undefined}
-          />
-        ) : (
-          <Banner tone="warning" title="Not saved yet" />
-        )}
+        <Banner {...banner} />
 
         <Image
-          source={{ uri: `file://${capture.path}` }}
+          source={{ uri: toUri(capture.savedPath ?? capture.pendingPath) }}
           style={s.photo}
           resizeMode="cover"
           accessibilityLabel="The water photo you just took"
         />
 
-        {gpsReady ? null : <GpsChip accuracy={gps?.accuracy ?? null} />}
-        {locationProblem === 'denied' ? (
-          <Text variant="body" color="slate">
-            Linaw saves where each photo was taken so results match the right pond. Turn on Precise location in
-            Settings.
-          </Text>
-        ) : null}
+        {fix || windowClosed ? null : <GpsChip accuracy={chipAccuracy(gps)} />}
 
         <Card padding="list">
           <SummaryRow
             icon="location"
-            title={gps ? formatCoords(gps) : 'Finding location…'}
-            detail={gps ? `±${Math.round(gps.accuracy)} m${gpsReady ? '' : ` · need ±${GPS_TARGET_M} m`}` : undefined}
-            selectable
+            title={fix ? formatCoords(fix) : 'Finding location…'}
+            detail={
+              fix
+                ? `±${Math.round(fix.accuracy)} m`
+                : searchingFix
+                ? `±${Math.round(searchingFix.accuracy)} m · need ±${GPS_TARGET_M} m`
+                : undefined
+            }
+            selectable={fix !== null}
           />
-          <SummaryRow icon="clock" title={formatTime(capture.capturedAt)} detail="Photo taken" last />
+          <SummaryRow icon="clock" title={formatTime(capture.shutterAt)} detail="Photo taken" last />
         </Card>
       </ScrollView>
 
       <ActionBar
-        secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} disabled={saving} />}
-        primary={<Button label="Save survey" busy={saving} disabled={!gpsReady && !saving} onPress={onSave} />}
+        secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} />}
+        primary={<Button label="Save survey" disabled />}
       />
     </View>
   );
@@ -442,7 +557,7 @@ function Review({
 
 /* ------------------------------------------------------------ saved state */
 
-function Saved({ capture, fix, onNewSurvey }: { capture: Capture; fix: GPSLocation; onNewSurvey: () => void }) {
+function Saved({ capture, fix, onNewSurvey }: { capture: Capture; fix: GpsFix; onNewSurvey: () => void }) {
   const s = useStyles();
   return (
     <View style={s.screen}>
@@ -460,7 +575,7 @@ function Saved({ capture, fix, onNewSurvey }: { capture: Capture; fix: GPSLocati
         </View>
         <Card padding="list">
           <SummaryRow icon="location" title={formatCoords(fix)} detail={`±${Math.round(fix.accuracy)} m`} selectable />
-          <SummaryRow icon="clock" title={formatTime(capture.capturedAt)} detail="Photo taken" last />
+          <SummaryRow icon="clock" title={formatTime(capture.shutterAt)} detail="Photo taken" last />
         </Card>
       </ScrollView>
       <ActionBar primary={<Button label="New survey" onPress={onNewSurvey} />} />
@@ -503,7 +618,7 @@ function SummaryRow({
   );
 }
 
-const formatCoords = (g: GPSLocation) => `${g.latitude.toFixed(5)}, ${g.longitude.toFixed(5)}`;
+const formatCoords = (g: GpsFix) => `${g.latitude.toFixed(5)}, ${g.longitude.toFixed(5)}`;
 
 const formatTime = (ms: number) =>
   new Date(ms).toLocaleString(undefined, {

@@ -1,12 +1,17 @@
 /**
  * Validated runtime configuration for Project ISDA (Linaw).
  *
- * Bare React Native does not inject EXPO_PUBLIC_* variables automatically.
- * Values may be provided via build-time/runtime env (SUPABASE_URL, SUPABASE_ANON_KEY)
- * or injected onto globalThis.__LINAW_CONFIG__ by a native/build config loader.
+ * SUPABASE_URL and SUPABASE_ANON_KEY come from ISDA/.env, inlined at build time by
+ * react-native-dotenv (babel.config.js). A native/build loader may instead set
+ * globalThis.__LINAW_CONFIG__, which takes precedence.
  *
  * Security: Never bundle or log a Supabase service_role key.
  */
+
+import {
+  SUPABASE_ANON_KEY as DOTENV_SUPABASE_ANON_KEY,
+  SUPABASE_URL as DOTENV_SUPABASE_URL,
+} from '@env';
 
 export interface RuntimeConfigValues {
   supabaseUrl?: string;
@@ -37,9 +42,15 @@ function readRawConfig(): RuntimeConfigValues {
   const globalConfig = g.__LINAW_CONFIG__;
   const env = g.process?.env ?? {};
 
+  // Order: native/build injection, then .env inlined at build time, then process env.
   return {
-    supabaseUrl: (globalConfig?.supabaseUrl ?? env.SUPABASE_URL ?? '').trim(),
-    supabaseAnonKey: (globalConfig?.supabaseAnonKey ?? env.SUPABASE_ANON_KEY ?? '').trim(),
+    supabaseUrl: (globalConfig?.supabaseUrl ?? DOTENV_SUPABASE_URL ?? env.SUPABASE_URL ?? '').trim(),
+    supabaseAnonKey: (
+      globalConfig?.supabaseAnonKey ??
+      DOTENV_SUPABASE_ANON_KEY ??
+      env.SUPABASE_ANON_KEY ??
+      ''
+    ).trim(),
   };
 }
 

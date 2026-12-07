@@ -12,10 +12,13 @@ import {
   Banner,
   Button,
   Card,
+  CantMeasureCard,
   EmptyState,
   FieldGroup,
   GpsChip,
   LimitationsNote,
+  ListGroup,
+  ListRow,
   Material,
   RecordBadge,
   Reticle,
@@ -237,6 +240,19 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
             </View>
           </Card>
         </Section>
+
+        <SectionLabel>Grouped list</SectionLabel>
+        <ListGroup label="ACCOUNT" footer="Your surveys stay on this phone until they sync.">
+          <ListRow title="Email" value="field@example.org" />
+          <ListRow title="Photo tips" chevron onPress={() => {}} />
+          <ListRow title="Back up survey records" toggle={{ value: false, onValueChange: () => {} }} />
+          <ListRow title="Back up (on)" toggle={{ value: true, onValueChange: () => {} }} />
+          <ListRow title="Back up (updating)" toggle={{ value: false, onValueChange: () => {}, busy: true }} />
+          <ListRow title="Log out" action="destructive" onPress={() => {}} />
+        </ListGroup>
+
+        <SectionLabel>What Linaw can’t measure</SectionLabel>
+        <CantMeasureCard />
 
         <SectionLabel>Empty state</SectionLabel>
         <EmptyState onAction={() => {}} />

@@ -25,7 +25,7 @@ Baseline inspected: `ISDA/package.json`, `ISDA/android/build.gradle`, `ISDA/ios/
 - **OS:** macOS (Apple Silicon / local dev machine)
 - **Node.js / npm:** `v26.4.0` / `11.17.0` — available.
 - **Java / Android SDK:** **Blocker** — No Java Runtime (`java -version` failed) and Android SDK not yet configured on this machine.
-- **Xcode / CocoaPods:** **Blocker** — Active developer directory is `/Library/Developer/CommandLineTools` (full Xcode not installed or not selected via `xcode-select`), and `pod` is not available in the sandboxed shell.
+- **Xcode / CocoaPods:** **Verified (2026-12-06)** — Xcode `27.2` (`27B52`), Ruby `2.6.10`, CocoaPods `1.15.2`. Added `react-native-nitro-modules@0.37.2`, `react-native-nitro-image@0.15.2`, and `$MLRN.post_install(installer)` in `ISDA/ios/Podfile`; `pod install` (`98` pods) and `npm run ios` (iOS `27.2` Simulator) built and launched cleanly.
 
 ## 3. Team Confirmations Pending (D-03, D-09, D-11)
 
