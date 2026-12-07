@@ -46,6 +46,30 @@ jest.mock('../../services/AuthService', () => ({
   },
 }));
 let mockAuthState: object = { status: 'signedOut' };
+const mockBackupRpc = jest.fn(async (fn: string) => ({ data: { epoch: fn === 'backup_clear' ? 2 : 1 }, error: null }));
+// The real BackupService with in-memory storage and a fake RPC (the index wires Supabase).
+jest.mock('../../services/backup', () => {
+  const actual = jest.requireActual('../../services/backup/BackupService');
+  const stored = new Map<string, string>();
+  return {
+    ...actual,
+    backupService: new actual.BackupService({
+      store: {
+        getItem: async (key: string) => stored.get(key) ?? null,
+        setItem: async (key: string, value: string) => {
+          stored.set(key, value);
+        },
+      },
+      rpc: (fn: string) => mockBackupRpc(fn),
+      sessionUserId: async () => 'backup-user',
+      isConfigured: () => true,
+      auth: {
+        getActiveAccount: () => (mockAuthState as { account?: object }).account ?? null,
+        getGeneration: () => 1,
+      },
+    }),
+  };
+});
 
 import { AuthScreen } from '../AuthScreen/AuthScreen';
 import { CaptureScreen } from '../CaptureScreen/CaptureScreen';
@@ -286,4 +310,66 @@ test('sign in again: prefilled, sign-in only, returns when done', async () => {
   });
   expect(authService.signIn).toHaveBeenLastCalledWith('ana@example.com', 'fishpond7');
   expect(onDone).toHaveBeenCalled();
+});
+
+test('settings: backup is off until the user confirms the opt-in, and clearing confirms first', async () => {
+  mockAuthState = {
+    status: 'signedIn',
+    account: { userId: 'backup-user', email: 'ana@example.com', cloudPaused: false },
+  };
+  const { Alert, ActionSheetIOS } = require('react-native');
+  const backupSwitch = (tree: ReactTestRenderer.ReactTestRenderer) =>
+    tree.root.find(n => n.props.accessibilityLabel === 'Back up survey records' && 'onValueChange' in n.props);
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+
+  expect(textOf(tree)).toContain('Off by default. Photos are never backed up');
+  expect(backupSwitch(tree).props.value).toBe(false);
+  expect(textOf(tree)).not.toContain('Delete cloud backups');
+
+  // "Not now" changes nothing and calls no server.
+  const alert = jest.spyOn(Alert, 'alert');
+  alert.mockImplementationOnce((...args: unknown[]) => (args[2] as { onPress: () => void }[])[0].onPress());
+  await ReactTestRenderer.act(async () => {
+    await backupSwitch(tree).props.onValueChange(true);
+  });
+  expect((alert.mock.calls[0] as string[])[0]).toBe('Back up surveys?');
+  expect((alert.mock.calls[0] as string[])[1]).toContain('Photos are never uploaded.');
+  expect(mockBackupRpc).not.toHaveBeenCalled();
+  expect(backupSwitch(tree).props.value).toBe(false);
+
+  // "Turn on backup" fetches the epoch and turns it on.
+  alert.mockImplementationOnce((...args: unknown[]) => (args[2] as { onPress: () => void }[])[1].onPress());
+  await ReactTestRenderer.act(async () => {
+    await backupSwitch(tree).props.onValueChange(true);
+  });
+  expect(mockBackupRpc).toHaveBeenCalledWith('backup_account');
+  expect(backupSwitch(tree).props.value).toBe(true);
+  expect(textOf(tree)).toContain('Not yet');
+  expect(textOf(tree)).toContain('Delete cloud backups');
+
+  // Clearing goes through a destructive action sheet, then turns backup off.
+  const sheet = jest
+    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+    .mockImplementation((...args: unknown[]) => (args[1] as (i: number) => void)(0));
+  await ReactTestRenderer.act(async () => {
+    await pressable(tree, 'Delete cloud backups').props.onPress();
+  });
+  expect((sheet.mock.calls[0][0] as { destructiveButtonIndex: number }).destructiveButtonIndex).toBe(0);
+  expect(mockBackupRpc).toHaveBeenLastCalledWith('backup_clear');
+  expect(backupSwitch(tree).props.value).toBe(false);
+
+  // A failed turn-on says so and leaves backup off.
+  mockBackupRpc.mockResolvedValueOnce({ data: null, error: { code: '', message: 'Network request failed' } } as never);
+  alert.mockImplementationOnce((...args: unknown[]) => (args[2] as { onPress: () => void }[])[1].onPress());
+  await ReactTestRenderer.act(async () => {
+    await backupSwitch(tree).props.onValueChange(true);
+  });
+  expect(textOf(tree)).toContain('Couldn’t turn on backup.');
+  expect(textOf(tree)).toContain('Nothing was changed.');
+  expect(backupSwitch(tree).props.value).toBe(false);
+
+  alert.mockRestore();
+  sheet.mockRestore();
+  mockAuthState = { status: 'signedOut' };
 });
