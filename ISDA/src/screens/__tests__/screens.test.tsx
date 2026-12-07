@@ -6,15 +6,20 @@ import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../theme';
 
-const mockPermission = { hasPermission: true, canRequestPermission: false, requestPermission: jest.fn(), status: 'authorized' };
+let mockCameraStatus = 'authorized';
 
 jest.mock('react-native-vision-camera', () => {
   const mockReact = require('react');
   return {
     Camera: (props: object) => mockReact.createElement('Camera', props),
     useCameraDevice: () => ({ id: 'back' }),
-    useCameraPermission: () => mockPermission,
     usePhotoOutput: () => ({ capturePhotoToFile: jest.fn() }),
+    VisionCamera: {
+      get cameraPermissionStatus() {
+        return mockCameraStatus;
+      },
+      requestCameraPermission: jest.fn(async () => true),
+    },
   };
 });
 jest.mock('@react-native-community/geolocation', () => ({
@@ -100,24 +105,49 @@ test('auth: sign-up shows the password rule up front', () => {
   expect(textOf(tree)).toContain('works offline');
 });
 
-test('capture: camera chrome with GPS chip and capture tips', () => {
-  const tree = render(<CaptureScreen onCancel={() => {}} onPhotoTips={() => {}} />);
+/** Renders and lets the async permission check settle. */
+const renderSettled = async (node: React.ReactElement) => {
+  const tree = render(node);
+  await ReactTestRenderer.act(async () => {});
+  return tree;
+};
+
+test('capture: camera chrome with GPS chip and capture tips', async () => {
+  const tree = await renderSettled(<CaptureScreen onCancel={() => {}} onPhotoTips={() => {}} />);
   const t = textOf(tree);
   expect(t).toContain('Finding location…');
   expect(t).toContain('Need ±20 m to save · keep framing');
   expect(t).toContain('Only water in the frame');
   expect(t).toContain('Photo tips');
   expect(tree.root.findAll(n => n.props.accessibilityLabel === 'Take photo').length).toBeGreaterThan(0);
+  // The preview is cropped to fill, which the saved preview geometry assumes.
+  expect(tree.root.find(n => (n.type as unknown) === 'Camera').props.resizeMode).toBe('cover');
 });
 
-test('capture: permission needed explains why before asking', () => {
-  mockPermission.hasPermission = false;
-  mockPermission.canRequestPermission = true;
-  const tree = render(<CaptureScreen />);
+test('capture: permission needed explains camera and location before asking', async () => {
+  mockCameraStatus = 'not-determined';
+  const tree = await renderSettled(<CaptureScreen />);
   const t = textOf(tree);
   expect(t).toContain('Linaw needs the camera');
+  expect(t).toContain('precise location');
   expect(t).toContain('Continue');
-  mockPermission.hasPermission = true;
+  expect(t).not.toContain('microphone');
+  mockCameraStatus = 'authorized';
+});
+
+test('capture: a refused camera points to Settings', async () => {
+  mockCameraStatus = 'denied';
+  const t = textOf(await renderSettled(<CaptureScreen />));
+  expect(t).toContain('Camera access is off. Turn it on for Linaw in Settings.');
+  expect(t).toContain('Open Settings');
+  mockCameraStatus = 'authorized';
+});
+
+test('capture: a restricted camera says who can change it', async () => {
+  mockCameraStatus = 'restricted';
+  const t = textOf(await renderSettled(<CaptureScreen />));
+  expect(t).toContain('restricted on this phone');
+  mockCameraStatus = 'authorized';
 });
 
 test('auth: an expired reset link explains itself and offers a new link', () => {
