@@ -73,7 +73,8 @@ jest.mock('../../services/backup', () => {
 
 import { AuthScreen } from '../AuthScreen/AuthScreen';
 import { CaptureScreen } from '../CaptureScreen/CaptureScreen';
-import { SpeciesScreen } from '../SpeciesScreen/SpeciesScreen';
+import { BUNDLED_PROFILE_VERSION, bundledSpeciesProfiles } from '../../services/seedProfilesV2';
+import { SpeciesScreen, type StoredSpeciesProfile } from '../SpeciesScreen/SpeciesScreen';
 import { ForgotPasswordScreen } from '../AuthScreen/ForgotPasswordScreen';
 import { SetNewPasswordScreen } from '../AuthScreen/SetNewPasswordScreen';
 import { SettingsScreen } from '../SettingsScreen/SettingsScreen';
@@ -100,21 +101,58 @@ const pressable = (tree: ReactTestRenderer.ReactTestRenderer, label: string) =>
 const input = (tree: ReactTestRenderer.ReactTestRenderer, label: string) =>
   tree.root.find(n => n.props.accessibilityLabel === label && typeof n.props.onChangeText === 'function');
 
-test('species: displays all five offline profiles and reveals their provenance', () => {
-  const tree = render(<SpeciesScreen />);
+const storedTestProfiles: StoredSpeciesProfile[] = bundledSpeciesProfiles.map(p => ({
+  id: p.id,
+  version: BUNDLED_PROFILE_VERSION,
+  commonName: p.commonName,
+  localName: p.localName,
+  scientificName: p.scientificName,
+  temperature: p.temperature.map(([x, y]) => [x, y] as const),
+  salinity: p.salinity.map(([x, y]) => [x, y] as const),
+  citations: [...p.citations],
+  publishedAt: '2026-12-06T00:00:00+08:00',
+}));
+
+test('species: displays all five offline profiles from v2 store, ranges, and error retry', async () => {
+  const loader = jest.fn(async () => storedTestProfiles);
+  const tree = render(<SpeciesScreen loadProfiles={loader} />);
+  await ReactTestRenderer.act(async () => {
+    await Promise.resolve();
+  });
+
   for (const label of ['Nile Tilapia, Tilapia', 'Milkfish, Bangus', 'African Catfish, Hito', 'Striped Snakehead, Dalag', 'Common Carp, Carpa']) {
     expect(pressable(tree, label).props.accessibilityState.expanded).toBe(false);
   }
   ReactTestRenderer.act(() => pressable(tree, 'Milkfish, Bangus').props.onPress());
   expect(pressable(tree, 'Milkfish, Bangus').props.accessibilityState.expanded).toBe(true);
   expect(textOf(tree)).toContain('Profile version');
+  expect(textOf(tree)).toContain('10–32 ppt');
+  expect(textOf(tree)).toContain('At 0 ppt, suitability is 0.5');
   expect(textOf(tree)).toContain('https://www.seafdec.org.ph/milkfish/');
-  expect(textOf(tree)).toContain('ppt');
   expect(textOf(tree)).toContain('°C');
   ReactTestRenderer.act(() => pressable(tree, 'Striped Snakehead, Dalag').props.onPress());
   expect(pressable(tree, 'Milkfish, Bangus').props.accessibilityState.expanded).toBe(false);
+  expect(textOf(tree)).toContain('0–6 ppt');
   expect(textOf(tree)).toContain('https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/49');
   ReactTestRenderer.act(() => tree.unmount());
+
+  // Error + real retry state
+  const failingLoader = jest
+    .fn<Promise<StoredSpeciesProfile[]>, []>()
+    .mockRejectedValueOnce(new Error('Five current species profiles are required'))
+    .mockResolvedValueOnce(storedTestProfiles);
+  const errorTree = render(<SpeciesScreen loadProfiles={failingLoader} />);
+  await ReactTestRenderer.act(async () => {
+    await Promise.resolve();
+  });
+  expect(textOf(errorTree)).toContain('Approved profiles unavailable');
+  await ReactTestRenderer.act(async () => {
+    pressable(errorTree, 'Try again').props.onPress();
+    await Promise.resolve();
+  });
+  expect(failingLoader).toHaveBeenCalledTimes(2);
+  expect(textOf(errorTree)).toContain('Nile Tilapia');
+  ReactTestRenderer.act(() => errorTree.unmount());
 });
 
 test('auth: labelled fields, one primary, plain-language errors', async () => {
