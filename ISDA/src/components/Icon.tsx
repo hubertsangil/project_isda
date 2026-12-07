@@ -15,6 +15,7 @@ const ICONS = {
   minus: ['M5 12h14'],
   chevronLeft: ['M15 5l-7 7 7 7'],
   chevronRight: ['M9 5l7 7-7 7'],
+  chevronDown: ['M5 9l7 7 7-7'],
   info: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M12 11v5.5', 'M12 7.6v.2'],
   warning: [
     'M10.3 4.2L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z',
