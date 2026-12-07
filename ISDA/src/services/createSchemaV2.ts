@@ -98,6 +98,13 @@ export async function createSchemaV2(tx: Pick<Transaction, 'execute'>): Promise<
     );
   `);
   await tx.execute(`
+    CREATE TABLE survey_photo_cleanup (
+      owner_uid TEXT NOT NULL,
+      photo_path TEXT NOT NULL,
+      PRIMARY KEY (owner_uid, photo_path)
+    );
+  `);
+  await tx.execute(`
     CREATE TABLE account_meta (
       owner_uid TEXT NOT NULL,
       key TEXT NOT NULL,

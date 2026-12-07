@@ -33,6 +33,7 @@ test('shows saved history and historical detail, then clears it for another acco
     list: jest.fn(async () => ({items: [survey]})),
     detail: jest.fn(async () => survey),
     updateNotes: jest.fn(async (_id, notes) => notes.trim()),
+    deleteSurvey: jest.fn(async () => {}),
   };
   let tree!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => { tree = ReactTestRenderer.create(screen(source)); });
@@ -56,14 +57,43 @@ test('shows saved history and historical detail, then clears it for another acco
   expect(source.updateNotes).toHaveBeenCalledWith(survey.id, '  Updated field notes  ');
   expect(text()).toContain('Updated field notes');
   expect(text()).toContain('Moderately suitable');
+  ReactTestRenderer.act(() => button('Delete survey').props.onPress());
+  expect(text()).toContain('cloud backup');
+  ReactTestRenderer.act(() => button('Keep survey').props.onPress());
+  expect(source.deleteSurvey).not.toHaveBeenCalled();
   const second: SurveyHistorySource = {
     list: jest.fn(async () => ({items: []})),
     detail: jest.fn(async () => null),
     updateNotes: jest.fn(async () => null),
+    deleteSurvey: jest.fn(async () => {}),
   };
   await ReactTestRenderer.act(async () => { tree.update(screen(second)); });
   expect(second.detail).not.toHaveBeenCalled();
   expect(text()).toContain('No saved surveys');
   expect(text()).not.toContain('Original field notes');
+  ReactTestRenderer.act(() => tree.unmount());
+});
+
+test('requires confirmation and refreshes history after deleting a survey', async () => {
+  const list = jest.fn<ReturnType<SurveyHistorySource['list']>, Parameters<SurveyHistorySource['list']>>()
+    .mockResolvedValueOnce({items: [survey]})
+    .mockResolvedValueOnce({items: []});
+  const source: SurveyHistorySource = {
+    list,
+    detail: jest.fn(async () => survey),
+    updateNotes: jest.fn(async () => null),
+    deleteSurvey: jest.fn(async () => {}),
+  };
+  let tree!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => { tree = ReactTestRenderer.create(screen(source)); });
+  const trigger = (label: string) => tree.root.find(node =>
+    node.props.accessibilityLabel?.startsWith(label) && typeof node.props.onPress === 'function');
+  await ReactTestRenderer.act(async () => { trigger('Pond survey').props.onPress(); });
+  ReactTestRenderer.act(() => trigger('Delete survey').props.onPress());
+  expect(source.deleteSurvey).not.toHaveBeenCalled();
+  await ReactTestRenderer.act(async () => { trigger('Confirm deletion').props.onPress(); });
+  expect(source.deleteSurvey).toHaveBeenCalledWith(survey.id);
+  expect(list).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(tree.toJSON())).toContain('No saved surveys');
   ReactTestRenderer.act(() => tree.unmount());
 });

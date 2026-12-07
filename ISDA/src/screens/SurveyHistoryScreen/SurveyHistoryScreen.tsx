@@ -87,7 +87,46 @@ function Notes({survey, source}: {survey: SurveyHistoryDetail; source: SurveyHis
   );
 }
 
-function Details({ survey, source }: {survey: SurveyHistoryDetail; source: SurveyHistorySource}) {
+function DeleteSurvey({onDelete}: {onDelete: () => Promise<void>}) {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function confirmDelete() {
+    if (deleting) return;
+    setDeleting(true);
+    setError(false);
+    try {
+      await onDelete();
+    } catch {
+      setError(true);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return confirming ? (
+    <Card>
+      <Text variant="headline" accessibilityRole="header">Delete this survey?</Text>
+      <Text variant="body">
+        This removes the survey and its results from this phone. If the survey was backed up,
+        the app will request deletion from cloud backup when it connects.
+      </Text>
+      {error ? <Text variant="body" accessibilityRole="alert">Couldn’t delete this survey. Try again.</Text> : null}
+      <Button label="Confirm deletion" variant="destructive" busy={deleting} busyLabel="Deleting…" onPress={confirmDelete} />
+      <Button label="Keep survey" variant="plain" disabled={deleting} onPress={() => {
+        setConfirming(false);
+        setError(false);
+      }} />
+    </Card>
+  ) : <Button label="Delete survey" variant="destructive" onPress={() => setConfirming(true)} />;
+}
+
+function Details({survey, source, onDeleted}: {
+  survey: SurveyHistoryDetail;
+  source: SurveyHistorySource;
+  onDeleted: () => void;
+}) {
   const s = useStyles();
   return (
     <>
@@ -116,6 +155,10 @@ function Details({ survey, source }: {survey: SurveyHistoryDetail; source: Surve
         ))}
       </Card>
       <Notes key={survey.id} survey={survey} source={source} />
+      <DeleteSurvey key={`delete-${survey.id}`} onDelete={async () => {
+        await source.deleteSurvey(survey.id);
+        onDeleted();
+      }} />
     </>
   );
 }
@@ -181,7 +224,8 @@ export function SurveyHistoryScreen({ source }: {source: SurveyHistorySource}) {
           <EmptyState title="Couldn’t load surveys" message="Try opening your saved surveys again."
             actionLabel="Try again" onAction={() => open({...request})} />
         ) : showingDetail ? (
-          detail ? <Details survey={detail} source={source} /> : <EmptyState title="Survey unavailable" message="This survey couldn’t be opened." />
+          detail ? <Details survey={detail} source={source} onDeleted={() => open({kind: 'list'})} />
+            : <EmptyState title="Survey unavailable" message="This survey couldn’t be opened." />
         ) : items.length === 0 ? (
           <EmptyState title="No saved surveys" message="Completed assessments will appear here." />
         ) : (

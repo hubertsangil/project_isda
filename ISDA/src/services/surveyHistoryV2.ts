@@ -1,5 +1,6 @@
 import type { DB } from '@op-engineering/op-sqlite';
 import { getAssessmentRecommendationsV2, getAssessmentV2 } from './readAssessmentsV2';
+import { deleteSurveyV2 } from './deleteSurveyV2';
 
 const pageSize = 25;
 
@@ -42,6 +43,7 @@ export interface SurveyHistorySource {
   list(cursor?: SurveyHistoryCursor): Promise<{items: SurveyHistoryItem[]; next?: SurveyHistoryCursor}>;
   detail(id: string): Promise<SurveyHistoryDetail | null>;
   updateNotes(id: string, notes: string): Promise<string | null>;
+  deleteSurvey(id: string): Promise<void>;
 }
 
 export function createSurveyHistorySource(
@@ -50,6 +52,7 @@ export function createSurveyHistorySource(
 ): SurveyHistorySource {
   if (!activeOwnerUid.trim()) throw new Error('An active account is required');
   return {
+    deleteSurvey: id => deleteSurveyV2(db, activeOwnerUid, id),
     async updateNotes(id, text) {
       const notes = text.trim() || null;
       if (notes !== null && Array.from(notes).length > 500) {
