@@ -50,7 +50,7 @@ test('lists only the active account’s surveys, newest first, a page at a time'
   const first = await history.list();
   expect(first.items).toHaveLength(25);
   expect(first.items[0].id).toBe(surveyId(27));
-  expect(first.next).toEqual(first.items[24]);
+  expect(first.next).toEqual({capturedAt: first.items[24].capturedAt, id: first.items[24].id});
 
   const second = await history.list(first.next);
   expect(second.items.map(item => item.id)).toEqual([surveyId(2), surveyId(1)]);
@@ -92,8 +92,8 @@ test('deletes a survey and its results, keeping a deletion intent only after bac
   const db = await getDatabase();
   const history = createSurveyHistorySource(db, A);
 
-  await expect(createSurveyHistorySource(db, B).deleteSurvey(surveyId(1))).rejects.toThrow();
-  await history.deleteSurvey(surveyId(1));
+  await expect(createSurveyHistorySource(db, B).deleteSurvey(surveyId(1), {backupEverEnabled: true})).rejects.toThrow();
+  await history.deleteSurvey(surveyId(1), {backupEverEnabled: false});
   expect(await history.detail(surveyId(1))).toBeNull();
   expect(sqlite.scalar('SELECT COUNT(*) FROM survey_recommendations WHERE survey_id = ?', surveyId(1))).toBe(0);
   expect(sqlite.scalar('SELECT COUNT(*) FROM deletion_intents')).toBe(0);
@@ -101,8 +101,50 @@ test('deletes a survey and its results, keeping a deletion intent only after bac
   expect(await listPhotoUris()).toContain(shared);
 
   sqlite.exec(`INSERT INTO account_meta VALUES ('${A}', 'backup_enabled', 'true')`);
-  await history.deleteSurvey(surveyId(2));
+  await history.deleteSurvey(surveyId(2), {backupEverEnabled: false});
   expect(sqlite.scalar('SELECT state FROM deletion_intents WHERE survey_id = ?', surveyId(2))).toBe('pending');
   // Nothing refers to this photo any more, so the launch clean-up removes it.
   expect(await listPhotoUris()).not.toContain(photoOf(2));
+});
+
+test('deleting after backup was turned on keeps an intent, with nothing in account_meta', async () => {
+  // Backup settings live in BackupService's store, so the screen passes them in.
+  await save(A, 1);
+  const history = createSurveyHistorySource(await getDatabase(), A);
+  await history.deleteSurvey(surveyId(1), {backupEverEnabled: true});
+  expect(sqlite.scalar('SELECT COUNT(*) FROM account_meta')).toBe(0);
+  expect(sqlite.scalar('SELECT state FROM deletion_intents WHERE owner_uid = ? AND survey_id = ?', A, surveyId(1))).toBe('pending');
+});
+
+test('a survey that was in the cloud keeps an intent even with backup off', async () => {
+  await save(A, 1);
+  sqlite.exec(`UPDATE surveys SET base_rev = 2, acked_rev = 1, sync_state = 'synced' WHERE survey_id = '${surveyId(1)}'`);
+  await createSurveyHistorySource(await getDatabase(), A).deleteSurvey(surveyId(1), {backupEverEnabled: false});
+  expect(sqlite.scalar('SELECT COUNT(*) FROM deletion_intents WHERE survey_id = ?', surveyId(1))).toBe(1);
+});
+
+test('rows carry the saved result and backup state; restored surveys are marked', async () => {
+  await save(A, 1);
+  await save(A, 2);
+  sqlite.exec(`UPDATE surveys SET photo_status = 'not_backed_up', photo_uri = NULL, base_rev = 1, acked_rev = 1,
+    sync_state = 'synced' WHERE survey_id = '${surveyId(1)}'`);
+  const {items} = await createSurveyHistorySource(await getDatabase(), A).list();
+  const [fresh, restored] = items;
+  expect(fresh).toMatchObject({syncState: 'never', restored: false, photoStatus: 'present', allUnsuitable: false});
+  expect(fresh.top).toEqual({name: expect.any(String), suitability: expect.any(String)});
+  expect(restored).toMatchObject({syncState: 'synced', restored: true, photoUri: null});
+});
+
+test('superseded notes show in detail and can be dismissed by their owner only', async () => {
+  await save(A, 1);
+  sqlite.exec(`UPDATE surveys SET superseded_notes = 'Older notes' WHERE survey_id = '${surveyId(1)}'`);
+  const db = await getDatabase();
+  const history = createSurveyHistorySource(db, A);
+  const before = sqlite.scalar('SELECT local_rev FROM surveys WHERE survey_id = ?', surveyId(1));
+  expect((await history.detail(surveyId(1)))?.supersededNotes).toBe('Older notes');
+  await createSurveyHistorySource(db, B).dismissSupersededNotes(surveyId(1));
+  expect((await history.detail(surveyId(1)))?.supersededNotes).toBe('Older notes');
+  await history.dismissSupersededNotes(surveyId(1));
+  expect((await history.detail(surveyId(1)))?.supersededNotes).toBeNull();
+  expect(sqlite.scalar('SELECT local_rev FROM surveys WHERE survey_id = ?', surveyId(1))).toBe(before);
 });
