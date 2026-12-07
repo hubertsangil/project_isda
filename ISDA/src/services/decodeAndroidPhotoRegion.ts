@@ -50,7 +50,7 @@ function readRgba(base64: string, expectedBytes: number): Uint8Array {
 
 export async function decodeAndroidPhotoRegion(path: string, region: AndroidPhotoRegion) {
   const decoder = NativeModules.AssessmentPhotoDecoder as NativePhotoDecoder | undefined;
-  if (Platform.OS !== 'android' || !decoder) {
+  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !decoder) {
     throw new Error('Photo decoding is unavailable on this build');
   }
   const decoded = await decoder.decodeRegion(path, region);
