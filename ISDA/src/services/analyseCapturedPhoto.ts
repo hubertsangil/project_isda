@@ -1,5 +1,5 @@
 import type { Orientation, Rect, Size } from './capture/captureMetadata';
-import { decodeAndroidPhotoRegion } from './decodeAndroidPhotoRegion';
+import { decodePhotoRegion } from './decodePhotoRegion';
 import { analyseRgba, OPTICS_MODEL_VERSION, type Illumination } from './opticalAnalysis';
 import { reticleRegionForCover } from './reticleRegion';
 
@@ -26,7 +26,7 @@ export async function analyseCapturedPhoto(
 ) {
   const region = reticleRegionForCover(preview, previewStream, orientedPhoto, reticle);
   const started = now();
-  const { width, height, pixels } = await decodeAndroidPhotoRegion(path, {
+  const { width, height, pixels } = await decodePhotoRegion(path, {
     imageWidth: orientedPhoto.width,
     imageHeight: orientedPhoto.height,
     ...region,
