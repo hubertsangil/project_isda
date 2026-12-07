@@ -5,8 +5,11 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Survey, SurveyRecommendation, SpeciesProfile, SurveyBackup } from '../types/database';
-import * as SecureStore from 'react-native-keychain';
+import { secureStore } from './auth/secureStore';
 import { runtimeConfig } from '../config/runtimeConfig';
+
+/** Fixed so AuthService can delete the session even when an offline revoke fails. */
+export const SUPABASE_SESSION_KEY = 'supabase-session';
 
 const UNCONFIGURED_URL = 'https://unconfigured.invalid';
 const UNCONFIGURED_KEY = 'unconfigured-anon-key';
@@ -26,26 +29,10 @@ export const supabase: SupabaseClient = createClient(
   runtimeConfig.configured ? runtimeConfig.supabaseAnonKey : UNCONFIGURED_KEY,
   {
   auth: {
-    storage: {
-      getItem: async (key: string) => {
-        try {
-          const credentials = await SecureStore.getGenericPassword({ service: `supabase-auth:${key}` });
-          return credentials ? credentials.password : null;
-        } catch {
-          return null;
-        }
-      },
-      setItem: async (key: string, value: string) => {
-        await SecureStore.setGenericPassword(key, value, { service: `supabase-auth:${key}` });
-      },
-      removeItem: async (key: string) => {
-        try {
-          await SecureStore.resetGenericPassword({ service: `supabase-auth:${key}` });
-        } catch {
-          // Ignore errors
-        }
-      },
-    },
+    // One keychain item per key, write failures surface (see secureStore).
+    storage: secureStore,
+    // Fixed so AuthService can remove it on an offline logout.
+    storageKey: SUPABASE_SESSION_KEY,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
