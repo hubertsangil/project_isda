@@ -3,6 +3,7 @@
  * Built on the Linaw kit (.claude/skills/linaw-design-system).
  *
  * States: permission needed → camera → review (not saved yet) → saved.
+ * Saving is held until the assessment flow (#92) supplies the v2 readings.
  * GPS runs while framing; the shutter is never blocked by GPS, but saving is,
  * until a precise (±20 m), fresh fix taken close to the shutter press is
  * pinned to the photo. The photo is kept while waiting (§7.1).
@@ -35,8 +36,6 @@ import {
   type IconName,
 } from '../../components';
 import { createStyles, fixedColors, haptics, hairline, lanes, radius, space, touch } from '../../theme';
-import { initDatabase, createSurvey } from '../../services/database';
-import { authService } from '../../services/AuthService';
 import {
   captureWindowClosed,
   fixMatchesCapture,
@@ -52,12 +51,8 @@ import {
   type Access,
   type LocationAccess,
 } from '../../services/capture/permissions';
-import {
-  buildCaptureMetadata,
-  type CaptureMetadata,
-  type PreviewGeometry,
-} from '../../services/capture/captureMetadata';
-import { adoptCapture, commitCapture, discardPending, toUri } from '../../services/capture/photoStore';
+import { type CaptureMetadata, type PreviewGeometry } from '../../services/capture/captureMetadata';
+import { adoptCapture, discardPending, toUri } from '../../services/capture/photoStore';
 
 interface Capture {
   /** Also the survey's id: generated once per photo, so a repeated save can't duplicate it. */
@@ -115,8 +110,6 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
   const [capture, setCapture] = useState<Capture | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [captureFailed, setCaptureFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   // GPS runs while framing, and in review until a fix is pinned to the photo.
@@ -181,7 +174,6 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
         geometry,
         fix: current && fixMatchesCapture(current, shutterAt, Date.now()) ? current : null,
       });
-      setSaveError(null);
       setPhase('review');
     } catch (error) {
       console.error('Capture error:', error);
@@ -191,71 +183,15 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
     }
   }, [capturing, photoOutput]);
 
-  const saveSurvey = useCallback(async () => {
-    if (!capture || !capture.fix || saving) return;
-    const fix = capture.fix;
-    setSaving(true);
-    setSaveError(null);
-    try {
-      await initDatabase();
-      // The active account is local state: saving works offline.
-      const account = authService.getActiveAccount();
-      if (!account) {
-        setSaveError('Sign in to save this survey. Your photo is kept.');
-        haptics.error();
-        return;
-      }
-      const metadata = buildCaptureMetadata({
-        surveyId: capture.surveyId,
-        shutterAt: capture.shutterAt,
-        photo: capture.photo,
-        geometry: capture.geometry,
-        fix,
-      });
-      const savedPath = capture.savedPath ?? (await commitCapture(capture.pendingPath, metadata));
-      setCapture(c => (c ? { ...c, savedPath } : c));
-      // A sign-out or account switch during the file write must not let the old
-      // account's save land. The committed photo is left for the launch clean-up.
-      if (authService.getActiveAccount()?.userId !== account.userId) {
-        setCapture(null);
-        setPhase('camera');
-        return;
-      }
-      await createSurvey({
-        survey_id: capture.surveyId,
-        owner_uid: account.userId,
-        captured_at: metadata.capturedAt,
-        latitude: fix.latitude,
-        longitude: fix.longitude,
-        gps_accuracy_m: fix.accuracy,
-        photo_uri: savedPath,
-        fu_index: null, // TODO: F-03
-        hue_angle: null, // TODO: F-03
-        turbidity_index: null, // TODO: F-03
-        glare_ratio: null, // TODO: F-03
-        water_temp_c: null, // TODO: Confirm conditions screen
-        salinity_ppt: null, // TODO: Confirm conditions screen
-        // TODO(D-07): water body must be chosen by the user on Confirm conditions; no default.
-        water_body_type: 'pond',
-        notes: '',
-        sync_status: 'pending' as const,
-        updated_at: new Date().toISOString(),
-      });
-      haptics.success();
-      setPhase('saved');
-    } catch (error) {
-      console.error('Save error:', error);
-      setSaveError('Couldn’t save. Nothing was lost.');
-      haptics.error();
-    } finally {
-      setSaving(false);
-    }
-  }, [capture, saving]);
+  // Saving is held until the assessment flow (#92) hands over the optical readings
+  // (#91) and the confirmed conditions that a v2 survey requires. It will commit the
+  // photo with buildCaptureMetadata/commitCapture and save through
+  // scoreAndSaveAssessmentV2 for the active account. Until then nothing is written
+  // and the photo stays in captures/pending.
 
   const retake = useCallback(() => {
     if (capture && !capture.savedPath) discardPending(capture.pendingPath);
     setCapture(null);
-    setSaveError(null);
     setPhase('camera');
   }, [capture]);
 
@@ -290,10 +226,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
         locationAccess={locationAccess}
         problem={problem}
         windowClosed={windowClosed}
-        saving={saving}
-        saveError={saveError}
         onRetake={retake}
-        onSave={saveSurvey}
         onKeepTrying={retryGps}
       />
     );
@@ -505,24 +438,15 @@ function reviewBanner({
   problem,
   locationAccess,
   windowClosed,
-  saveError,
-  onSave,
+  located,
   onKeepTrying,
 }: {
   problem: LocationProblem;
   locationAccess: LocationAccess;
   windowClosed: boolean;
-  saveError: string | null;
-  onSave: () => void;
+  located: boolean;
   onKeepTrying: () => void;
 }): React.ComponentProps<typeof Banner> {
-  if (saveError) {
-    return {
-      tone: 'error',
-      title: saveError,
-      action: saveError.startsWith('Couldn’t save') ? { label: 'Try again', onPress: onSave } : undefined,
-    };
-  }
   if (windowClosed) {
     return {
       tone: 'warning',
@@ -557,6 +481,13 @@ function reviewBanner({
       action: { label: 'Keep trying', onPress: onKeepTrying },
     };
   }
+  if (located) {
+    return {
+      tone: 'warning',
+      title: 'Not saved yet',
+      detail: 'Saving comes with the water conditions step, which isn’t in this build yet.',
+    };
+  }
   return { tone: 'warning', title: 'Not saved yet' };
 }
 
@@ -566,10 +497,7 @@ function Review({
   locationAccess,
   problem,
   windowClosed,
-  saving,
-  saveError,
   onRetake,
-  onSave,
   onKeepTrying,
 }: {
   capture: Capture;
@@ -577,15 +505,12 @@ function Review({
   locationAccess: LocationAccess;
   problem: LocationProblem;
   windowClosed: boolean;
-  saving: boolean;
-  saveError: string | null;
   onRetake: () => void;
-  onSave: () => void;
   onKeepTrying: () => void;
 }) {
   const s = useStyles();
   const fix = capture.fix;
-  const banner = reviewBanner({ problem, locationAccess, windowClosed, saveError, onSave, onKeepTrying });
+  const banner = reviewBanner({ problem, locationAccess, windowClosed, located: fix !== null, onKeepTrying });
   const searchingFix = gps.fix;
   return (
     <View style={s.screen}>
@@ -623,8 +548,8 @@ function Review({
       </ScrollView>
 
       <ActionBar
-        secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} disabled={saving} />}
-        primary={<Button label="Save survey" busy={saving} disabled={!fix && !saving} onPress={onSave} />}
+        secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} />}
+        primary={<Button label="Save survey" disabled />}
       />
     </View>
   );
