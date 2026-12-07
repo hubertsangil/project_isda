@@ -16,6 +16,8 @@ import {
 import type { CompositeScreenProps } from '@react-navigation/native';
 import { CaptureScreen } from '../../screens/CaptureScreen/CaptureScreen';
 import { SpeciesScreen } from '../../screens/SpeciesScreen/SpeciesScreen';
+import { HistoryScreen } from '../../screens/SurveyHistoryScreen/HistoryScreen';
+import { SurveyDetailScreen } from '../../screens/SurveyHistoryScreen/SurveyDetailScreen';
 import { CaptureHomeScreen } from '../../screens/CaptureHomeScreen/CaptureHomeScreen';
 import { PhotoTipsScreen } from '../../screens/PhotoTipsScreen/PhotoTipsScreen';
 import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
@@ -39,6 +41,7 @@ export type AppStackParamList = {
   PhotoTips: undefined;
   CantMeasure: undefined;
   SignInAgain: undefined;
+  SurveyDetail: { surveyId: string };
 };
 
 type TabProps<T extends keyof MainTabParamList> = CompositeScreenProps<
@@ -69,8 +72,12 @@ function NotBuiltYet({ title, message, icon }: { title: string; message: string;
 const MapTab = () => (
   <NotBuiltYet title="Map" icon="map" message="Your surveys on an offline map arrive in a later build." />
 );
-const HistoryTab = () => (
-  <NotBuiltYet title="History" icon="clock" message="Your saved surveys will be listed here in a later build." />
+/** The signed-in account's saved surveys; a row pushes Survey detail. */
+const HistoryTab = ({ navigation }: TabProps<'History'>) => (
+  <HistoryScreen
+    onOpen={surveyId => navigation.navigate('SurveyDetail', { surveyId })}
+    onStartAssessment={() => navigation.navigate('Assessment')}
+  />
 );
 
 const CaptureTab = ({ navigation }: TabProps<'Capture'>) => (
@@ -155,6 +162,10 @@ const CantMeasureRoute = ({ navigation }: NativeStackScreenProps<AppStackParamLi
   <CantMeasureScreen onDone={() => navigation.goBack()} />
 );
 
+const SurveyDetailRoute = ({ navigation, route }: NativeStackScreenProps<AppStackParamList, 'SurveyDetail'>) => (
+  <SurveyDetailScreen surveyId={route.params.surveyId} onClose={() => navigation.goBack()} />
+);
+
 /** DATA_POLICY §1.4: from cloud paused, sign in online to resume backup. */
 const SignInAgainRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'SignInAgain'>) => {
   const state = useAuthState();
@@ -176,6 +187,11 @@ export const MainNavigator = (): React.ReactElement => (
     <Stack.Screen name="PhotoTips" component={PhotoTipsRoute} options={SHEET} />
     <Stack.Screen name="CantMeasure" component={CantMeasureRoute} options={SHEET} />
     <Stack.Screen name="SignInAgain" component={SignInAgainRoute} />
+    <Stack.Screen
+      name="SurveyDetail"
+      component={SurveyDetailRoute}
+      options={{ headerShown: true, title: 'Survey', headerBackTitle: 'History' }}
+    />
   </Stack.Navigator>
 );
 
