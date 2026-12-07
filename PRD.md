@@ -470,7 +470,7 @@ Ownership assigns a primary maintainer; interfaces and end-to-end acceptance rem
 
 | Risk | Consequence | Mitigation / decision owner |
 | --- | --- | --- |
-| Incomplete numeric SI profiles | Plausible-looking but scientifically unsupported rankings | Cuasay + Busque: approve the cited curves and assumptions A-1 to A-3 in docs/SCIENCE_MODEL.md before ranking acceptance |
+| Incomplete numeric SI profiles | Plausible-looking but scientifically unsupported rankings | Use the cited curves and recorded assumptions A-1 to A-3 in [the science model](docs/SCIENCE_MODEL.md). Verify seeded profiles against those curves before ranking acceptance. |
 | Two-factor HSI produces frequent ties in benign fresh water | Ranks 1–3 may be equally suitable | Show ties as equally suitable; never present rank 1 of a tie as better |
 | Phone lighting/white balance and ROI mismatch | Inconsistent FU or false confidence | Cuasay + San Gil: guided capture, deterministic ROI mapping and multi-device reference tests |
 | Native package/OS incompatibility or unavailable iOS build access | Development blockage or loss of a promised platform | Team: early both-platform feasibility spike and exact compatible version selection |
@@ -486,7 +486,7 @@ These are targeted decisions for the relevant implementation slice; they do not 
 
 | ID | Decision | Current baseline / proposed direction | Resolve before |
 | --- | --- | --- | --- |
-| D-01 | Exact numeric temperature/salinity/FU/turbidity SI curves, endpoint behavior and authoritative sources | **Proposed resolution (#85):** cited temperature and salinity curves; FU and turbidity not scored; `HSI = (SI_T × SI_S)^(1/2)` — see [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md). Open: approve assumptions A-1 to A-3 (A-3: one current reading stands for site conditions) | HSI implementation acceptance; Busque + Cuasay |
+| D-01 | Exact numeric temperature/salinity/FU/turbidity SI curves, endpoint behavior and authoritative sources | **Decided for #88.** HSI uses the cited temperature and salinity curves and the geometric mean `HSI = (SI_T × SI_S)^(1/2)`. See [the science model](docs/SCIENCE_MODEL.md) for the scoring decisions A-1 to A-3. | HSI implementation acceptance |
 | D-02 | Optical upstream repository/license, algorithm equations, hue convention, glare/shadow thresholds, minimum usable ROI and turbidity formula | **Proposed resolution (#85):** own TypeScript WACODI implementation (no upstream fork; all usable code is GPL-3.0), Novoa 2013 FU table, no turbidity in v1, reference protocol — see [docs/SCIENCE_MODEL.md](docs/SCIENCE_MODEL.md). Open: Display P3 decoding (O-3), physical FU scale (O-4), field check of the tile rules' limits (O-5) | Optical implementation acceptance; Cuasay |
 | D-03 | Framework/library versions and achievable OS minimums | Report's RN 0.79/API 24/iOS 15.1 stack is unverified; choose a compatible set using current official docs and builds | Native scaffold; team |
 | D-04 | Offline tile provider, legal caching support, storage budget and map API costs | Report proposes provider-compatible tiles; avoid promising arbitrary public-tile bulk download | Offline-map implementation; San Gil |
