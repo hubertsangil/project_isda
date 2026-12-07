@@ -5,7 +5,7 @@
  * native form sheets.
  */
 
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createBottomTabNavigator, type BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -13,9 +13,10 @@ import {
   createNativeStackNavigator,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
 import { CaptureScreen } from '../../screens/CaptureScreen/CaptureScreen';
 import { SpeciesScreen } from '../../screens/SpeciesScreen/SpeciesScreen';
+import { SurveyHistoryScreen } from '../../screens/SurveyHistoryScreen/SurveyHistoryScreen';
 import { CaptureHomeScreen } from '../../screens/CaptureHomeScreen/CaptureHomeScreen';
 import { PhotoTipsScreen } from '../../screens/PhotoTipsScreen/PhotoTipsScreen';
 import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
@@ -24,6 +25,9 @@ import { AuthScreen } from '../../screens/AuthScreen/AuthScreen';
 import { EmptyState, Icon, Text, type IconName } from '../../components';
 import { createStyles, radius, space, useTheme } from '../../theme';
 import { useAuthState } from '../auth/AuthProvider';
+import { getDatabase } from '../../services/database';
+import { openSurveyHistorySource } from '../../services/surveyHistoryV2';
+import { cleanUpCapturePhotos } from '../../services/capture/cleanUp';
 
 export type MainTabParamList = {
   Capture: undefined;
@@ -69,9 +73,29 @@ function NotBuiltYet({ title, message, icon }: { title: string; message: string;
 const MapTab = () => (
   <NotBuiltYet title="Map" icon="map" message="Your surveys on an offline map arrive in a later build." />
 );
-const HistoryTab = () => (
-  <NotBuiltYet title="History" icon="clock" message="Your saved surveys will be listed here in a later build." />
-);
+/** The signed-in account's saved surveys. MainNavigator is rebuilt on an account switch. */
+const HistoryTab = ({ navigation }: TabProps<'History'>) => {
+  const auth = useAuthState();
+  const ownerUid = auth.status === 'signedIn' ? auth.account.userId : null;
+  const source = useMemo(() => (ownerUid ? openSurveyHistorySource(getDatabase, ownerUid) : null), [ownerUid]);
+  // Coming back to the tab shows surveys saved or changed elsewhere since.
+  const [reloadToken, setReloadToken] = useState(0);
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current) setReloadToken(token => token + 1);
+      seen.current = true;
+    }, []),
+  );
+  if (!source) return null;
+  return (
+    <SurveyHistoryScreen
+      source={source}
+      reloadToken={reloadToken}
+      onStartAssessment={() => navigation.navigate('Assessment')}
+    />
+  );
+};
 
 const CaptureTab = ({ navigation }: TabProps<'Capture'>) => (
   <CaptureHomeScreen
@@ -169,15 +193,22 @@ const SHEET = {
   sheetCornerRadius: radius.card,
 } as const;
 
-export const MainNavigator = (): React.ReactElement => (
-  <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="Tabs" component={Tabs} />
-    <Stack.Screen name="Assessment" component={AssessmentRoute} options={{ presentation: 'fullScreenModal' }} />
-    <Stack.Screen name="PhotoTips" component={PhotoTipsRoute} options={SHEET} />
-    <Stack.Screen name="CantMeasure" component={CantMeasureRoute} options={SHEET} />
-    <Stack.Screen name="SignInAgain" component={SignInAgainRoute} />
-  </Stack.Navigator>
-);
+export const MainNavigator = (): React.ReactElement => {
+  // Once per launch: removes unsaved photos and saved photos no survey refers to,
+  // such as a deleted survey's. Anything that can't be removed is retried next launch.
+  useEffect(() => {
+    cleanUpCapturePhotos();
+  }, []);
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="Tabs" component={Tabs} />
+      <Stack.Screen name="Assessment" component={AssessmentRoute} options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="PhotoTips" component={PhotoTipsRoute} options={SHEET} />
+      <Stack.Screen name="CantMeasure" component={CantMeasureRoute} options={SHEET} />
+      <Stack.Screen name="SignInAgain" component={SignInAgainRoute} />
+    </Stack.Navigator>
+  );
+};
 
 const useStyles = createStyles(t => ({
   screen: { flex: 1, backgroundColor: t.colors.bg },
