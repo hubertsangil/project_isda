@@ -38,6 +38,12 @@ export const typography = {
   /** Small print only — used in the HTML screens, not yet in the spec ramp table. */
   footnote: style(14, 20, '400'),
   caption: style(13, 18, '700', 0.06, { textTransform: 'uppercase' }),
+  /**
+   * Plain (not caps) 13 pt labels drawn in docs/screens/index.html: tab bar
+   * labels (500, 600 when active) and the water-colour scale ends. Not in the
+   * spec ramp table yet (DESIGN_SYSTEM §11).
+   */
+  label: style(13, 18, '500'),
 } as const satisfies Record<string, TextStyle>;
 
 export type TextVariant = keyof typeof typography;

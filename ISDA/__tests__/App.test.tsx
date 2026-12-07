@@ -4,10 +4,60 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import * as Keychain from 'react-native-keychain';
 import App from '../App';
+import { authService } from '../src/services/AuthService';
 
-test('renders correctly', async () => {
-  await ReactTestRenderer.act(() => {
-    ReactTestRenderer.create(<App />);
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
+);
+
+// Launch photo clean-up reads SQLite and the file system; it has its own tests.
+jest.mock('../src/services/capture/cleanUp', () => ({ cleanUpCapturePhotos: jest.fn(async () => ({ deleted: [], failed: [] })) }));
+
+// The tabs pull in camera and GPS natives; routing is what this test checks.
+jest.mock('../src/app/navigation/MainNavigator', () => ({
+  MainNavigator: () => {
+    const { Text: RNText } = require('react-native');
+    return <RNText>Main tabs</RNText>;
+  },
+}));
+
+const textOf = (tree: ReactTestRenderer.ReactTestRenderer) =>
+  JSON.stringify(tree.toJSON());
+
+async function renderApp() {
+  let tree!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    tree = ReactTestRenderer.create(<App />);
   });
+  return tree;
+}
+
+afterEach(async () => {
+  await Keychain.resetGenericPassword({ service: 'linaw.active-account' });
+  authService.stop();
+});
+
+test('signed out: opens on Welcome', async () => {
+  const tree = await renderApp();
+  expect(textOf(tree)).toContain('Get started');
+  expect(textOf(tree)).toContain('I already have an account');
+  expect(textOf(tree)).not.toContain('Main tabs');
+});
+
+test('stored account: opens the app without signing in again', async () => {
+  await Keychain.setGenericPassword(
+    'active-account',
+    JSON.stringify({
+      userId: 'user-1',
+      email: 'a@example.com',
+      cloudPaused: false,
+    }),
+    { service: 'linaw.active-account' },
+  );
+  const tree = await renderApp();
+  expect(textOf(tree)).toContain('Main tabs');
+  expect(textOf(tree)).not.toContain('Create an account');
 });

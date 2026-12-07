@@ -19,7 +19,9 @@
         "SET-06",
         "SET-07",
         "SET-08"
-      ]
+      ],
+      "blocked_by": [],
+      "order": 1
     },
     "C02": {
       "number": 85,
@@ -37,7 +39,9 @@
         "MOD-02",
         "MOD-03",
         "MOD-04"
-      ]
+      ],
+      "blocked_by": [],
+      "order": 2
     },
     "C03": {
       "number": 86,
@@ -57,14 +61,18 @@
         "POL-04",
         "POL-05",
         "POL-06"
-      ]
+      ],
+      "blocked_by": [
+        "C02"
+      ],
+      "order": 3
     },
     "C04": {
       "number": 87,
       "url": "https://github.com/hubertsangil/project_isda/issues/87",
       "title": "App shell and authentication",
       "start": "2026-12-06",
-      "target": "2026-12-07",
+      "target": "2026-12-06",
       "assignees": [
         "hubertsangil",
         "jimcsy"
@@ -77,13 +85,18 @@
         "AUTH-04",
         "AUTH-05",
         "AUTH-06"
-      ]
+      ],
+      "blocked_by": [
+        "C01",
+        "C03"
+      ],
+      "order": 5
     },
     "C05": {
       "number": 88,
       "url": "https://github.com/hubertsangil/project_isda/issues/88",
       "title": "Local database and data layer",
-      "start": "2026-12-06",
+      "start": "2026-12-07",
       "target": "2026-12-07",
       "assignees": [
         "NeoTato",
@@ -96,13 +109,17 @@
         "DATA-04",
         "DATA-05",
         "DATA-06"
-      ]
+      ],
+      "blocked_by": [
+        "C04"
+      ],
+      "order": 7
     },
     "C06": {
       "number": 89,
       "url": "https://github.com/hubertsangil/project_isda/issues/89",
       "title": "HSI scoring engine",
-      "start": "2026-12-06",
+      "start": "2026-12-07",
       "target": "2026-12-07",
       "assignees": [
         "NeoTato"
@@ -111,14 +128,18 @@
         "HSI-01",
         "HSI-02",
         "HSI-03"
-      ]
+      ],
+      "blocked_by": [
+        "C05"
+      ],
+      "order": 8
     },
     "C07": {
       "number": 90,
       "url": "https://github.com/hubertsangil/project_isda/issues/90",
       "title": "Camera and GPS capture",
       "start": "2026-12-06",
-      "target": "2026-12-07",
+      "target": "2026-12-06",
       "assignees": [
         "jimcsy",
         "hubertsangil",
@@ -130,14 +151,18 @@
         "CAP-03",
         "CAP-04",
         "CAP-05"
-      ]
+      ],
+      "blocked_by": [
+        "C01"
+      ],
+      "order": 4
     },
     "C08": {
       "number": 91,
       "url": "https://github.com/hubertsangil/project_isda/issues/91",
       "title": "Optical water analysis",
       "start": "2026-12-06",
-      "target": "2026-12-07",
+      "target": "2026-12-06",
       "assignees": [
         "jimcsy"
       ],
@@ -146,7 +171,12 @@
         "OPT-02",
         "OPT-03",
         "OPT-04"
-      ]
+      ],
+      "blocked_by": [
+        "C02",
+        "C07"
+      ],
+      "order": 6
     },
     "C09": {
       "number": 92,
@@ -164,7 +194,12 @@
         "FLOW-02",
         "FLOW-03",
         "FLOW-04"
-      ]
+      ],
+      "blocked_by": [
+        "C06",
+        "C08"
+      ],
+      "order": 9
     },
     "C10": {
       "number": 93,
@@ -181,13 +216,18 @@
         "REC-02",
         "REC-03",
         "REC-04"
-      ]
+      ],
+      "blocked_by": [
+        "C06",
+        "C07"
+      ],
+      "order": 10
     },
     "C11": {
       "number": 94,
       "url": "https://github.com/hubertsangil/project_isda/issues/94",
       "title": "Species profiles",
-      "start": "2026-12-07",
+      "start": "2026-12-08",
       "target": "2026-12-08",
       "assignees": [
         "jimcsy",
@@ -198,14 +238,18 @@
         "PROF-01",
         "PROF-02",
         "PROF-03"
-      ]
+      ],
+      "blocked_by": [
+        "C13"
+      ],
+      "order": 13
     },
     "C12": {
       "number": 95,
       "url": "https://github.com/hubertsangil/project_isda/issues/95",
       "title": "Offline map and GeoJSON export",
       "start": "2026-12-07",
-      "target": "2026-12-08",
+      "target": "2026-12-07",
       "assignees": [
         "hubertsangil",
         "NeoTato"
@@ -218,14 +262,18 @@
         "MAP-05",
         "EXP-01",
         "EXP-02"
-      ]
+      ],
+      "blocked_by": [
+        "C10"
+      ],
+      "order": 11
     },
     "C13": {
       "number": 96,
       "url": "https://github.com/hubertsangil/project_isda/issues/96",
       "title": "Cloud backup and sync",
       "start": "2026-12-07",
-      "target": "2026-12-08",
+      "target": "2026-12-07",
       "assignees": [
         "jimcsy",
         "hubertsangil",
@@ -241,7 +289,11 @@
         "SYNC-04",
         "SYNC-05",
         "SYNC-06"
-      ]
+      ],
+      "blocked_by": [
+        "C10"
+      ],
+      "order": 12
     },
     "C14": {
       "number": 97,
@@ -257,13 +309,17 @@
         "PRIV-01",
         "PRIV-02",
         "PRIV-03"
-      ]
+      ],
+      "blocked_by": [
+        "C13"
+      ],
+      "order": 14
     },
     "C15": {
       "number": 98,
       "url": "https://github.com/hubertsangil/project_isda/issues/98",
       "title": "UI polish and accessibility",
-      "start": "2026-12-07",
+      "start": "2026-12-08",
       "target": "2026-12-08",
       "assignees": [
         "hubertsangil"
@@ -271,7 +327,13 @@
       "replaces": [
         "UX-01",
         "UX-02"
-      ]
+      ],
+      "blocked_by": [
+        "C09",
+        "C11",
+        "C12"
+      ],
+      "order": 15
     },
     "C16": {
       "number": 99,
@@ -290,7 +352,14 @@
         "QA-03",
         "QA-04",
         "QA-05"
-      ]
+      ],
+      "blocked_by": [
+        "C09",
+        "C11",
+        "C12",
+        "C14"
+      ],
+      "order": 16
     },
     "C17": {
       "number": 100,
@@ -308,7 +377,12 @@
         "REL-02",
         "REL-03",
         "REL-04"
-      ]
+      ],
+      "blocked_by": [
+        "C15",
+        "C16"
+      ],
+      "order": 17
     }
   }
 }

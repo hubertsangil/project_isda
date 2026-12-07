@@ -71,6 +71,16 @@ export const suitabilityColors = {
   unsuitable: '#D55E00',
 } as const;
 
+/**
+ * Forel-Ule water colour scale, FU 1 (clear blue) → FU 21 (muddy brown).
+ * Data colours for the Welcome scale strip (01 — Welcome); never on chrome.
+ */
+export const forelUleScale = [
+  '#2158BC', '#316DC5', '#327CBB', '#4B80A0', '#568F96', '#6D9298', '#698C86',
+  '#759E72', '#7BA654', '#7DAE38', '#94B660', '#9DB55A', '#A5B249', '#A8A53E',
+  '#AE9B3B', '#B48F3A', '#B88338', '#A9773A', '#A16C3A', '#96603A', '#8C5434',
+] as const;
+
 /** Fixed colours that don't flip with the theme. */
 export const fixedColors = {
   white: '#FFFFFF',
