@@ -13,6 +13,9 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 );
 
+// Launch photo clean-up reads SQLite and the file system; it has its own tests.
+jest.mock('../src/services/capture/cleanUp', () => ({ cleanUpCapturePhotos: jest.fn(async () => ({ deleted: [], failed: [] })) }));
+
 // The tabs pull in camera and GPS natives; routing is what this test checks.
 jest.mock('../src/app/navigation/MainNavigator', () => ({
   MainNavigator: () => {

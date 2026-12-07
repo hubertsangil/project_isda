@@ -13,9 +13,10 @@ import {
 } from '../theme';
 import { Text } from './Text';
 import { Icon } from './Icon';
+import { GPS_ACCURACY_REQUIRED_M } from '../services/capture/gpsFix';
 
-/** Accuracy needed before a survey can be saved (PRD). */
-export const GPS_TARGET_M = 20;
+/** Accuracy needed before a survey can be saved (PRD); the rule itself lives in services/capture/gpsFix. */
+export const GPS_TARGET_M = GPS_ACCURACY_REQUIRED_M;
 /** Accuracy at which the bar starts filling (anything worse reads as nearly empty). */
 const GPS_FLOOR_M = 100;
 
