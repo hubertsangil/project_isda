@@ -1,25 +1,54 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, View } from 'react-native';
+import { ActionSheetIOS, Alert, Image, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, EmptyState, Text, TextField } from '../../components';
+import {
+  AssumedChip, Banner, Button, Card, EmptyState, SkeletonBlock, SuitabilityGlyph, Text, TextField,
+} from '../../components';
 import type {
   SurveyHistoryCursor, SurveyHistoryDetail, SurveyHistoryItem, SurveyHistorySource,
 } from '../../services/surveyHistoryV2';
-import { createStyles, radius, space } from '../../theme';
+import {
+  createStyles, formatScore, lanes, radius, space, suitability, touch, type SuitabilityClass,
+} from '../../theme';
 
-const classLabels: Record<string, string> = {
-  highly: 'Highly suitable',
-  moderately: 'Moderately suitable',
-  marginally: 'Marginally suitable',
-  unsuitable: 'Unsuitable',
-};
+const illuminationLabels: Record<string, string> = {sunny: 'Sunny', overcast: 'Overcast'};
+
+function isSuitabilityClass(value: string): value is SuitabilityClass {
+  return Object.prototype.hasOwnProperty.call(suitability, value);
+}
 
 function surveyTitle(item: SurveyHistoryItem) {
   return `${item.waterBodyType[0]?.toUpperCase() ?? ''}${item.waterBodyType.slice(1)} survey`;
 }
 
 function displayDate(value: string) {
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
+}
+
+function confirmDeletion(onConfirm: () => void) {
+  const title = 'Delete this survey?';
+  const message = 'This removes the survey and its results from this phone. If it was backed up, ' +
+    'the backup copy is deleted the next time the app connects. This can’t be undone.';
+  if (Platform.OS === 'ios') {
+    ActionSheetIOS.showActionSheetWithOptions(
+      {title, message, options: ['Delete survey', 'Keep survey'], destructiveButtonIndex: 0, cancelButtonIndex: 1},
+      index => { if (index === 0) onConfirm(); },
+    );
+  } else {
+    Alert.alert(title, message, [
+      {text: 'Keep survey', style: 'cancel'},
+      {text: 'Delete survey', style: 'destructive', onPress: onConfirm},
+    ]);
+  }
+}
+
+function HistorySkeleton() {
+  const s = useStyles();
+  return (
+    <View style={s.skeleton} accessible accessibilityRole="progressbar" accessibilityLabel="Loading surveys">
+      {[0, 1, 2, 3].map(i => <SkeletonBlock key={i} height={touch.primary} />)}
+    </View>
+  );
 }
 
 function Photo({ survey }: {survey: SurveyHistoryDetail}) {
@@ -27,22 +56,33 @@ function Photo({ survey }: {survey: SurveyHistoryDetail}) {
   const [failed, setFailed] = useState(false);
   if (survey.photoStatus !== 'present' || !survey.photoUri || failed) {
     return (
-      <Text variant="body" color="slate">
-        {survey.photoStatus === 'not_backed_up'
-          ? 'Photo unavailable. Backups exclude photos.'
-          : 'Photo missing from this phone.'}
-      </Text>
+      <View style={s.photoPlaceholder}>
+        <Text variant="body" color="slate">
+          {survey.photoStatus === 'not_backed_up'
+            ? 'Photo not available — backups don’t include photos'
+            : 'Photo not available on this phone'}
+        </Text>
+      </View>
     );
   }
   const uri = survey.photoUri.startsWith('/') ? `file://${survey.photoUri}` : survey.photoUri;
   return <Image source={{uri}} accessibilityLabel="Survey photo" style={s.photo} onError={() => setFailed(true)} />;
 }
 
-function Notes({survey, source}: {survey: SurveyHistoryDetail; source: SurveyHistorySource}) {
+function Notes({survey, source, onEditingChange}: {
+  survey: SurveyHistoryDetail;
+  source: SurveyHistorySource;
+  onEditingChange: (editing: boolean) => void;
+}) {
   const [saved, setSaved] = useState(survey.notes);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraftState] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function setDraft(value: string | null) {
+    setDraftState(value);
+    onEditingChange(value !== null);
+  }
 
   async function saveNotes() {
     if (draft === null || saving) return;
@@ -56,7 +96,7 @@ function Notes({survey, source}: {survey: SurveyHistoryDetail; source: SurveyHis
       setSaved(await source.updateNotes(survey.id, draft));
       setDraft(null);
     } catch {
-      setError('Couldn’t save notes. Try again.');
+      setError('Couldn’t save notes. Nothing was lost.');
     } finally {
       setSaving(false);
     }
@@ -67,13 +107,13 @@ function Notes({survey, source}: {survey: SurveyHistoryDetail; source: SurveyHis
       <Text variant="headline" accessibilityRole="header">Notes</Text>
       {draft === null ? (
         <>
-          <Text variant="body">{saved || 'No notes saved.'}</Text>
+          <Text variant="body" color={saved ? undefined : 'slate'}>{saved || 'No notes saved.'}</Text>
           <Button label="Edit notes" variant="plain" fit onPress={() => setDraft(saved ?? '')} />
         </>
       ) : (
         <>
           <TextField label="Survey notes" value={draft} onChangeText={value => {
-            setDraft(value);
+            setDraftState(value);
             setError(null);
           }} multiline editable={!saving} error={error} helper="Up to 500 characters" />
           <Button label="Save notes" busy={saving} onPress={saveNotes} />
@@ -88,11 +128,10 @@ function Notes({survey, source}: {survey: SurveyHistoryDetail; source: SurveyHis
 }
 
 function DeleteSurvey({onDelete}: {onDelete: () => Promise<void>}) {
-  const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(false);
 
-  async function confirmDelete() {
+  async function deleteSurvey() {
     if (deleting) return;
     setDeleting(true);
     setError(false);
@@ -100,26 +139,27 @@ function DeleteSurvey({onDelete}: {onDelete: () => Promise<void>}) {
       await onDelete();
     } catch {
       setError(true);
-    } finally {
       setDeleting(false);
     }
   }
 
-  return confirming ? (
-    <Card>
-      <Text variant="headline" accessibilityRole="header">Delete this survey?</Text>
-      <Text variant="body">
-        This removes the survey and its results from this phone. If the survey was backed up,
-        the app will request deletion from cloud backup when it connects.
-      </Text>
-      {error ? <Text variant="body" accessibilityRole="alert">Couldn’t delete this survey. Try again.</Text> : null}
-      <Button label="Confirm deletion" variant="destructive" busy={deleting} busyLabel="Deleting…" onPress={confirmDelete} />
-      <Button label="Keep survey" variant="plain" disabled={deleting} onPress={() => {
-        setConfirming(false);
-        setError(false);
-      }} />
-    </Card>
-  ) : <Button label="Delete survey" variant="destructive" onPress={() => setConfirming(true)} />;
+  return (
+    <>
+      {error ? <Banner tone="error" title="Couldn’t delete this survey." detail="Nothing was lost." /> : null}
+      <Button label="Delete survey" variant="destructive" busy={deleting} busyLabel="Deleting…"
+        onPress={() => confirmDeletion(deleteSurvey)} />
+    </>
+  );
+}
+
+function Condition({label, assumed}: {label: string; assumed: boolean}) {
+  const s = useStyles();
+  return (
+    <View style={s.condition}>
+      <Text variant="body" tabular>{label}</Text>
+      {assumed ? <AssumedChip /> : null}
+    </View>
+  );
 }
 
 function Details({survey, source, onDeleted}: {
@@ -128,6 +168,7 @@ function Details({survey, source, onDeleted}: {
   onDeleted: () => void;
 }) {
   const s = useStyles();
+  const [editingNotes, setEditingNotes] = useState(false);
   return (
     <>
       <Text variant="title2" accessibilityRole="header">{surveyTitle(survey)}</Text>
@@ -135,30 +176,44 @@ function Details({survey, source, onDeleted}: {
       <Card><Photo key={survey.id} survey={survey} /></Card>
       <Card>
         <Text variant="headline" accessibilityRole="header">Saved conditions</Text>
-        <Text variant="body">{survey.latitude.toFixed(5)}, {survey.longitude.toFixed(5)}</Text>
-        <Text variant="body">Temperature {survey.temperatureC} °C ({survey.temperatureSource})</Text>
-        <Text variant="body">Salinity {survey.salinityPpt} ppt ({survey.salinitySource})</Text>
-        <Text variant="body">Water colour FU {survey.fuClass} · Hue {survey.hueAngle}° · {survey.illumination}</Text>
+        <Text variant="body" tabular>{survey.latitude.toFixed(5)}, {survey.longitude.toFixed(5)}</Text>
+        <Condition label={`Temperature ${survey.temperatureC} °C`} assumed={survey.temperatureSource === 'assumed'} />
+        <Condition label={`Salinity ${survey.salinityPpt} ppt`} assumed={survey.salinitySource === 'assumed'} />
+        <Text variant="body" tabular>
+          Water colour FU {survey.fuClass} · Hue {survey.hueAngle}° · {illuminationLabels[survey.illumination] ?? survey.illumination}
+        </Text>
         <Text variant="callout" color="slate">Optical model {survey.opticsModelVersion}</Text>
       </Card>
       <Card>
         <Text variant="headline" accessibilityRole="header">Saved recommendations</Text>
         <Text variant="callout" color="slate">Scoring model {survey.hsiModelVersion}</Text>
-        {survey.results.map(result => (
-          <View key={result.speciesId} style={s.result}>
-            <Text variant="headline">{result.rank}. {result.name} · {result.score.toFixed(2)}</Text>
-            <Text variant="callout" color="slate">
-              {classLabels[result.suitability] ?? result.suitability} · Profile version {result.profileVersion}
-              {result.tied ? ' · Equally suitable' : ''}
-            </Text>
-          </View>
-        ))}
+        {survey.results.map(result => {
+          const cls = isSuitabilityClass(result.suitability) ? result.suitability : null;
+          return (
+            <View key={result.speciesId} style={s.result}>
+              <Text variant="subhead" tabular style={s.rank}>{result.rank}</Text>
+              {cls ? <SuitabilityGlyph cls={cls} size={24} /> : <View style={s.glyphLane} />}
+              <View style={s.resultText}>
+                <Text variant="headline">{result.name}</Text>
+                <Text variant="callout" color="slate">
+                  {cls ? suitability[cls].label : result.suitability}
+                  {result.tied ? ' · Equally suitable' : ''}
+                </Text>
+                <Text variant="callout" color="slate" tabular>
+                  Score {formatScore(result.score)} · Profile version {result.profileVersion}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
       </Card>
-      <Notes key={survey.id} survey={survey} source={source} />
-      <DeleteSurvey key={`delete-${survey.id}`} onDelete={async () => {
-        await source.deleteSurvey(survey.id);
-        onDeleted();
-      }} />
+      <Notes key={survey.id} survey={survey} source={source} onEditingChange={setEditingNotes} />
+      {editingNotes ? null : (
+        <DeleteSurvey key={`delete-${survey.id}`} onDelete={async () => {
+          await source.deleteSurvey(survey.id);
+          onDeleted();
+        }} />
+      )}
     </>
   );
 }
@@ -166,7 +221,10 @@ function Details({survey, source, onDeleted}: {
 type Request = { kind: 'list'; cursor?: SurveyHistoryCursor } | { kind: 'detail'; id: string };
 const initialRequest: Request = {kind: 'list'};
 
-export function SurveyHistoryScreen({ source }: {source: SurveyHistorySource}) {
+export function SurveyHistoryScreen({ source, onStartAssessment }: {
+  source: SurveyHistorySource;
+  onStartAssessment?: () => void;
+}) {
   const s = useStyles();
   const [selection, setSelection] = useState({source, request: initialRequest});
   const request = selection.source === source ? selection.request : initialRequest;
@@ -212,29 +270,40 @@ export function SurveyHistoryScreen({ source }: {source: SurveyHistorySource}) {
   }
 
   const showingDetail = request.kind === 'detail';
-  const isLoading = loading || loadedSource !== source;
+  // Loading another page keeps the surveys already shown in place.
+  const appending = request.kind === 'list' && request.cursor !== undefined && loadedSource === source;
+  const blocking = loadedSource !== source || (loading && !appending);
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
         <Text variant="largeTitle" accessibilityRole="header">Survey history</Text>
         {showingDetail ? <Button label="Back to surveys" variant="plain" fit onPress={() => open({kind: 'list'})} /> : null}
-        {isLoading ? (
-          <ActivityIndicator accessibilityLabel="Loading surveys" />
-        ) : failed ? (
-          <EmptyState title="Couldn’t load surveys" message="Try opening your saved surveys again."
-            actionLabel="Try again" onAction={() => open({...request})} />
+        {blocking ? (
+          <HistorySkeleton />
+        ) : failed && !appending ? (
+          <EmptyState
+            title={showingDetail ? 'Couldn’t open this survey' : 'Couldn’t load surveys'}
+            message="Your saved surveys are still on this phone."
+            actionLabel={showingDetail ? 'Open survey' : 'Reload surveys'}
+            onAction={() => open({...request})} />
         ) : showingDetail ? (
           detail ? <Details survey={detail} source={source} onDeleted={() => open({kind: 'list'})} />
             : <EmptyState title="Survey unavailable" message="This survey couldn’t be opened." />
         ) : items.length === 0 ? (
-          <EmptyState title="No saved surveys" message="Completed assessments will appear here." />
+          <EmptyState onAction={onStartAssessment} />
         ) : (
           <>
             {items.map(item => (
               <Button key={item.id} label={`${surveyTitle(item)} · ${displayDate(item.capturedAt)}`}
                 variant="secondary" onPress={() => open({kind: 'detail', id: item.id})} />
             ))}
-            {next ? <Button label="Load more surveys" variant="plain" onPress={() => open({kind: 'list', cursor: next})} /> : null}
+            {failed ? (
+              <Banner tone="error" title="Couldn’t load more surveys." detail="The surveys above are unchanged."
+                action={{label: 'Load more surveys', onPress: () => open({...request})}} />
+            ) : next ? (
+              <Button label="Load more surveys" variant="plain" busy={loading} busyLabel="Loading…"
+                onPress={() => open({kind: 'list', cursor: next})} />
+            ) : null}
           </>
         )}
       </ScrollView>
@@ -245,6 +314,15 @@ export function SurveyHistoryScreen({ source }: {source: SurveyHistorySource}) {
 const useStyles = createStyles(theme => ({
   screen: {flex: 1, backgroundColor: theme.colors.bg},
   content: {padding: space.gutter, gap: space[12]},
-  result: {gap: space[4]},
+  skeleton: {gap: space[12]},
+  condition: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[8]},
+  result: {flexDirection: 'row', alignItems: 'flex-start', gap: space[8]},
+  rank: {width: lanes.rank},
+  glyphLane: {width: lanes.glyph},
+  resultText: {flex: 1, gap: space[4]},
   photo: {width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card},
+  photoPlaceholder: {
+    width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card, justifyContent: 'center',
+    padding: space[16], backgroundColor: theme.colors.surface,
+  },
 }));
