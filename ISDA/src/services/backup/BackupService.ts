@@ -30,6 +30,11 @@ export interface BackupSettings {
   lastSuccessAt: string | null;
   /** Backups were cleared from another phone, so backup was turned off here. */
   clearedElsewhere: boolean;
+  /**
+   * The cloud was cleared but this phone's surveys haven't been reset to
+   * never-uploaded yet (§6.3). Kept until the reset succeeds, so it is retried.
+   */
+  resetPending: boolean;
 }
 
 export const DEFAULT_BACKUP_SETTINGS: BackupSettings = Object.freeze({
@@ -37,6 +42,7 @@ export const DEFAULT_BACKUP_SETTINGS: BackupSettings = Object.freeze({
   epoch: null,
   lastSuccessAt: null,
   clearedElsewhere: false,
+  resetPending: false,
 });
 
 export type BackupErrorKind =
@@ -100,6 +106,7 @@ export function parseBackupSettings(raw: string | null): BackupSettings {
       lastSuccessAt:
         typeof lastSuccessAt === 'string' && Number.isFinite(Date.parse(lastSuccessAt)) ? lastSuccessAt : null,
       clearedElsewhere: value.clearedElsewhere === true,
+      resetPending: value.resetPending === true,
     };
   } catch {
     return DEFAULT_BACKUP_SETTINGS;
@@ -125,6 +132,7 @@ export class BackupService {
   private settings = new Map<string, BackupSettings>();
   private loading = new Map<string, Promise<BackupSettings>>();
   private busy = new Set<string>();
+  private resetting = new Map<string, Promise<boolean>>();
   private listeners = new Set<Listener>();
 
   constructor(private readonly deps: BackupServiceDeps) {}
@@ -164,6 +172,8 @@ export class BackupService {
           if (!this.settings.has(userId)) {
             this.settings.set(userId, value);
             this.emit();
+            // A reset left over from an earlier clear (app closed, database error).
+            if (value.resetPending) this.finishPendingReset(userId).catch(() => undefined);
           }
           return this.settings.get(userId) as BackupSettings;
         });
@@ -180,6 +190,8 @@ export class BackupService {
     return this.withCloud('backup_account', async (account, data) => {
       const epoch = epochFrom(data);
       if (epoch === null) return { ok: false, error: 'unknown' };
+      // Uploads must not start from sync state that predates a clear.
+      if (!(await this.finishPendingReset(account.userId))) return { ok: false, error: 'storage' };
       const current = await this.load(account.userId);
       return this.save(account.userId, { ...current, enabled: true, epoch, clearedElsewhere: false });
     });
@@ -206,10 +218,12 @@ export class BackupService {
         epoch,
         lastSuccessAt: null,
         clearedElsewhere: false,
+        resetPending: this.deps.onCloudCleared !== undefined,
       });
-      // The cloud is already cleared: a local reset that fails is retried by the
-      // sync worker, which gets backup_cleared on its next call.
-      await this.deps.onCloudCleared?.(account.userId).catch(() => undefined);
+      // The cloud is already cleared, so this reports success either way. The
+      // reset is recorded as pending first; if it fails it is retried on the
+      // next load, a repeat clear notice, or before backup is turned on again.
+      await this.finishPendingReset(account.userId, !saved.ok);
       return saved;
     });
   }
@@ -221,10 +235,45 @@ export class BackupService {
    */
   async markClearedElsewhere(userId: string, epoch: number): Promise<BackupResult> {
     const current = await this.load(userId);
-    if (current.epoch !== null && epoch <= current.epoch && !current.enabled) return { ok: true };
-    const saved = await this.save(userId, { enabled: false, epoch, lastSuccessAt: null, clearedElsewhere: true });
-    await this.deps.onCloudCleared?.(userId).catch(() => undefined);
+    if (current.epoch !== null && epoch <= current.epoch && !current.enabled) {
+      // Already handled; finish the local reset if it failed last time.
+      await this.finishPendingReset(userId);
+      return { ok: true };
+    }
+    const saved = await this.save(userId, {
+      enabled: false,
+      epoch,
+      lastSuccessAt: null,
+      clearedElsewhere: true,
+      resetPending: this.deps.onCloudCleared !== undefined,
+    });
+    await this.finishPendingReset(userId, !saved.ok);
     return saved;
+  }
+
+  /**
+   * Runs the local reset (§6.3) if one is pending for the account, then clears
+   * the flag. True when nothing is left to do. `force` runs it even though the
+   * pending flag couldn't be saved.
+   */
+  finishPendingReset(userId: string, force = false): Promise<boolean> {
+    const running = this.resetting.get(userId);
+    if (running) return running;
+    const run = (async (): Promise<boolean> => {
+      const current = await this.load(userId);
+      const reset = this.deps.onCloudCleared;
+      if (!reset || (!current.resetPending && !force)) return true;
+      try {
+        await reset(userId);
+      } catch {
+        return false;
+      }
+      const latest = this.getSettings(userId);
+      if (!latest.resetPending) return true;
+      return (await this.save(userId, { ...latest, resetPending: false })).ok;
+    })().finally(() => this.resetting.delete(userId));
+    this.resetting.set(userId, run);
+    return run;
   }
 
   /** Forgets the account's settings on this phone ("Remove from this phone", §1.3). */
