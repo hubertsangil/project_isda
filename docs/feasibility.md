@@ -16,7 +16,7 @@ Baseline inspected: `ISDA/package.json`, `ISDA/android/build.gradle`, `ISDA/ios/
 | Database | `@op-engineering/op-sqlite ^19.0.7` | Native C++/JSI SQLite binding; requires native build verification. |
 | Camera | `react-native-vision-camera ^5.2.5` | Native camera + frame processor; API compatibility with RN 0.88 tracked in `CAP-01`. |
 | Graphics / ROI | `@shopify/react-native-skia ^2.14.0` | Native Skia binary; requires native build verification. |
-| Maps | `@maplibre/maplibre-react-native ^11.5.2` | Native MapLibre SDK; offline tile provider selection tracked in `MAP-01`. |
+| Maps | `@maplibre/maplibre-react-native ^11.5.2` | Native MapLibre SDK with OpenFreeMap tiles; provider terms and offline limits in [MAP_PROVIDER.md](MAP_PROVIDER.md). |
 | Auth / Storage / Net | `@supabase/supabase-js ^2.120.0`, `react-native-keychain ^11.0.0`, `@react-native-community/netinfo ^12.0.1`, `react-native-url-polyfill ^4.0.0` | Runtime config mechanism tracked in `SET-04`. |
 | Location / FS / Share | `@react-native-community/geolocation ^3.4.0`, `react-native-fs ^2.20.0`, `react-native-share ^12.3.1` | Requires Android/iOS runtime permissions and native linking. |
 
