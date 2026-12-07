@@ -11,7 +11,9 @@ let mockCameraStatus = 'authorized';
 jest.mock('react-native-vision-camera', () => {
   const mockReact = require('react');
   return {
-    Camera: (props: object) => mockReact.createElement('Camera', props),
+    NativePreviewView: (props: object) => mockReact.createElement('Camera', props),
+    useCamera: jest.fn(),
+    usePreviewOutput: () => ({}),
     useCameraDevice: () => ({ id: 'back' }),
     usePhotoOutput: () => ({ capturePhotoToFile: jest.fn() }),
     VisionCamera: {

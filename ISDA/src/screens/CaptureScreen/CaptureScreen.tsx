@@ -16,7 +16,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, useCameraDevice, usePhotoOutput } from 'react-native-vision-camera';
+import { NativePreviewView, useCamera, useCameraDevice, usePhotoOutput, usePreviewOutput } from 'react-native-vision-camera';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ActionBar,
@@ -52,6 +52,8 @@ import {
   type LocationAccess,
 } from '../../services/capture/permissions';
 import { type CaptureMetadata, type PreviewGeometry } from '../../services/capture/captureMetadata';
+import { analyseCapturedPhoto, captureSizes } from '../../services/analyseCapturedPhoto';
+import type { Illumination, OpticalResult } from '../../services/opticalAnalysis';
 import { adoptCapture, discardPending, toUri } from '../../services/capture/photoStore';
 
 interface Capture {
@@ -65,6 +67,7 @@ interface Capture {
   savedPath: string | null;
   photo: CaptureMetadata['photo'];
   geometry: PreviewGeometry;
+  previewStream: PreviewGeometry['preview'] | undefined;
   /** The fix pinned to this photo. Null until a matching precise fix arrives. */
   fix: GpsFix | null;
 }
@@ -105,6 +108,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
   const device = useCameraDevice('back');
   const camera = useCameraAccess();
   const photoOutput = usePhotoOutput({ quality: 1 });
+  const previewOutput = usePreviewOutput();
 
   const [phase, setPhase] = useState<Phase>('camera');
   const [capture, setCapture] = useState<Capture | null>(null);
@@ -160,6 +164,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
     // Snapshot the preview at the shutter press: a rotation or relayout during the
     // awaits below must not change the frame #91 crops from.
     const geometry = geometryRef.current;
+    const previewStream = previewOutput.currentResolution;
     try {
       const file = await photoOutput.capturePhotoToFile({ flashMode: 'off', enableShutterSound: true }, {});
       const surveyId = uuidv4();
@@ -172,6 +177,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
         savedPath: null,
         photo: { width: file.width, height: file.height, orientation: file.orientation, isMirrored: file.isMirrored },
         geometry,
+        previewStream,
         fix: current && fixMatchesCapture(current, shutterAt, Date.now()) ? current : null,
       });
       setPhase('review');
@@ -181,7 +187,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
     } finally {
       setCapturing(false);
     }
-  }, [capturing, photoOutput]);
+  }, [capturing, photoOutput, previewOutput]);
 
   // Saving is held until the assessment flow (#92) hands over the optical readings
   // (#91) and the confirmed conditions that a v2 survey requires. It will commit the
@@ -237,6 +243,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
       hasDevice={device !== undefined && camera.access === 'granted'}
       active={phase === 'camera'}
       photoOutput={photoOutput}
+      previewOutput={previewOutput}
       gpsAccuracy={chipAccuracy(gps)}
       problem={problem}
       capturing={capturing}
@@ -258,10 +265,25 @@ const CAMERA_HINTS: Record<Exclude<LocationProblem, null>, string> = {
   timedOut: 'Still finding your location. You can take the photo now.',
 };
 
+function CapturePreview({ active, photoOutput, previewOutput }: {
+  active: boolean;
+  photoOutput: ReturnType<typeof usePhotoOutput>;
+  previewOutput: ReturnType<typeof usePreviewOutput>;
+}) {
+  useCamera({
+    device: 'back',
+    isActive: active,
+    outputs: [previewOutput, photoOutput],
+    orientationSource: 'interface',
+  });
+  return <NativePreviewView style={StyleSheet.absoluteFill} previewOutput={previewOutput} resizeMode="cover" />;
+}
+
 function CameraView({
   hasDevice,
   active,
   photoOutput,
+  previewOutput,
   gpsAccuracy,
   problem,
   capturing,
@@ -274,6 +296,7 @@ function CameraView({
   hasDevice: boolean;
   active: boolean;
   photoOutput: ReturnType<typeof usePhotoOutput>;
+  previewOutput: ReturnType<typeof usePreviewOutput>;
   gpsAccuracy: number | null;
   problem: LocationProblem;
   capturing: boolean;
@@ -314,13 +337,7 @@ function CameraView({
   return (
     <View style={cameraStyles.screen} onLayout={e => report('screen', e.nativeEvent.layout)}>
       {hasDevice ? (
-        <Camera
-          style={StyleSheet.absoluteFill}
-          device="back"
-          isActive={active}
-          outputs={[photoOutput]}
-          resizeMode="cover"
-        />
+        <CapturePreview active={active} photoOutput={photoOutput} previewOutput={previewOutput} />
       ) : null}
 
       <View style={[cameraStyles.top, { paddingTop: insets.top + space[4] }]}>
@@ -491,6 +508,13 @@ function reviewBanner({
   return { tone: 'warning', title: 'Not saved yet' };
 }
 
+const OPTICAL_RETAKE_MESSAGES: Record<Extract<OpticalResult, { ok: false }>['reason'], string> = {
+  glare: 'Too much glare. Retake with the sun behind you.',
+  dark: 'The photo is too dark. Retake in better light.',
+  no_valid_water: 'Couldn’t read the water colour. Retake with the reticle over water.',
+  region_too_small: 'The analysed area is too small. Retake the photo.',
+};
+
 function Review({
   capture,
   gps,
@@ -512,6 +536,52 @@ function Review({
   const fix = capture.fix;
   const banner = reviewBanner({ problem, locationAccess, windowClosed, located: fix !== null, onKeepTrying });
   const searchingFix = gps.fix;
+  const [analysing, setAnalysing] = useState(false);
+  const analysingRef = useRef(false);
+  const [opticalMessage, setOpticalMessage] = useState<string | null>(null);
+
+  async function analyse(illumination: Illumination) {
+    if (analysingRef.current) return;
+    const { photo, geometry, previewStream } = capture;
+    if (!previewStream || !geometry.reticle || photo.isMirrored) {
+      setOpticalMessage('Couldn’t align the reticle with this photo. Retake the photo.');
+      return;
+    }
+    const sizes = captureSizes(photo, previewStream);
+    analysingRef.current = true;
+    setAnalysing(true);
+    setOpticalMessage(null);
+    try {
+      const result = await analyseCapturedPhoto({
+        path: capture.pendingPath,
+        preview: geometry.preview,
+        ...sizes,
+        reticle: geometry.reticle,
+        illumination,
+      });
+      setOpticalMessage(result.optics.ok
+        ? `Water colour FU ${result.optics.fuClass} · Hue ${result.optics.hueAngle.toFixed(1)}°`
+        : OPTICAL_RETAKE_MESSAGES[result.optics.reason]);
+      if (__DEV__) console.info('Optical processing', {
+        decodeMs: result.decodeMs,
+        analysisMs: result.analysisMs,
+        accepted: result.optics.ok,
+        rejection: result.optics.ok ? undefined : result.optics.reason,
+        image: sizes.orientedPhoto,
+        region: result.region,
+      });
+    } catch (error) {
+      if (__DEV__) console.info('Optical photo failed', {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        ...sizes,
+      });
+      setOpticalMessage('Couldn’t read this photo. Retake the photo.');
+    } finally {
+      analysingRef.current = false;
+      setAnalysing(false);
+    }
+  }
+
   return (
     <View style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
@@ -545,10 +615,17 @@ function Review({
           />
           <SummaryRow icon="clock" title={formatTime(capture.shutterAt)} detail="Photo taken" last />
         </Card>
+        <Card>
+          <Text variant="headline">Sky conditions</Text>
+          <Button label="Sunny" variant="secondary" disabled={analysing} onPress={() => analyse('sunny')} />
+          <Button label="Overcast" variant="secondary" disabled={analysing} onPress={() => analyse('overcast')} />
+          {analysing ? <Text variant="body" accessibilityLiveRegion="polite">Analysing water colour…</Text> : null}
+          {opticalMessage ? <Text variant="body" accessibilityLiveRegion="polite">{opticalMessage}</Text> : null}
+        </Card>
       </ScrollView>
 
       <ActionBar
-        secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} />}
+        secondary={<Button label="Retake" variant="secondary" fit disabled={analysing} onPress={onRetake} />}
         primary={<Button label="Save survey" disabled />}
       />
     </View>
