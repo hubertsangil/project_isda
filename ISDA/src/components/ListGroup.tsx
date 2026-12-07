@@ -1,6 +1,6 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
-import { createStyles, hairline, radius, shape, space, touch, type ColorRoles } from '../theme';
+import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
+import { createStyles, hairline, radius, shape, space, touch, useTheme, type ColorRoles } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -54,13 +54,20 @@ export interface ListRowProps {
   /** Centred action row, e.g. "Sign out" (accent) or "Delete account" (destructive). */
   action?: 'accent' | 'destructive';
   onPress?: () => void;
+  /**
+   * Trailing switch (11 — Settings, "Back up survey records"). On uses the accent
+   * (an active state); off is the platform track. `busy` swaps it for a spinner
+   * while the change waits on the network, so it can't be flipped twice.
+   */
+  toggle?: { value: boolean; onValueChange: (value: boolean) => void; disabled?: boolean; busy?: boolean };
   accessibilityHint?: string;
   /** Set by ListGroup. */
   separator?: boolean;
 }
 
-export function ListRow({ title, value, chevron, action, onPress, accessibilityHint, separator }: ListRowProps) {
+export function ListRow({ title, value, chevron, action, onPress, toggle, accessibilityHint, separator }: ListRowProps) {
   const s = useStyles();
+  const { colors } = useTheme();
   const color: keyof ColorRoles = action === 'destructive' ? 'destructive' : action ? 'accent' : 'ink';
   const content = (
     <>
@@ -73,6 +80,20 @@ export function ListRow({ title, value, chevron, action, onPress, accessibilityH
         </Text>
       ) : null}
       {chevron ? <Icon name="chevronRight" size={20} color="slate" /> : null}
+      {toggle?.busy ? (
+        <View style={s.switchSlot} accessibilityLabel={`${title}, updating`}>
+          <ActivityIndicator />
+        </View>
+      ) : toggle ? (
+        <Switch
+          accessibilityLabel={title}
+          accessibilityHint={accessibilityHint}
+          value={toggle.value}
+          disabled={toggle.disabled}
+          onValueChange={toggle.onValueChange}
+          trackColor={{ true: colors.accent }}
+        />
+      ) : null}
     </>
   );
   const rowStyle = [s.row, action ? s.centered : null, separator ? s.separator : null];
@@ -105,4 +126,6 @@ const useStyles = createStyles(t => ({
   separator: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
   pressed: { backgroundColor: t.colors.pressed },
   title: { flex: 1 },
+  // Same footprint as a platform switch, so the row doesn't jump while busy.
+  switchSlot: { minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
 }));

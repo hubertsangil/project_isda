@@ -1,9 +1,11 @@
 /**
  * SettingsScreen - 11 Settings (docs/screens/index.html): a grouped list on the
  * surface page. Account, field help, About, then Sign out kept apart.
- * Backup, offline maps, haptics and Delete account join with their features
- * (SYNC-01, MAP-01–05, PRIV-01); nothing here is a control that does nothing.
- * Sign out follows DATA_POLICY §1.3 and its §6 dialog copy.
+ * Offline maps, haptics, Restore and Delete account join with their features
+ * (MAP-01–05, #96 restore, PRIV-01); nothing here is a control that does nothing.
+ * Backup is off by default and turned on only after the opt-in dialog
+ * (DATA_POLICY §6.2); clearing cloud backups follows §6.3. Sign out follows §1.3.
+ * Dialog copy is DATA_POLICY §6.7.
  */
 
 import React, { useState } from 'react';
@@ -12,6 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banner, ListGroup, ListRow, Text } from '../../components';
 import { createStyles, inset, radius, space, touch } from '../../theme';
 import { useAuthService, useAuthState } from '../../app/auth/AuthProvider';
+import { useBackup } from '../../app/backup/useBackup';
+import type { BackupErrorKind } from '../../services/backup/BackupService';
 import { version } from '../../../package.json';
 
 const SIGN_OUT_MESSAGE =
@@ -39,6 +43,81 @@ function confirmSignOut(): Promise<boolean> {
   });
 }
 
+const BACKUP_OPT_IN_MESSAGE =
+  'Linaw will upload your surveys’ locations, times, values, notes and results to your account, so you can restore them on another phone. Photos are never uploaded. You can turn this off at any time. Turning it off doesn’t delete what’s already backed up.';
+
+const CLEAR_BACKUPS_MESSAGE =
+  'This deletes all your backed-up surveys from the cloud and turns backup off on every phone signed in to this account. Surveys on your phones aren’t affected. This can’t be undone.';
+
+export const CLEARED_ELSEWHERE_MESSAGE =
+  'Cloud backups for this account were deleted from another device. Backup is now off on this phone. Your surveys here haven’t changed.';
+
+/** Opt-in dialog (§6.7). Resolves true when the user taps Turn on backup. */
+function confirmBackupOptIn(): Promise<boolean> {
+  return new Promise(resolve => {
+    Alert.alert(
+      'Back up surveys?',
+      BACKUP_OPT_IN_MESSAGE,
+      [
+        { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Turn on backup', onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
+  });
+}
+
+/** Destructive confirmation (§6.7): an action sheet on iOS, a dialog on Android. */
+function confirmClearBackups(): Promise<boolean> {
+  return new Promise(resolve => {
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: 'Delete cloud backups?',
+          message: CLEAR_BACKUPS_MESSAGE,
+          options: ['Delete cloud backups', 'Cancel'],
+          destructiveButtonIndex: 0,
+          cancelButtonIndex: 1,
+        },
+        index => resolve(index === 0),
+      );
+      return;
+    }
+    Alert.alert(
+      'Delete cloud backups?',
+      CLEAR_BACKUPS_MESSAGE,
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Delete cloud backups', style: 'destructive', onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
+  });
+}
+
+/** What went wrong, in plain words. Every failure here leaves things as they were. */
+function backupErrorDetail(kind: BackupErrorKind): string {
+  switch (kind) {
+    case 'network':
+      return 'Connect to the internet and try once more. Nothing was changed.';
+    case 'cloudPaused':
+      return 'Sign in again first. Your surveys on this phone are safe.';
+    case 'notConfigured':
+      return 'Backup isn’t available in this version of Linaw.';
+    case 'storage':
+      return 'This phone couldn’t save the setting. Nothing was changed.';
+    case 'accountChanged':
+      return 'The signed-in account changed. Nothing was changed.';
+    default:
+      return 'Something went wrong. Nothing was changed.';
+  }
+}
+
+function formatLastBackup(iso: string | null): string {
+  if (!iso) return 'Not yet';
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 export const SettingsScreen = ({
   onSignInAgain,
   onPhotoTips,
@@ -55,6 +134,28 @@ export const SettingsScreen = ({
   const state = useAuthState();
   const account = state.status === 'signedIn' ? state.account : null;
   const [signingOut, setSigningOut] = useState(false);
+  const backup = useBackup(account?.userId ?? null);
+  const [backupError, setBackupError] = useState<{ title: string; kind: BackupErrorKind } | null>(null);
+
+  const handleBackupToggle = async (next: boolean): Promise<void> => {
+    if (backup.busy) return;
+    setBackupError(null);
+    if (!next) {
+      const result = await backup.service.disable();
+      if (!result.ok) setBackupError({ title: 'Couldn’t turn off backup.', kind: result.error });
+      return;
+    }
+    if (!(await confirmBackupOptIn())) return;
+    const result = await backup.service.enable();
+    if (!result.ok) setBackupError({ title: 'Couldn’t turn on backup.', kind: result.error });
+  };
+
+  const handleClearBackups = async (): Promise<void> => {
+    if (backup.busy || !(await confirmClearBackups())) return;
+    setBackupError(null);
+    const result = await backup.service.clearCloud();
+    if (!result.ok) setBackupError({ title: 'Couldn’t delete cloud backups.', kind: result.error });
+  };
 
   const handleSignOut = async (): Promise<void> => {
     if (signingOut || !(await confirmSignOut())) return;
@@ -104,6 +205,49 @@ export const SettingsScreen = ({
           />
         ) : null}
 
+        {account && backup.settings.clearedElsewhere ? (
+          <Banner
+            tone="warning"
+            title="Backup is off on this phone."
+            detail={CLEARED_ELSEWHERE_MESSAGE}
+            action={{ label: 'OK', onPress: () => backup.service.dismissClearedNotice(account.userId) }}
+          />
+        ) : null}
+
+        {backupError ? (
+          <Banner tone="error" title={backupError.title} detail={backupErrorDetail(backupError.kind)} />
+        ) : null}
+
+        {account ? (
+          <ListGroup
+            label="Backup"
+            footer={
+              backup.settings.enabled
+                ? 'Photos are never backed up — only your survey records. Turning backup off doesn’t delete what’s already backed up.'
+                : 'Off by default. Photos are never backed up — only your survey records, and only when you turn this on.'
+            }
+          >
+            <ListRow
+              title="Back up survey records"
+              toggle={{
+                value: backup.settings.enabled,
+                onValueChange: handleBackupToggle,
+                busy: backup.busy,
+                // Turning on needs the cloud; turning off always works.
+                disabled: !backup.loaded || (!backup.settings.enabled && account.cloudPaused),
+              }}
+              accessibilityHint={
+                backup.settings.enabled
+                  ? 'Stops future uploads. Doesn’t delete what’s already backed up.'
+                  : 'Asks before uploading. Photos are never uploaded.'
+              }
+            />
+            {backup.settings.enabled ? (
+              <ListRow title="Last backup" value={formatLastBackup(backup.settings.lastSuccessAt)} />
+            ) : null}
+          </ListGroup>
+        ) : null}
+
         {onPhotoTips ? (
           <ListGroup label="In the field">
             <ListRow title="Photo tips" chevron onPress={onPhotoTips} />
@@ -113,6 +257,17 @@ export const SettingsScreen = ({
         {onCantMeasure ? (
           <ListGroup label="About">
             <ListRow title="What Linaw can’t measure" chevron onPress={onCantMeasure} />
+          </ListGroup>
+        ) : null}
+
+        {account && backup.settings.epoch !== null ? (
+          <ListGroup footer="Removes backups from the cloud only. Surveys on your phones stay.">
+            <ListRow
+              title="Delete cloud backups"
+              action="destructive"
+              onPress={backup.busy ? undefined : handleClearBackups}
+              accessibilityHint="Needs internet. Turns backup off on every phone signed in to this account."
+            />
           </ListGroup>
         ) : null}
 

@@ -153,31 +153,10 @@ export const subscribeToSurveyBackups = (callback: (payload: any) => void) => {
     .subscribe();
 };
 
-// RLS Policies (these are SQL to run in Supabase dashboard)
-/*
--- Enable RLS on tables
-ALTER TABLE survey_backups ENABLE ROW LEVEL SECURITY;
-ALTER TABLE species_profiles ENABLE ROW LEVEL SECURITY;
-
--- Survey backups policies
--- Users can only see their own backups
-CREATE POLICY "Users can view own survey backups" ON survey_backups
-  FOR SELECT USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can insert own survey backups" ON survey_backups
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "Users can update own survey backups" ON survey_backups
-  FOR UPDATE USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can delete own survey backups" ON survey_backups
-  FOR DELETE USING (auth.uid() = user_id);
-
--- Species profiles policies (read-only for authenticated users)
-CREATE POLICY "Authenticated users can view species profiles" ON species_profiles
-  FOR SELECT USING (auth.role() = 'authenticated');
-
--- Admin policies would be added separately for managing species_profiles
-*/
+// The cloud schema, RLS policies and backup functions live in supabase/migrations
+// (#96). Clients cannot write survey_backups directly: uploads, deletions and clearing
+// go through the backup_* RPC functions described in supabase/README.md, so the
+// direct upsert/delete helpers above stop working once those migrations are applied
+// and are replaced by the sync worker.
 
 export default supabase;
