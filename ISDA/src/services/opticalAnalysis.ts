@@ -29,6 +29,11 @@ const hueLimits = [
   39.769, 34.906, 30.439, 26.337, 22.741,
 ];
 
+export function fuClassFromHue(hue: number): number {
+  const index = hueLimits.findIndex(limit => hue > limit);
+  return index === -1 ? 21 : index + 1;
+}
+
 function multiply(matrix: Matrix, [x, y, z]: Vector): Vector {
   const dot = ([a, b, c]: Vector) => a * x + b * y + c * z;
   return [dot(matrix[0]), dot(matrix[1]), dot(matrix[2])];
@@ -40,12 +45,33 @@ function adaptationScale(white: Vector): Vector {
   return [target[0] / source[0], target[1] / source[1], target[2] / source[2]];
 }
 
+function adaptedRgbMatrix(white: Vector): Matrix {
+  const [scaleL, scaleM, scaleS] = adaptationScale(white);
+  const convert = (rgb: Vector) => {
+    const [l, m, s] = multiply(bradford, multiply(srgbToXyz, rgb));
+    return multiply(inverseBradford, [l * scaleL, m * scaleM, s * scaleS]);
+  };
+  const red = convert([1, 0, 0]);
+  const green = convert([0, 1, 0]);
+  const blue = convert([0, 0, 1]);
+  return [
+    [red[0], green[0], blue[0]],
+    [red[1], green[1], blue[1]],
+    [red[2], green[2], blue[2]],
+  ];
+}
+
+const adaptedRgb: Record<Illumination, Matrix> = {
+  sunny: adaptedRgbMatrix(sourceWhite.sunny),
+  overcast: adaptedRgbMatrix(sourceWhite.overcast),
+};
+
 const channelToLinear = Array.from({length: 256}, (_, channel) => {
   const value = channel / 255;
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 });
 
-function percentile(sorted: number[], fraction: number): number {
+function percentile(sorted: Float64Array, fraction: number): number {
   const rank = fraction * (sorted.length - 1);
   const lower = Math.floor(rank);
   const upper = Math.min(lower + 1, sorted.length - 1);
@@ -61,9 +87,10 @@ interface OpticalMetrics {
 
 export type OpticalResult = OpticalMetrics & (
   | {ok: true; fuClass: number; hueAngle: number}
-  | {ok: false; reason: 'glare' | 'dark' | 'no_valid_water'}
+  | {ok: false; reason: 'glare' | 'dark' | 'no_valid_water' | 'region_too_small'}
 );
 
+/** imageWidth is the orientation-corrected full frame width at the same pixel scale as the ROI. */
 export function analyseRgba(
   pixels: Uint8Array,
   width: number,
@@ -72,9 +99,13 @@ export function analyseRgba(
   illumination: Illumination,
 ): OpticalResult {
   if (![width, height, imageWidth].every(size => Number.isSafeInteger(size) && size > 0) ||
-    pixels.length !== width * height * 4) {
+    imageWidth < width || pixels.length !== width * height * 4) {
     throw new Error('Invalid sRGB region dimensions');
   }
+  const scaledTile = 41 * imageWidth / 4608;
+  const floor = Math.floor(scaledTile);
+  const roundedTile = scaledTile - floor === 0.5 ? floor + floor % 2 : Math.round(scaledTile);
+  const tileSize = Math.max(16, roundedTile);
   let glareCount = 0;
   let darkCount = 0;
   for (let offset = 0; offset < pixels.length; offset += 4) {
@@ -82,7 +113,8 @@ export function analyseRgba(
     const green = pixels[offset + 1];
     const blue = pixels[offset + 2];
     if (Math.max(red, green, blue) === 255) glareCount += 1;
-    if (Math.min(red, green, blue) === 0) darkCount += 1;
+    // optics-wacodi-1 treats a clipped low channel as unreliable, even in saturated pixels.
+    if (red === 0 || green === 0 || blue === 0) darkCount += 1;
   }
   const metrics: OpticalMetrics = {
     glareRatio: glareCount / (width * height),
@@ -90,16 +122,20 @@ export function analyseRgba(
     illumination,
     opticsModelVersion: OPTICS_MODEL_VERSION,
   };
+  if (width < tileSize || height < tileSize) {
+    return {...metrics, ok: false, reason: 'region_too_small'};
+  }
   if (metrics.glareRatio > 0.4) return {...metrics, ok: false, reason: 'glare'};
   if (metrics.darkRatio > 0.4) return {...metrics, ok: false, reason: 'dark'};
 
-  const [scaleL, scaleM, scaleS] = adaptationScale(sourceWhite[illumination]);
-  const tileSize = Math.max(16, Math.round(41 * imageWidth / 4608));
+  const [[xr, xg, xb], [yr, yg, yb], [zr, zg, zb]] = adaptedRgb[illumination];
+  const tilePixels = tileSize * tileSize;
+  const hues = new Float64Array(tilePixels);
+  const saturations = new Float64Array(tilePixels);
   let selectedHue = Infinity;
   for (let top = 0; top + tileSize <= height; top += tileSize) {
     for (let left = 0; left + tileSize <= width; left += tileSize) {
-      const hues: number[] = [];
-      const saturations: number[] = [];
+      let valid = 0;
       for (let y = top; y < top + tileSize; y += 1) {
         for (let x = left; x < left + tileSize; x += 1) {
           const offset = (y * width + x) * 4;
@@ -107,33 +143,39 @@ export function analyseRgba(
           const green = pixels[offset + 1];
           const blue = pixels[offset + 2];
           if (Math.max(red, green, blue) === 255 || Math.min(red, green, blue) === 0) continue;
-          const xyz = multiply(srgbToXyz, [channelToLinear[red], channelToLinear[green], channelToLinear[blue]]);
-          const [l, m, s] = multiply(bradford, xyz);
-          const [adaptedX, adaptedY, adaptedZ] = multiply(inverseBradford, [l * scaleL, m * scaleM, s * scaleS]);
+          const r = channelToLinear[red];
+          const g = channelToLinear[green];
+          const b = channelToLinear[blue];
+          const adaptedX = xr * r + xg * g + xb * b;
+          const adaptedY = yr * r + yg * g + yb * b;
+          const adaptedZ = zr * r + zg * g + zb * b;
           const total = adaptedX + adaptedY + adaptedZ;
           if (total <= 0) continue;
           const dx = adaptedX / total - 1 / 3;
           const dy = adaptedY / total - 1 / 3;
-          hues.push((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360);
-          saturations.push(Math.hypot(dx, dy));
+          const hue = Math.atan2(dy, dx) * 180 / Math.PI;
+          hues[valid] = hue < 0 ? hue + 360 : hue;
+          saturations[valid] = Math.hypot(dx, dy);
+          valid += 1;
         }
       }
-      if (hues.length < tileSize * tileSize / 2) continue;
-      hues.sort((a, b) => a - b);
-      const spread = percentile(hues, 0.9) - percentile(hues, 0.1);
-      if (percentile(hues, 0.05) <= 21 || percentile(hues, 0.95) >= 230 ||
+      if (valid < tilePixels / 2) continue;
+      const tileHues = hues.subarray(0, valid).sort();
+      const spread = percentile(tileHues, 0.9) - percentile(tileHues, 0.1);
+      // The reference rejects both overly uniform and heterogeneous tiles.
+      if (percentile(tileHues, 0.05) <= 21 || percentile(tileHues, 0.95) >= 230 ||
         spread <= 0.8 || spread >= 4) continue;
-      saturations.sort((a, b) => a - b);
-      if (percentile(saturations, 0.5) <= 0.02) continue;
-      selectedHue = Math.min(selectedHue, percentile(hues, 0.5));
+      const tileSaturations = saturations.subarray(0, valid).sort();
+      if (percentile(tileSaturations, 0.5) <= 0.02) continue;
+      // WACODI uses the lowest accepted tile median to reduce blue sky reflection.
+      selectedHue = Math.min(selectedHue, percentile(tileHues, 0.5));
     }
   }
   if (!Number.isFinite(selectedHue)) return {...metrics, ok: false, reason: 'no_valid_water'};
-  const index = hueLimits.findIndex(limit => selectedHue > limit);
   return {
     ...metrics,
     ok: true,
-    fuClass: index === -1 ? 21 : index + 1,
+    fuClass: fuClassFromHue(selectedHue),
     hueAngle: Math.round(selectedHue * 100) / 100,
   };
 }
