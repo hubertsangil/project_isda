@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, EmptyState, Text } from '../../components';
+import { Button, Card, EmptyState, Text, TextField } from '../../components';
 import type {
   SurveyHistoryCursor, SurveyHistoryDetail, SurveyHistoryItem, SurveyHistorySource,
 } from '../../services/surveyHistoryV2';
@@ -38,7 +38,56 @@ function Photo({ survey }: {survey: SurveyHistoryDetail}) {
   return <Image source={{uri}} accessibilityLabel="Survey photo" style={s.photo} onError={() => setFailed(true)} />;
 }
 
-function Details({ survey }: {survey: SurveyHistoryDetail}) {
+function Notes({survey, source}: {survey: SurveyHistoryDetail; source: SurveyHistorySource}) {
+  const [saved, setSaved] = useState(survey.notes);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function saveNotes() {
+    if (draft === null || saving) return;
+    if (Array.from(draft.trim()).length > 500) {
+      setError('Use 500 characters or fewer.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      setSaved(await source.updateNotes(survey.id, draft));
+      setDraft(null);
+    } catch {
+      setError('Couldn’t save notes. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card>
+      <Text variant="headline" accessibilityRole="header">Notes</Text>
+      {draft === null ? (
+        <>
+          <Text variant="body">{saved || 'No notes saved.'}</Text>
+          <Button label="Edit notes" variant="plain" fit onPress={() => setDraft(saved ?? '')} />
+        </>
+      ) : (
+        <>
+          <TextField label="Survey notes" value={draft} onChangeText={value => {
+            setDraft(value);
+            setError(null);
+          }} multiline editable={!saving} error={error} helper="Up to 500 characters" />
+          <Button label="Save notes" busy={saving} onPress={saveNotes} />
+          <Button label="Cancel edit" variant="plain" disabled={saving} onPress={() => {
+            setDraft(null);
+            setError(null);
+          }} />
+        </>
+      )}
+    </Card>
+  );
+}
+
+function Details({ survey, source }: {survey: SurveyHistoryDetail; source: SurveyHistorySource}) {
   const s = useStyles();
   return (
     <>
@@ -66,10 +115,7 @@ function Details({ survey }: {survey: SurveyHistoryDetail}) {
           </View>
         ))}
       </Card>
-      <Card>
-        <Text variant="headline" accessibilityRole="header">Notes</Text>
-        <Text variant="body">{survey.notes || 'No notes saved.'}</Text>
-      </Card>
+      <Notes key={survey.id} survey={survey} source={source} />
     </>
   );
 }
@@ -135,7 +181,7 @@ export function SurveyHistoryScreen({ source }: {source: SurveyHistorySource}) {
           <EmptyState title="Couldn’t load surveys" message="Try opening your saved surveys again."
             actionLabel="Try again" onAction={() => open({...request})} />
         ) : showingDetail ? (
-          detail ? <Details survey={detail} /> : <EmptyState title="Survey unavailable" message="This survey couldn’t be opened." />
+          detail ? <Details survey={detail} source={source} /> : <EmptyState title="Survey unavailable" message="This survey couldn’t be opened." />
         ) : items.length === 0 ? (
           <EmptyState title="No saved surveys" message="Completed assessments will appear here." />
         ) : (
