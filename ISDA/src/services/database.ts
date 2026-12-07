@@ -314,6 +314,13 @@ export const getSurveys = async (ownerUid: string): Promise<Survey[]> => {
   return result.rows as unknown as Survey[];
 };
 
+/** Every photo a saved survey points at, for every account on this phone (photo clean-up, #90). */
+export const listPhotoUris = async (): Promise<string[]> => {
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.execute('SELECT photo_uri FROM surveys WHERE photo_uri IS NOT NULL;');
+  return result.rows.map(row => String(row.photo_uri));
+};
+
 export const getSurvey = async (surveyId: string): Promise<Survey | null> => {
   if (!db) throw new Error('Database not initialized');
   const result = await db.execute(
