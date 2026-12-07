@@ -2,21 +2,23 @@
  * CaptureScreen - F-02: photo capture with GPS and a framing reticle (#90).
  * Built on the Linaw kit (.claude/skills/linaw-design-system).
  *
- * States: permission needed → camera → review (not saved yet) → saved.
- * Saving is held until the assessment flow (#92) supplies the v2 readings.
- * GPS runs while framing; the shutter is never blocked by GPS, but saving is,
+ * States: permission needed → camera → review (not saved yet).
+ * In review the user picks the sky (sunny or overcast) and Continue hands the
+ * photo to the assessment flow (#92), which analyses, scores and saves it.
+ * GPS runs while framing; the shutter is never blocked by GPS, but Continue is,
  * until a precise (±20 m), fresh fix taken close to the shutter press is
  * pinned to the photo. The photo is kept while waiting (§7.1).
  *
- * Photo files: a new photo moves straight into captures/pending. Retake,
- * leaving the screen or a later rejection deletes it; Save moves it into
- * captures/photos with its metadata. See services/capture/photoStore.
+ * Photo files: a new photo moves straight into captures/pending. Retake or
+ * leaving the screen deletes it; once handed off, the assessment flow owns it
+ * (it deletes it on rejection, retake or cancel, and commits it on save into
+ * captures/photos with its metadata). See services/capture/photoStore.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, useCameraDevice, usePhotoOutput } from 'react-native-vision-camera';
+import { NativePreviewView, useCamera, useCameraDevice, usePhotoOutput, usePreviewOutput } from 'react-native-vision-camera';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ActionBar,
@@ -26,11 +28,13 @@ import {
   CameraIconButton,
   CameraIconSlot,
   Card,
+  FieldGroup,
   GPS_TARGET_M,
   GpsChip,
   Icon,
   Material,
   Reticle,
+  SegmentedControl,
   Shutter,
   Text,
   type IconName,
@@ -52,7 +56,9 @@ import {
   type LocationAccess,
 } from '../../services/capture/permissions';
 import { type CaptureMetadata, type PreviewGeometry } from '../../services/capture/captureMetadata';
+import type { Illumination } from '../../services/opticalAnalysis';
 import { adoptCapture, discardPending, toUri } from '../../services/capture/photoStore';
+import { type CapturedPhotoHandoff } from '../../services/assessment/assessmentFlow';
 
 interface Capture {
   /** Also the survey's id: generated once per photo, so a repeated save can't duplicate it. */
@@ -65,6 +71,7 @@ interface Capture {
   savedPath: string | null;
   photo: CaptureMetadata['photo'];
   geometry: PreviewGeometry;
+  previewStream: PreviewGeometry['preview'] | undefined;
   /** The fix pinned to this photo. Null until a matching precise fix arrives. */
   fix: GpsFix | null;
 }
@@ -73,6 +80,11 @@ type Phase = 'camera' | 'review' | 'saved';
 
 /** What, if anything, stops Linaw from getting a precise location. */
 type LocationProblem = 'permission' | 'approximate' | 'off' | 'timedOut' | null;
+
+const SKY_OPTIONS: ReadonlyArray<{ value: Illumination; label: string }> = [
+  { value: 'sunny', label: 'Sunny' },
+  { value: 'overcast', label: 'Overcast' },
+];
 
 const CAPTURE_TIPS = 'Sun behind you · Tilt phone down · Only water in the frame · Stand back from the edge';
 const NO_GEOMETRY: PreviewGeometry = { preview: { width: 0, height: 0 }, reticle: null };
@@ -94,21 +106,20 @@ function chipAccuracy(gps: GpsState): number | null {
   return isPrecise(gps.fix) ? null : gps.fix.accuracy;
 }
 
-import { type CapturedPhotoHandoff } from '../../services/assessment/assessmentFlow';
-
 interface Props {
   /** Shown as the Cancel button when the screen is presented as the assessment modal. */
   onCancel?: () => void;
   /** Opens the Photo tips sheet. */
   onPhotoTips?: () => void;
-  /** Hand off a photo + precise GPS fix to the assessment flow (#92). */
-  onCaptured?: (capture: CapturedPhotoHandoff) => void;
+  /** Hands the photo, its precise GPS fix and the chosen sky to the assessment flow (#92). */
+  onCaptured?: (capture: CapturedPhotoHandoff, illumination: Illumination) => void;
 }
 
 export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): React.ReactElement => {
   const device = useCameraDevice('back');
   const camera = useCameraAccess();
   const photoOutput = usePhotoOutput({ quality: 1 });
+  const previewOutput = usePreviewOutput();
 
   const [phase, setPhase] = useState<Phase>('camera');
   const [capture, setCapture] = useState<Capture | null>(null);
@@ -165,6 +176,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
     // Snapshot the preview at the shutter press: a rotation or relayout during the
     // awaits below must not change the frame #91 crops from.
     const geometry = geometryRef.current;
+    const previewStream = previewOutput.currentResolution;
     try {
       const file = await photoOutput.capturePhotoToFile({ flashMode: 'off', enableShutterSound: true }, {});
       const surveyId = uuidv4();
@@ -177,6 +189,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
         savedPath: null,
         photo: { width: file.width, height: file.height, orientation: file.orientation, isMirrored: file.isMirrored },
         geometry,
+        previewStream,
         fix: current && fixMatchesCapture(current, shutterAt, Date.now()) ? current : null,
       });
       setPhase('review');
@@ -186,13 +199,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
     } finally {
       setCapturing(false);
     }
-  }, [capturing, photoOutput]);
-
-  // Saving is held until the assessment flow (#92) hands over the optical readings
-  // (#91) and the confirmed conditions that a v2 survey requires. It will commit the
-  // photo with buildCaptureMetadata/commitCapture and save through
-  // scoreAndSaveAssessmentV2 for the active account. Until then nothing is written
-  // and the photo stays in captures/pending.
+  }, [capturing, photoOutput, previewOutput]);
 
   const retake = useCallback(() => {
     if (capture && !capture.savedPath) discardPending(capture.pendingPath);
@@ -209,18 +216,25 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
     geometryRef.current = g;
   }, []);
 
-  const continueToConditions = useCallback(() => {
-    if (!capture?.fix || !onCaptured) return;
-    handedOffRef.current = true;
-    onCaptured({
-      surveyId: capture.surveyId,
-      shutterAt: capture.shutterAt,
-      pendingPath: capture.pendingPath,
-      photo: capture.photo,
-      geometry: capture.geometry,
-      fix: capture.fix,
-    });
-  }, [capture, onCaptured]);
+  const continueToConditions = useCallback(
+    (illumination: Illumination) => {
+      if (!capture?.fix || !onCaptured || handedOffRef.current) return;
+      handedOffRef.current = true;
+      onCaptured(
+        {
+          surveyId: capture.surveyId,
+          shutterAt: capture.shutterAt,
+          pendingPath: capture.pendingPath,
+          photo: capture.photo,
+          geometry: capture.geometry,
+          previewStream: capture.previewStream ?? null,
+          fix: capture.fix,
+        },
+        illumination,
+      );
+    },
+    [capture, onCaptured],
+  );
 
   if (camera.access !== null && camera.access !== 'granted') {
     return (
@@ -246,7 +260,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
         windowClosed={windowClosed}
         onRetake={retake}
         onKeepTrying={retryGps}
-        onContinue={onCaptured && capture.fix ? continueToConditions : undefined}
+        onContinue={onCaptured ? continueToConditions : undefined}
       />
     );
   }
@@ -256,6 +270,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
       hasDevice={device !== undefined && camera.access === 'granted'}
       active={phase === 'camera'}
       photoOutput={photoOutput}
+      previewOutput={previewOutput}
       gpsAccuracy={chipAccuracy(gps)}
       problem={problem}
       capturing={capturing}
@@ -277,10 +292,25 @@ const CAMERA_HINTS: Record<Exclude<LocationProblem, null>, string> = {
   timedOut: 'Still finding your location. You can take the photo now.',
 };
 
+function CapturePreview({ active, photoOutput, previewOutput }: {
+  active: boolean;
+  photoOutput: ReturnType<typeof usePhotoOutput>;
+  previewOutput: ReturnType<typeof usePreviewOutput>;
+}) {
+  useCamera({
+    device: 'back',
+    isActive: active,
+    outputs: [previewOutput, photoOutput],
+    orientationSource: 'interface',
+  });
+  return <NativePreviewView style={StyleSheet.absoluteFill} previewOutput={previewOutput} resizeMode="cover" />;
+}
+
 function CameraView({
   hasDevice,
   active,
   photoOutput,
+  previewOutput,
   gpsAccuracy,
   problem,
   capturing,
@@ -293,6 +323,7 @@ function CameraView({
   hasDevice: boolean;
   active: boolean;
   photoOutput: ReturnType<typeof usePhotoOutput>;
+  previewOutput: ReturnType<typeof usePreviewOutput>;
   gpsAccuracy: number | null;
   problem: LocationProblem;
   capturing: boolean;
@@ -333,13 +364,7 @@ function CameraView({
   return (
     <View style={cameraStyles.screen} onLayout={e => report('screen', e.nativeEvent.layout)}>
       {hasDevice ? (
-        <Camera
-          style={StyleSheet.absoluteFill}
-          device="back"
-          isActive={active}
-          outputs={[photoOutput]}
-          resizeMode="cover"
-        />
+        <CapturePreview active={active} photoOutput={photoOutput} previewOutput={previewOutput} />
       ) : null}
 
       <View style={[cameraStyles.top, { paddingTop: insets.top + space[4] }]}>
@@ -504,7 +529,7 @@ function reviewBanner({
     return {
       tone: 'warning',
       title: 'Not saved yet',
-      detail: 'Saving comes with the water conditions step, which isn’t in this build yet.',
+      detail: 'Choose the sky, then continue to the water conditions.',
     };
   }
   return { tone: 'warning', title: 'Not saved yet' };
@@ -527,12 +552,14 @@ function Review({
   windowClosed: boolean;
   onRetake: () => void;
   onKeepTrying: () => void;
-  onContinue?: () => void;
+  onContinue?: (illumination: Illumination) => void;
 }) {
   const s = useStyles();
   const fix = capture.fix;
   const banner = reviewBanner({ problem, locationAccess, windowClosed, located: fix !== null, onKeepTrying });
   const searchingFix = gps.fix;
+  const [sky, setSky] = useState<Illumination | null>(null);
+
   return (
     <View style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
@@ -566,13 +593,34 @@ function Review({
           />
           <SummaryRow icon="clock" title={formatTime(capture.shutterAt)} detail="Photo taken" last />
         </Card>
+        {onContinue ? (
+          <FieldGroup
+            label="Sky"
+            required
+            tight
+            helper="Sunny includes scattered cloud. Choose Overcast only when cloud covers most of the sky."
+          >
+            <SegmentedControl
+              options={SKY_OPTIONS}
+              value={sky}
+              onChange={setSky}
+              accessibilityLabel="Sky when the photo was taken"
+            />
+          </FieldGroup>
+        ) : null}
       </ScrollView>
 
       <ActionBar
         secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} />}
         primary={
           onContinue ? (
-            <Button label="Continue" onPress={onContinue} />
+            <Button
+              label="Continue"
+              disabled={!fix || !sky}
+              onPress={() => {
+                if (fix && sky) onContinue(sky);
+              }}
+            />
           ) : (
             <Button label="Save survey" disabled />
           )

@@ -1,7 +1,7 @@
 /**
  * AssessmentFlowScreen (#92 / FLOW-01–FLOW-04)
- * Full-screen assessment modal coordinating CaptureScreen -> Optical Analysis ->
- * ConditionsStep -> Atomic Save -> ResultsStep.
+ * Full-screen assessment modal coordinating CaptureScreen (photo, GPS, sky) ->
+ * optical analysis (#91) -> ConditionsStep -> atomic save -> ResultsStep.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,8 +23,8 @@ import {
   type AssessmentFlowState,
   type AssessmentProviders,
   type CapturedPhotoHandoff,
-  type OpticalAnalysisResult,
 } from '../../services/assessment/assessmentFlow';
+import { analyzeHandoffPhoto } from '../../services/assessment/opticalProvider';
 import { buildCaptureMetadata } from '../../services/capture/captureMetadata';
 import { commitCapture, discardPending, toUri } from '../../services/capture/photoStore';
 import { getDatabase } from '../../services/database';
@@ -37,16 +37,8 @@ import { ResultsStep } from './ResultsStep';
 interface Props {
   onClose: () => void;
   onPhotoTips: () => void;
-  /** Injectable provider overrides for testing or plugging in #91's optical analyzer. */
+  /** Injectable provider overrides, for tests. */
   providers?: Partial<AssessmentProviders>;
-}
-
-/**
- * Default optical provider until PR #107 (#91) merges onto main.
- * Rejects cleanly instead of fabricating optical readings.
- */
-async function unavailableOpticalAnalyzer(): Promise<OpticalAnalysisResult> {
-  return { ok: false, reason: 'decode_failed' };
 }
 
 export function AssessmentFlowScreen({
@@ -65,7 +57,7 @@ export function AssessmentFlowScreen({
 
   const controller = useMemo(() => {
     const resolved: AssessmentProviders = {
-      analyzePhoto: overrides?.analyzePhoto ?? unavailableOpticalAnalyzer,
+      analyzePhoto: overrides?.analyzePhoto ?? analyzeHandoffPhoto,
       commitPhoto:
         overrides?.commitPhoto ??
         (async (capture: CapturedPhotoHandoff) => {
@@ -97,7 +89,19 @@ export function AssessmentFlowScreen({
 
   const [state, setState] = useState<AssessmentFlowState>(() => controller.getState());
 
-  useEffect(() => controller.subscribe(setState), [controller]);
+  useEffect(() => {
+    setState(controller.getState());
+    return controller.subscribe(setState);
+  }, [controller]);
+
+  // Leaving the modal any other way than Cancel (Android back, a dismissed
+  // modal) must not strand the handed-off photo in captures/pending.
+  useEffect(
+    () => () => {
+      controller.abandon();
+    },
+    [controller],
+  );
 
   useEffect(() => {
     if (state.phase === 'cancelled') {
@@ -112,8 +116,8 @@ export function AssessmentFlowScreen({
           controller.cancel();
         }}
         onPhotoTips={onPhotoTips}
-        onCaptured={capture => {
-          controller.submitCapture(capture, 'sunny');
+        onCaptured={(capture, illumination) => {
+          controller.submitCapture(capture, illumination);
         }}
       />
     );

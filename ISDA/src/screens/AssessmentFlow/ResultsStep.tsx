@@ -44,16 +44,11 @@ const WATER_BODY_LABELS: Record<CompletedAssessment['waterBodyType'], string> = 
   coastal: 'Coastal',
 };
 
-function limitingFactorFor(siTemperature: number, siSalinity: number, tied: boolean): string | null {
-  if (siTemperature === 0 && siSalinity === 0) return 'temperature and salinity';
-  if (siTemperature === 0) return 'temperature';
-  if (siSalinity === 0) return 'salinity';
-  if (siTemperature < 1 && siSalinity < 1) {
-    return siTemperature <= siSalinity ? 'temperature' : 'salinity';
-  }
-  if (siTemperature < 1) return 'temperature';
-  if (siSalinity < 1) return 'salinity';
-  return tied ? 'equally suitable' : null;
+/** The lower suitability index limits the HSI; null when neither limits it. Ties are noted above the list. */
+export function limitingFactorFor(siTemperature: number, siSalinity: number): string | null {
+  if (siTemperature >= 1 && siSalinity >= 1) return null;
+  if (siTemperature === siSalinity) return 'temperature and salinity';
+  return siTemperature < siSalinity ? 'temperature' : 'salinity';
 }
 
 export function ResultsStep({
@@ -97,7 +92,7 @@ export function ResultsStep({
                 name={names?.localName ?? rec.speciesId}
                 commonName={names?.commonName}
                 score={rec.hsiScore}
-                limitingFactor={limitingFactorFor(rec.siTemperature, rec.siSalinity, rec.tied)}
+                limitingFactor={limitingFactorFor(rec.siTemperature, rec.siSalinity)}
                 bestMatch={!result.allUnsuitable && !rec.tied && rec.rank === 1}
                 last={index === result.recommendations.length - 1}
               />
