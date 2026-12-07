@@ -7,38 +7,53 @@ import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { ActionBar, Banner, Button, Text, TextField, type TextFieldRef } from '../../components';
 import { createStyles, space } from '../../theme';
-import { authService, type AuthResult } from '../../services/AuthService';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Mirrors AuthService.isValidPassword so the rule is shown before the server rejects it. */
-const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-const PASSWORD_RULE = '8 or more characters, with an uppercase and a lowercase letter, a number and one of @ $ ! % * ? &';
+import { useAuthService, useAuthState } from '../../app/auth/AuthProvider';
+import {
+  EMAIL_RE,
+  PASSWORD_RE,
+  PASSWORD_RULE,
+  friendlyAuthError as friendly,
+  noticeCopy,
+} from './authCopy';
 
 type FieldErrors = { email?: string; password?: string; confirm?: string };
 
-/** Plain-language versions of known auth errors (case study A15, Appendix A). */
-function friendlyAuthError(message: string, isSignUp: boolean): string {
-  const m = message.toLowerCase();
-  if (m.includes('invalid login credentials')) return 'Email or password is incorrect. Check them and try again.';
-  if (m.includes('email not confirmed')) return 'Please confirm your email first. Open the link we sent you.';
-  if (m.includes('already registered') || m.includes('already exists'))
-    return 'An account with this email already exists. Sign in instead.';
-  if (m.includes('network') || m.includes('fetch'))
-    return isSignUp
-      ? 'You need internet once to create your account. Connect and try again.'
-      : 'You need internet to sign in the first time. Connect and try again.';
-  return isSignUp ? 'Couldn’t create your account. Try again.' : 'Couldn’t sign in. Try again.';
-}
+const friendlyAuthError = (kind: Parameters<typeof friendly>[0], isSignUp: boolean): string =>
+  friendly(kind, isSignUp ? 'signUp' : 'signIn');
 
-export const AuthScreen = (): React.ReactElement => {
+export const AuthScreen = ({
+  onForgotPassword,
+  reauthEmail,
+  onDone,
+  initialSignUp = false,
+}: {
+  /** Open on "Create account" (from Welcome → Get started). */
+  initialSignUp?: boolean;
+  /** Opens the reset-password request, prefilled with the typed email. */
+  onForgotPassword?: (email: string) => void;
+  /**
+   * "Sign in again" from cloud paused (DATA_POLICY §1.4): sign-in only,
+   * prefilled. The same account clears the pause; another one is a switch.
+   */
+  reauthEmail?: string;
+  /** Reauth only: called after signing in, and by Cancel. */
+  onDone?: () => void;
+}): React.ReactElement => {
+  const reauth = reauthEmail !== undefined;
   const s = useStyles();
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [email, setEmail] = useState('');
+  const authState = useAuthState();
+  const notice = authState.status === 'signedOut' ? authState.notice : undefined;
+  const [canResend, setCanResend] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(initialSignUp && reauthEmail === undefined);
+  const [email, setEmail] = useState(reauthEmail ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmSentTo, setConfirmSentTo] = useState<string | null>(null);
+  const authService = useAuthService();
 
   const passwordRef = useRef<TextFieldRef>(null);
   const confirmRef = useRef<TextFieldRef>(null);
@@ -61,16 +76,49 @@ export const AuthScreen = (): React.ReactElement => {
     if (Object.keys(errors).length) return;
 
     setLoading(true);
+    setConfirmSentTo(null);
+    setCanResend(false);
+    authService.clearNotice();
     try {
-      const result: AuthResult = isSignUp
-        ? await authService.signUp(email.trim(), password)
-        : await authService.signIn(email.trim(), password);
-      // Success: navigation is handled by the auth state listener.
-      if (result.error) setFormError(friendlyAuthError(result.error.message, isSignUp));
-    } catch (err) {
-      setFormError(friendlyAuthError(err instanceof Error ? err.message : '', isSignUp));
+      // Success: the root navigator switches to the app on its own.
+      if (isSignUp) {
+        const result = await authService.signUp(email.trim(), password);
+        if (!result.ok) setFormError(friendlyAuthError(result.error.kind, true));
+        else if (result.needsConfirmation) {
+          setConfirmSentTo(email.trim());
+          setIsSignUp(false);
+          setPassword('');
+          setConfirmPassword('');
+        }
+      } else {
+        const result = await authService.signIn(email.trim(), password);
+        if (result.ok) onDone?.();
+        if (!result.ok) {
+          setFormError(friendlyAuthError(result.error.kind, false));
+          setCanResend(result.error.kind === 'emailNotConfirmed');
+        }
+      }
+    } catch {
+      setFormError(friendlyAuthError('unknown', isSignUp));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async (): Promise<void> => {
+    if (resending) return;
+    setResending(true);
+    try {
+      const result = await authService.resendConfirmation(email.trim());
+      if (result.ok) {
+        setFormError(null);
+        setCanResend(false);
+        setConfirmSentTo(email.trim());
+      } else {
+        setFormError(friendly(result.error.kind, 'resend'));
+      }
+    } finally {
+      setResending(false);
     }
   };
 
@@ -78,6 +126,8 @@ export const AuthScreen = (): React.ReactElement => {
     setIsSignUp(prev => !prev);
     setFieldErrors({});
     setFormError(null);
+    setCanResend(false);
+    authService.clearNotice();
     setConfirmPassword('');
   };
 
@@ -92,16 +142,50 @@ export const AuthScreen = (): React.ReactElement => {
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <View style={s.header}>
           <Text variant="largeTitle" accessibilityRole="header">
-            {isSignUp ? 'Create account' : 'Sign in'}
+            {isSignUp ? 'Create account' : reauth ? 'Sign in again' : 'Sign in'}
           </Text>
           <Text variant="body" color="slate">
             {isSignUp
               ? 'You need internet once to create your account. After that, Linaw works offline.'
-              : 'Sign in to see your surveys. After the first sign-in, Linaw works offline.'}
+              : reauth
+                ? 'Sign in to back up your surveys again. Your surveys on this phone are safe.'
+                : 'Sign in to see your surveys. After the first sign-in, Linaw works offline.'}
           </Text>
         </View>
 
-        {formError ? <Banner tone="error" title={formError} /> : null}
+        {notice && !formError ? (
+          <Banner
+            tone="warning"
+            {...noticeCopy(notice)}
+            action={
+              notice.link === 'reset' && onForgotPassword
+                ? {
+                    label: 'Get a new link',
+                    onPress: () => {
+                      authService.clearNotice();
+                      onForgotPassword(email.trim());
+                    },
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        {formError ? (
+          <Banner
+            tone="error"
+            title={formError}
+            action={
+              canResend && !resending
+                ? { label: 'Send a new link', onPress: handleResend }
+                : undefined
+            }
+          />
+        ) : null}
+        {confirmSentTo && !formError ? (
+          <Text variant="body" accessibilityLiveRegion="polite">
+            Check your email. Open the link we sent to {confirmSentTo}, then sign in here.
+          </Text>
+        ) : null}
 
         <View style={s.fields}>
           <TextField
@@ -150,12 +234,28 @@ export const AuthScreen = (): React.ReactElement => {
           ) : null}
         </View>
 
-        <Button
-          variant="plain"
-          label={isSignUp ? 'I have an account' : 'Create an account'}
-          onPress={toggleMode}
-          disabled={loading}
-        />
+        {!isSignUp && onForgotPassword ? (
+          <Button
+            variant="plain"
+            label="Forgot password?"
+            onPress={() => {
+              authService.clearNotice();
+              onForgotPassword(email.trim());
+            }}
+            disabled={loading}
+          />
+        ) : null}
+
+        {reauth ? (
+          <Button variant="plain" label="Cancel" onPress={() => onDone?.()} disabled={loading} />
+        ) : (
+          <Button
+            variant="plain"
+            label={isSignUp ? 'I have an account' : 'Create an account'}
+            onPress={toggleMode}
+            disabled={loading}
+          />
+        )}
 
         <Text variant="footnote" color="slate" align="center">
           By continuing, you agree to the Terms of Service and Privacy Policy.

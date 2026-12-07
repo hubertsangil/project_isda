@@ -58,6 +58,7 @@ export function Banner({ tone, title, detail, action }: Props) {
       {action ? (
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={action.label}
           onPress={action.onPress}
           hitSlop={space[8]}
           style={({ pressed }) => [s.action, pressed ? s.actionPressed : null]}
