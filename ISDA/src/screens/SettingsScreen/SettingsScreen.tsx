@@ -270,7 +270,9 @@ export const SettingsScreen = ({
 
   const [deletion, setDeletion] = useState<DeletionStatus>({ kind: 'unknown' });
   const [requesting, setRequesting] = useState(false);
-  const [accountError, setAccountError] = useState<{ title: string; detail: string } | null>(null);
+  const [accountError, setAccountError] = useState<{ title: string; detail: string; retry?: () => void } | null>(
+    null,
+  );
   const userId = account?.userId ?? null;
 
   useEffect(() => {
@@ -286,10 +288,58 @@ export const SettingsScreen = ({
 
   const summarize = (id: string): Promise<LocalDataSummary | null> => summarizeLocalData(id).catch(() => null);
 
-  /** Removes this account's data from the phone, then signs out. False if removal failed. */
-  const removeAndSignOut = async (id: string): Promise<boolean> => {
+  /** The account and auth generation a confirmation was opened for. */
+  type Confirmed = { ownerUid: string; generation: number };
+  const confirmFor = (ownerUid: string): Confirmed => ({ ownerUid, generation: authService.getGeneration() });
+  /** True while the signed-in account is still the one the user confirmed for. */
+  const stillConfirmed = ({ ownerUid, generation }: Confirmed): boolean =>
+    authService.getGeneration() === generation && authService.getActiveAccount()?.userId === ownerUid;
+
+  const showAccountChanged = (): void =>
+    setAccountError({ title: 'Nothing was removed from this phone.', detail: 'The signed-in account changed.' });
+
+  /**
+   * The rest of "remove from this phone" once the surveys are gone: forget the
+   * account's backup settings, then sign out. If the settings can't be removed
+   * the user stays signed in and can try again, so they don't come back later.
+   */
+  const finishRemoval = async (confirmed: Confirmed): Promise<boolean> => {
+    if (!stillConfirmed(confirmed)) {
+      showAccountChanged();
+      return false;
+    }
+    const forgot = await backup.service.forget(confirmed.ownerUid);
+    if (!forgot.ok) {
+      setAccountError({
+        title: 'Couldn’t finish removing your data from this phone.',
+        detail: 'Your surveys were removed, but your backup settings weren’t. You’re still signed in.',
+        retry: () => retryRemoval(confirmed),
+      });
+      return false;
+    }
+    await authService.signOut();
+    return true;
+  };
+
+  /** "Try again" on the banner. Hiding the banner first keeps it from running twice. */
+  const retryRemoval = async (confirmed: Confirmed): Promise<void> => {
+    setAccountError(null);
+    setSigningOut(true);
     try {
-      await removeLocalAccountData(id);
+      await finishRemoval(confirmed);
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  /** Removes the confirmed account's data from the phone, then signs out. False if anything failed. */
+  const removeAndSignOut = async (confirmed: Confirmed): Promise<boolean> => {
+    if (!stillConfirmed(confirmed)) {
+      showAccountChanged();
+      return false;
+    }
+    try {
+      await removeLocalAccountData(confirmed.ownerUid);
     } catch {
       setAccountError({
         title: 'Couldn’t remove your data from this phone.',
@@ -297,13 +347,12 @@ export const SettingsScreen = ({
       });
       return false;
     }
-    await backup.service.forget(id);
-    await authService.signOut();
-    return true;
+    return finishRemoval(confirmed);
   };
 
   const handleSignOut = async (): Promise<void> => {
     if (signingOut || !userId) return;
+    const confirmed = confirmFor(userId);
     const summary = await summarize(userId);
     const choice = await chooseSignOut(signOutMessage(summary, backup.settings.enabled));
     if (choice === 'cancel') return;
@@ -312,7 +361,7 @@ export const SettingsScreen = ({
     setSigningOut(true);
     try {
       // Works offline. On success the root navigator returns to Welcome.
-      if (choice === 'remove') await removeAndSignOut(userId);
+      if (choice === 'remove') await removeAndSignOut(confirmed);
       else await authService.signOut();
     } finally {
       setSigningOut(false);
@@ -321,17 +370,19 @@ export const SettingsScreen = ({
 
   const handleDeleteAccount = async (): Promise<void> => {
     if (requesting || !userId) return;
+    // Bound to the account the dialogs open for: a switch meanwhile sends and removes nothing.
+    const confirmed = confirmFor(userId);
     const choice = await chooseDeleteAccount();
     if (choice === 'cancel') return;
     let summary: LocalDataSummary | null = null;
     if (choice === 'requestAndRemove') {
-      summary = await summarize(userId);
+      summary = await summarize(confirmed.ownerUid);
       if (!(await confirmRemoveFromPhone(removeFromPhoneMessage(summary)))) return;
     }
     setAccountError(null);
     setRequesting(true);
     try {
-      const result = await accountDeletionService.request();
+      const result = await accountDeletionService.request(confirmed.ownerUid, confirmed.generation);
       if (!result.ok) {
         setAccountError({ title: 'Couldn’t send your deletion request.', detail: backupErrorDetail(result.error) });
         return;
@@ -340,7 +391,7 @@ export const SettingsScreen = ({
       if (choice === 'requestAndRemove') {
         setSigningOut(true);
         try {
-          await removeAndSignOut(userId);
+          await removeAndSignOut(confirmed);
         } finally {
           setSigningOut(false);
         }
@@ -396,7 +447,14 @@ export const SettingsScreen = ({
           />
         ) : null}
 
-        {accountError ? <Banner tone="error" title={accountError.title} detail={accountError.detail} /> : null}
+        {accountError ? (
+          <Banner
+            tone="error"
+            title={accountError.title}
+            detail={accountError.detail}
+            action={accountError.retry ? { label: 'Try again', onPress: accountError.retry } : undefined}
+          />
+        ) : null}
 
         {backupError ? (
           <Banner tone="error" title={backupError.title} detail={backupErrorDetail(backupError.kind)} />

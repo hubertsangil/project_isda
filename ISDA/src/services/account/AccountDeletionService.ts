@@ -58,13 +58,21 @@ export class AccountDeletionService {
     }
   }
 
-  /** Files a deletion request for the active account. Succeeds only once the server stored it. */
-  async request(): Promise<DeletionResult> {
+  /**
+   * Files a deletion request for the account the user confirmed it for. Succeeds
+   * only once the server stored it. `ownerUid` and `generation` are the ones
+   * captured when the confirmation opened: if the signed-in account or its auth
+   * generation changed since, nothing is sent.
+   */
+  async request(ownerUid: string, generation: number): Promise<DeletionResult> {
     if (!this.deps.isConfigured()) return { ok: false, error: 'notConfigured' };
     const account = this.deps.auth.getActiveAccount();
-    if (!account) return { ok: false, error: 'accountChanged' };
+    const stillCurrent = (): boolean =>
+      this.deps.auth.getGeneration() === generation &&
+      this.deps.auth.getActiveAccount()?.userId === ownerUid;
+    if (account?.userId !== ownerUid) return { ok: false, error: 'accountChanged' };
     if (account.cloudPaused) return { ok: false, error: 'cloudPaused' };
-    const generation = this.deps.auth.getGeneration();
+    if (!stillCurrent()) return { ok: false, error: 'accountChanged' };
 
     let sessionUser: string | null;
     try {
@@ -72,28 +80,25 @@ export class AccountDeletionService {
     } catch {
       return { ok: false, error: 'network' };
     }
-    if (sessionUser !== account.userId) {
+    if (sessionUser !== ownerUid) {
       return { ok: false, error: sessionUser ? 'accountChanged' : 'cloudPaused' };
     }
+    // The session lookup awaited: check again right before anything is sent.
+    if (!stillCurrent()) return { ok: false, error: 'accountChanged' };
 
     let response: { data: unknown; error: unknown };
     try {
-      response = await this.deps.insertRequest(account.userId);
+      response = await this.deps.insertRequest(ownerUid);
     } catch (error) {
       return { ok: false, error: classifyBackupError(error) };
     }
-    if (
-      this.deps.auth.getGeneration() !== generation ||
-      this.deps.auth.getActiveAccount()?.userId !== account.userId
-    ) {
-      return { ok: false, error: 'accountChanged' };
-    }
+    if (!stillCurrent()) return { ok: false, error: 'accountChanged' };
     if (response.error) {
       if ((response.error as { code?: unknown }).code !== ALREADY_PENDING) {
         return { ok: false, error: classifyBackupError(response.error) };
       }
       // Asked before: report the existing request.
-      const existing = await this.status(account.userId);
+      const existing = await this.status(ownerUid);
       return existing.kind === 'pending'
         ? { ok: true, requestedAt: existing.requestedAt }
         : { ok: false, error: 'unknown' };
