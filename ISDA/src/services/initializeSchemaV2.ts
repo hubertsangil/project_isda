@@ -32,14 +32,5 @@ export async function initializeSchemaV2(tx: SchemaTransaction): Promise<void> {
   }
   if (version === 1) {
     await migrateV1ToV2(tx, createAndSeed);
-    return;
   }
-  // Pre-release v2 databases were created before this table existed.
-  await tx.execute(`
-    CREATE TABLE IF NOT EXISTS survey_photo_cleanup (
-      owner_uid TEXT NOT NULL,
-      photo_path TEXT NOT NULL,
-      PRIMARY KEY (owner_uid, photo_path)
-    );
-  `);
 }

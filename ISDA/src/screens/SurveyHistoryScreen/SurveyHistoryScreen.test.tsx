@@ -55,6 +55,9 @@ function answerSheet(index: number) {
     .mockImplementationOnce((_options, callback) => callback(index));
 }
 
+// On a cold cache, React Native modules compile on first render and outrun the 5 s default.
+jest.setTimeout(20000);
+
 afterEach(() => jest.restoreAllMocks());
 
 test('shows saved history and historical detail, then clears it for another account', async () => {
@@ -174,5 +177,37 @@ test('keeps loaded surveys visible while loading more and when that fails', asyn
   expect(pressable('Pond survey')).toHaveLength(1);
   expect(pressable('River survey')).toHaveLength(1);
   expect(text()).not.toContain('Load more surveys');
+  ReactTestRenderer.act(() => tree.unmount());
+});
+
+test('reloads quietly when the tab comes back, keeping the list on screen', async () => {
+  const second: SurveyHistoryItem = {id: 'survey-two', capturedAt: '2026-12-08T00:00:00.000Z', waterBodyType: 'river'};
+  const page = deferred<{items: SurveyHistoryItem[]}>();
+  const list = jest.fn<ReturnType<SurveyHistorySource['list']>, Parameters<SurveyHistorySource['list']>>()
+    .mockResolvedValueOnce({items: [survey]})
+    .mockReturnValueOnce(page.promise);
+  const source: SurveyHistorySource = {
+    list,
+    detail: jest.fn(async () => survey),
+    updateNotes: jest.fn(async () => null),
+    deleteSurvey: jest.fn(async () => {}),
+  };
+  const view = (token: number) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <ThemeProvider><SurveyHistoryScreen source={source} reloadToken={token} /></ThemeProvider>
+    </SafeAreaProvider>
+  );
+  let tree!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => { tree = ReactTestRenderer.create(view(0)); });
+  await ReactTestRenderer.act(async () => { tree.update(view(1)); });
+  expect(list).toHaveBeenCalledTimes(2);
+  expect(list).toHaveBeenLastCalledWith(undefined);
+  const labelled = (label: string) => tree.root.findAll(node =>
+    typeof node.props.accessibilityLabel === 'string' && node.props.accessibilityLabel.startsWith(label) &&
+    typeof node.props.onPress === 'function');
+  expect(labelled('Pond survey')).toHaveLength(1);
+  await ReactTestRenderer.act(async () => { page.resolve({items: [second, survey]}); });
+  expect(labelled('River survey')).toHaveLength(1);
+  expect(labelled('Pond survey')).toHaveLength(1);
   ReactTestRenderer.act(() => tree.unmount());
 });

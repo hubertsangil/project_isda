@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AssumedChip, Banner, Button, Card, EmptyState, SkeletonBlock, SuitabilityGlyph, Text, TextField,
 } from '../../components';
+import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
 import type {
   SurveyHistoryCursor, SurveyHistoryDetail, SurveyHistoryItem, SurveyHistorySource,
 } from '../../services/surveyHistoryV2';
@@ -65,7 +66,8 @@ function Photo({ survey }: {survey: SurveyHistoryDetail}) {
       </View>
     );
   }
-  const uri = survey.photoUri.startsWith('/') ? `file://${survey.photoUri}` : survey.photoUri;
+  // Found by name under today's photo folder: iOS moves the app container on update.
+  const uri = toUri(resolvePhotoPath(survey.photoUri));
   return <Image source={{uri}} accessibilityLabel="Survey photo" style={s.photo} onError={() => setFailed(true)} />;
 }
 
@@ -218,16 +220,26 @@ function Details({survey, source, onDeleted}: {
   );
 }
 
-type Request = { kind: 'list'; cursor?: SurveyHistoryCursor } | { kind: 'detail'; id: string };
+type Request =
+  | { kind: 'list'; cursor?: SurveyHistoryCursor; /** Quiet reload: keep the shown list until it arrives. */ refresh?: true }
+  | { kind: 'detail'; id: string };
 const initialRequest: Request = {kind: 'list'};
 
-export function SurveyHistoryScreen({ source, onStartAssessment }: {
+export function SurveyHistoryScreen({ source, onStartAssessment, reloadToken = 0 }: {
   source: SurveyHistorySource;
   onStartAssessment?: () => void;
+  /** Change it to reload what's shown, e.g. when the tab regains focus after a save. */
+  reloadToken?: number;
 }) {
   const s = useStyles();
   const [selection, setSelection] = useState({source, request: initialRequest});
   const request = selection.source === source ? selection.request : initialRequest;
+  const [seenToken, setSeenToken] = useState(reloadToken);
+  if (reloadToken !== seenToken) {
+    setSeenToken(reloadToken);
+    // A new request object reruns the load: the first page again, or the open survey.
+    setSelection({source, request: request.kind === 'list' ? {kind: 'list', refresh: true} : {...request}});
+  }
   const [items, setItems] = useState<SurveyHistoryItem[]>([]);
   const [next, setNext] = useState<SurveyHistoryCursor>();
   const [detail, setDetail] = useState<SurveyHistoryDetail | null>(null);
@@ -272,7 +284,8 @@ export function SurveyHistoryScreen({ source, onStartAssessment }: {
   const showingDetail = request.kind === 'detail';
   // Loading another page keeps the surveys already shown in place.
   const appending = request.kind === 'list' && request.cursor !== undefined && loadedSource === source;
-  const blocking = loadedSource !== source || (loading && !appending);
+  const refreshing = request.kind === 'list' && request.refresh === true && items.length > 0;
+  const blocking = loadedSource !== source || (loading && !appending && !refreshing);
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>

@@ -1,5 +1,15 @@
 import type { DB } from '@op-engineering/op-sqlite';
 
+/**
+ * Deletes one of the active account's surveys and its results in one transaction.
+ * If the account has ever used cloud backup, a deletion intent is kept so the
+ * backup copy is deleted the next time the app connects.
+ *
+ * The photo file is not touched here: once no survey refers to it, the launch
+ * clean-up (services/capture/cleanUp) removes it and its metadata, retrying at
+ * every launch until it succeeds. Photos another survey still refers to,
+ * including archived v1 surveys, are kept.
+ */
 export async function deleteSurveyV2(
   db: Pick<DB, 'transaction'>,
   ownerUid: string,
@@ -7,7 +17,7 @@ export async function deleteSurveyV2(
 ): Promise<void> {
   await db.transaction(async tx => {
     const {rows} = await tx.execute(
-      `SELECT photo_uri, base_rev, EXISTS (
+      `SELECT base_rev, EXISTS (
          SELECT 1 FROM account_meta WHERE owner_uid = ?
          AND (key = 'backup_epoch' OR (key IN ('backup_enabled', 'backup_ever_enabled') AND value = 'true'))
        ) AS has_backup_history
@@ -25,48 +35,6 @@ export async function deleteSurveyV2(
       );
     }
 
-    const path = typeof survey.photo_uri === 'string' ? survey.photo_uri.replace(/^file:\/\//, '') : '';
-    if (path.startsWith('/')) {
-      await tx.execute(
-        `INSERT INTO survey_photo_cleanup (owner_uid, photo_path) VALUES (?, ?)
-         ON CONFLICT (owner_uid, photo_path) DO NOTHING`,
-        [ownerUid, path],
-      );
-    }
-
     await tx.execute('DELETE FROM surveys WHERE owner_uid = ? AND survey_id = ?', [ownerUid, surveyId]);
   });
-}
-
-export async function retrySurveyPhotoCleanupV2(
-  db: Pick<DB, 'execute' | 'transaction'>,
-  ownerUid: string,
-  removeManagedPhoto: (path: string) => Promise<void>,
-): Promise<void> {
-  const {rows} = await db.execute(
-    'SELECT photo_path FROM survey_photo_cleanup WHERE owner_uid = ? ORDER BY photo_path',
-    [ownerUid],
-  );
-  for (const row of rows) {
-    const path = String(row.photo_path);
-    await db.transaction(async tx => {
-      const paths = [path, `file://${path}`];
-      const current = await tx.execute('SELECT 1 FROM surveys WHERE photo_uri IN (?, ?) LIMIT 1', paths);
-      if (current.rows.length) return;
-      const archive = await tx.execute(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'legacy_v1_surveys'",
-      );
-      if (archive.rows.length) {
-        const legacy = await tx.execute('SELECT 1 FROM legacy_v1_surveys WHERE photo_uri IN (?, ?) LIMIT 1', paths);
-        if (legacy.rows.length) return;
-      }
-      try {
-        // The photo store validates its managed path and treats an absent file as success.
-        await removeManagedPhoto(path);
-      } catch {
-        return;
-      }
-      await tx.execute('DELETE FROM survey_photo_cleanup WHERE owner_uid = ? AND photo_path = ?', [ownerUid, path]);
-    });
-  }
 }

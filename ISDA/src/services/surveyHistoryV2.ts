@@ -46,6 +46,21 @@ export interface SurveyHistorySource {
   deleteSurvey(id: string): Promise<void>;
 }
 
+/** A source that opens the database on first use, for screens mounted before it is ready. */
+export function openSurveyHistorySource(
+  connect: () => Promise<Pick<DB, 'execute' | 'transaction'>>,
+  activeOwnerUid: string,
+): SurveyHistorySource {
+  if (!activeOwnerUid.trim()) throw new Error('An active account is required');
+  const ready = async () => createSurveyHistorySource(await connect(), activeOwnerUid);
+  return {
+    list: async cursor => (await ready()).list(cursor),
+    detail: async id => (await ready()).detail(id),
+    updateNotes: async (id, notes) => (await ready()).updateNotes(id, notes),
+    deleteSurvey: async id => (await ready()).deleteSurvey(id),
+  };
+}
+
 export function createSurveyHistorySource(
   db: Pick<DB, 'execute' | 'transaction'>,
   activeOwnerUid: string,
