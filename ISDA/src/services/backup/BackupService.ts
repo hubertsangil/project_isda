@@ -58,6 +58,7 @@ export type BackupResult = { ok: true } | { ok: false; error: BackupErrorKind };
 export interface BackupSettingsStore {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
+  removeItem?(key: string): Promise<void>;
 }
 
 /** The two RPCs this service calls, typed loosely like supabase.rpc. */
@@ -71,6 +72,11 @@ export interface BackupServiceDeps {
   /** User ID of the session supabase-js will send, or null if there is none. */
   sessionUserId: () => Promise<string | null>;
   isConfigured: () => boolean;
+  /**
+   * After this account's cloud backups were cleared (here or on another phone):
+   * mark its local surveys never-uploaded and drop its deletion intents (§6.3).
+   */
+  onCloudCleared?: (userId: string) => Promise<void>;
   auth: {
     getActiveAccount(): ActiveAccount | null;
     getGeneration(): number;
@@ -195,12 +201,16 @@ export class BackupService {
     return this.withCloud('backup_clear', async (account, data) => {
       const epoch = epochFrom(data);
       if (epoch === null) return { ok: false, error: 'unknown' };
-      return this.save(account.userId, {
+      const saved = await this.save(account.userId, {
         enabled: false,
         epoch,
         lastSuccessAt: null,
         clearedElsewhere: false,
       });
+      // The cloud is already cleared: a local reset that fails is retried by the
+      // sync worker, which gets backup_cleared on its next call.
+      await this.deps.onCloudCleared?.(account.userId).catch(() => undefined);
+      return saved;
     });
   }
 
@@ -212,7 +222,23 @@ export class BackupService {
   async markClearedElsewhere(userId: string, epoch: number): Promise<BackupResult> {
     const current = await this.load(userId);
     if (current.epoch !== null && epoch <= current.epoch && !current.enabled) return { ok: true };
-    return this.save(userId, { enabled: false, epoch, lastSuccessAt: null, clearedElsewhere: true });
+    const saved = await this.save(userId, { enabled: false, epoch, lastSuccessAt: null, clearedElsewhere: true });
+    await this.deps.onCloudCleared?.(userId).catch(() => undefined);
+    return saved;
+  }
+
+  /** Forgets the account's settings on this phone ("Remove from this phone", §1.3). */
+  async forget(userId: string): Promise<BackupResult> {
+    const key = backupSettingsKey(userId);
+    try {
+      if (this.deps.store.removeItem) await this.deps.store.removeItem(key);
+      else await this.deps.store.setItem(key, JSON.stringify(DEFAULT_BACKUP_SETTINGS));
+    } catch {
+      return { ok: false, error: 'storage' };
+    }
+    this.settings.delete(userId);
+    this.emit();
+    return { ok: true };
   }
 
   /** Hides the "cleared from another device" notice. */

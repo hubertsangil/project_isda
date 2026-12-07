@@ -1,14 +1,16 @@
 /**
  * SettingsScreen - 11 Settings (docs/screens/index.html): a grouped list on the
  * surface page. Account, field help, About, then Sign out kept apart.
- * Offline maps, haptics, Restore and Delete account join with their features
- * (MAP-01–05, #96 restore, PRIV-01); nothing here is a control that does nothing.
+ * Offline maps, haptics and Restore join with their features (MAP-01–05,
+ * #96 restore); nothing here is a control that does nothing.
  * Backup is off by default and turned on only after the opt-in dialog
- * (DATA_POLICY §6.2); clearing cloud backups follows §6.3. Sign out follows §1.3.
+ * (DATA_POLICY §6.2); clearing cloud backups follows §6.3. Sign out, and
+ * "Sign out and remove from this phone", follow §1.3. Delete account files a
+ * request (§6.5) and never claims the account is already deleted.
  * Dialog copy is DATA_POLICY §6.7.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, Alert, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banner, ListGroup, ListRow, Text } from '../../components';
@@ -16,31 +18,138 @@ import { createStyles, inset, radius, space, touch } from '../../theme';
 import { useAuthService, useAuthState } from '../../app/auth/AuthProvider';
 import { useBackup } from '../../app/backup/useBackup';
 import type { BackupErrorKind } from '../../services/backup/BackupService';
+import { accountDeletionService, type DeletionStatus } from '../../services/account';
+import { removeLocalAccountData, summarizeLocalData, type LocalDataSummary } from '../../services/localData';
 import { version } from '../../../package.json';
 
 const SIGN_OUT_MESSAGE =
   'Your surveys stay on this phone, hidden until you sign in again. You’ll need internet to sign back in.';
 
-/** Native confirmation: an action sheet on iOS, a dialog on Android. Resolves true to sign out. */
-function confirmSignOut(): Promise<boolean> {
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** "3 changes haven't been backed up yet…", only when backup is on and something is waiting. */
+export function signOutMessage(summary: LocalDataSummary | null, backupOn: boolean): string {
+  if (!summary || !backupOn || summary.unsynced === 0) return SIGN_OUT_MESSAGE;
+  const changes = plural(summary.unsynced, 'change hasn’t', 'changes haven’t');
+  return `${SIGN_OUT_MESSAGE} ${changes} been backed up yet. They’ll be backed up after you sign back in.`;
+}
+
+/** Confirmation for removing this account's data from the phone (§6.7). */
+export function removeFromPhoneMessage(summary: LocalDataSummary | null): string {
+  const what = summary
+    ? `This deletes this account’s ${plural(summary.surveys, 'survey', 'surveys')} and their photos from this phone.`
+    : 'This deletes this account’s surveys and their photos from this phone.';
+  const lost =
+    summary && summary.unsynced > 0
+      ? ` ${plural(summary.unsynced, 'change hasn’t', 'changes haven’t')} been backed up and will be lost.`
+      : '';
+  return `${what}${lost} This can’t be undone.`;
+}
+
+type SignOutChoice = 'cancel' | 'signOut' | 'remove';
+
+/** Native choice: an action sheet on iOS, a dialog on Android. */
+function chooseSignOut(message: string): Promise<SignOutChoice> {
   return new Promise(resolve => {
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
-        { title: 'Sign out?', message: SIGN_OUT_MESSAGE, options: ['Sign out', 'Cancel'], cancelButtonIndex: 1 },
-        index => resolve(index === 0),
+        {
+          title: 'Sign out?',
+          message,
+          options: ['Sign out', 'Sign out and remove from this phone', 'Cancel'],
+          destructiveButtonIndex: 1,
+          cancelButtonIndex: 2,
+        },
+        index => resolve(index === 0 ? 'signOut' : index === 1 ? 'remove' : 'cancel'),
       );
       return;
     }
     Alert.alert(
       'Sign out?',
-      SIGN_OUT_MESSAGE,
+      message,
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
+        { text: 'Sign out and remove from this phone', style: 'destructive', onPress: () => resolve('remove') },
+        { text: 'Sign out', onPress: () => resolve('signOut') },
+      ],
+      { cancelable: true, onDismiss: () => resolve('cancel') },
+    );
+  });
+}
+
+/** Second, destructive confirmation before local data is removed. */
+function confirmRemoveFromPhone(message: string): Promise<boolean> {
+  return new Promise(resolve => {
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: 'Remove from this phone?',
+          message,
+          options: ['Remove from this phone', 'Cancel'],
+          destructiveButtonIndex: 0,
+          cancelButtonIndex: 1,
+        },
+        index => resolve(index === 0),
+      );
+      return;
+    }
+    Alert.alert(
+      'Remove from this phone?',
+      message,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Sign out', onPress: () => resolve(true) },
+        { text: 'Remove from this phone', style: 'destructive', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     );
   });
+}
+
+// §6.5: processing time (30 days) is the draft until the team agrees it (P-1).
+// The team inbox is left out until one is named.
+export const DELETE_ACCOUNT_MESSAGE =
+  'We’ll delete your account, your email and all your cloud backups within 30 days. Surveys on this phone stay here unless you remove them. You’ll receive a confirmation at your account email. This can’t be undone.';
+
+type DeleteChoice = 'cancel' | 'request' | 'requestAndRemove';
+
+/**
+ * Delete account confirmation (§6.7). A native sheet can't hold the
+ * "Also remove my data from this phone" toggle, so it is a second destructive option.
+ */
+function chooseDeleteAccount(): Promise<DeleteChoice> {
+  const pick = (index: number): DeleteChoice =>
+    index === 0 ? 'request' : index === 1 ? 'requestAndRemove' : 'cancel';
+  return new Promise(resolve => {
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: 'Delete account?',
+          message: DELETE_ACCOUNT_MESSAGE,
+          options: ['Request deletion', 'Request deletion and remove from this phone', 'Cancel'],
+          destructiveButtonIndex: [0, 1],
+          cancelButtonIndex: 2,
+        },
+        index => resolve(pick(index)),
+      );
+      return;
+    }
+    Alert.alert(
+      'Delete account?',
+      DELETE_ACCOUNT_MESSAGE,
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
+        { text: 'Request deletion and remove from this phone', style: 'destructive', onPress: () => resolve('requestAndRemove') },
+        { text: 'Request deletion', style: 'destructive', onPress: () => resolve('request') },
+      ],
+      { cancelable: true, onDismiss: () => resolve('cancel') },
+    );
+  });
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 }
 
 const BACKUP_OPT_IN_MESSAGE =
@@ -122,11 +231,13 @@ export const SettingsScreen = ({
   onSignInAgain,
   onPhotoTips,
   onCantMeasure,
+  onPrivacy,
 }: {
   /** Opens "Sign in again" when cloud work is paused. */
   onSignInAgain?: () => void;
   onPhotoTips?: () => void;
   onCantMeasure?: () => void;
+  onPrivacy?: () => void;
 } = {}): React.ReactElement => {
   const s = useStyles();
   const insets = useSafeAreaInsets();
@@ -157,14 +268,85 @@ export const SettingsScreen = ({
     if (!result.ok) setBackupError({ title: 'Couldn’t delete cloud backups.', kind: result.error });
   };
 
+  const [deletion, setDeletion] = useState<DeletionStatus>({ kind: 'unknown' });
+  const [requesting, setRequesting] = useState(false);
+  const [accountError, setAccountError] = useState<{ title: string; detail: string } | null>(null);
+  const userId = account?.userId ?? null;
+
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    accountDeletionService.status(userId).then(status => {
+      if (live) setDeletion(status);
+    });
+    return () => {
+      live = false;
+    };
+  }, [userId]);
+
+  const summarize = (id: string): Promise<LocalDataSummary | null> => summarizeLocalData(id).catch(() => null);
+
+  /** Removes this account's data from the phone, then signs out. False if removal failed. */
+  const removeAndSignOut = async (id: string): Promise<boolean> => {
+    try {
+      await removeLocalAccountData(id);
+    } catch {
+      setAccountError({
+        title: 'Couldn’t remove your data from this phone.',
+        detail: 'Nothing was deleted, and you’re still signed in.',
+      });
+      return false;
+    }
+    await backup.service.forget(id);
+    await authService.signOut();
+    return true;
+  };
+
   const handleSignOut = async (): Promise<void> => {
-    if (signingOut || !(await confirmSignOut())) return;
+    if (signingOut || !userId) return;
+    const summary = await summarize(userId);
+    const choice = await chooseSignOut(signOutMessage(summary, backup.settings.enabled));
+    if (choice === 'cancel') return;
+    if (choice === 'remove' && !(await confirmRemoveFromPhone(removeFromPhoneMessage(summary)))) return;
+    setAccountError(null);
     setSigningOut(true);
     try {
       // Works offline. On success the root navigator returns to Welcome.
-      await authService.signOut();
+      if (choice === 'remove') await removeAndSignOut(userId);
+      else await authService.signOut();
     } finally {
       setSigningOut(false);
+    }
+  };
+
+  const handleDeleteAccount = async (): Promise<void> => {
+    if (requesting || !userId) return;
+    const choice = await chooseDeleteAccount();
+    if (choice === 'cancel') return;
+    let summary: LocalDataSummary | null = null;
+    if (choice === 'requestAndRemove') {
+      summary = await summarize(userId);
+      if (!(await confirmRemoveFromPhone(removeFromPhoneMessage(summary)))) return;
+    }
+    setAccountError(null);
+    setRequesting(true);
+    try {
+      const result = await accountDeletionService.request();
+      if (!result.ok) {
+        setAccountError({ title: 'Couldn’t send your deletion request.', detail: backupErrorDetail(result.error) });
+        return;
+      }
+      setDeletion({ kind: 'pending', requestedAt: result.requestedAt });
+      if (choice === 'requestAndRemove') {
+        setSigningOut(true);
+        try {
+          await removeAndSignOut(userId);
+        } finally {
+          setSigningOut(false);
+        }
+      }
+    } finally {
+      setRequesting(false);
     }
   };
 
@@ -214,6 +396,8 @@ export const SettingsScreen = ({
           />
         ) : null}
 
+        {accountError ? <Banner tone="error" title={accountError.title} detail={accountError.detail} /> : null}
+
         {backupError ? (
           <Banner tone="error" title={backupError.title} detail={backupErrorDetail(backupError.kind)} />
         ) : null}
@@ -254,14 +438,15 @@ export const SettingsScreen = ({
           </ListGroup>
         ) : null}
 
-        {onCantMeasure ? (
+        {onCantMeasure || onPrivacy ? (
           <ListGroup label="About">
-            <ListRow title="What Linaw can’t measure" chevron onPress={onCantMeasure} />
+            {onPrivacy ? <ListRow title="Your data and privacy" chevron onPress={onPrivacy} /> : null}
+            {onCantMeasure ? <ListRow title="What Linaw can’t measure" chevron onPress={onCantMeasure} /> : null}
           </ListGroup>
         ) : null}
 
         {account && backup.settings.epoch !== null ? (
-          <ListGroup footer="Removes backups from the cloud only. Surveys on your phones stay.">
+          <ListGroup footer="Removes backups from the cloud only. Surveys on your phones stay. Turning backup on again uploads this phone’s surveys.">
             <ListRow
               title="Delete cloud backups"
               action="destructive"
@@ -269,6 +454,29 @@ export const SettingsScreen = ({
               accessibilityHint="Needs internet. Turns backup off on every phone signed in to this account."
             />
           </ListGroup>
+        ) : null}
+
+        {account ? (
+          deletion.kind === 'pending' ? (
+            <ListGroup footer="We’ll email you when your account has been deleted. Until then you can keep using Linaw.">
+              <ListRow title="Deletion requested" value={formatDate(deletion.requestedAt)} />
+            </ListGroup>
+          ) : requesting ? (
+            <ListGroup>
+              <View style={s.busyRow} accessibilityLabel="Sending deletion request">
+                <ActivityIndicator />
+              </View>
+            </ListGroup>
+          ) : (
+            <ListGroup footer="Needs internet. Asks us to delete your account and cloud backups.">
+              <ListRow
+                title="Delete account"
+                action="destructive"
+                onPress={handleDeleteAccount}
+                accessibilityHint="Asks before sending. Surveys on this phone stay unless you remove them."
+              />
+            </ListGroup>
+          )
         ) : null}
 
         <ListGroup footer={`Linaw ${version}`} footerAlign="center">

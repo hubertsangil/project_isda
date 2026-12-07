@@ -2,6 +2,7 @@
 
 import { authService } from '../AuthService';
 import { secureStore } from '../auth/secureStore';
+import { resetSyncAfterClear } from '../localData';
 import { isSupabaseConfigured, supabase } from '../supabase';
 import { BackupService } from './BackupService';
 
@@ -15,5 +16,6 @@ export const backupService = new BackupService({
     return data.session?.user.id ?? null;
   },
   isConfigured: isSupabaseConfigured,
+  onCloudCleared: resetSyncAfterClear,
   auth: authService,
 });
