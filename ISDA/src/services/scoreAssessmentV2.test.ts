@@ -55,7 +55,7 @@ test('classifies the unrounded score at and just below the boundaries', async ()
     temperature_breakpoints: '[[0,1],[45,1]]',
     salinity_breakpoints: JSON.stringify([[0, score ** 2], [40, score ** 2]]),
   }));
-  const scores = await scoreAssessmentV2(reader(profiles), 28, 0);
+  const scores = (await scoreAssessmentV2(reader(profiles), 28, 0)).recommendations;
   expect(scores.map(row => row.hsiScore)).toEqual(values);
   expect(scores.map(row => row.suitabilityClass)).toEqual([
     'highly', 'moderately', 'moderately', 'marginally', 'unsuitable',
@@ -67,7 +67,12 @@ test('ranks the seeded freshwater scores and passes model and profile provenance
   const before = JSON.stringify(rows);
   const db = {...reader(rows), transaction: jest.fn()};
   let id = 0;
-  const recommendations = await scoreAndSaveAssessmentV2(db, 'owner', assessment, () => `rec-${++id}`);
+  const result = await scoreAndSaveAssessmentV2(db, 'owner', assessment, () => `rec-${++id}`);
+  const {recommendations} = result;
+  expect(result).toMatchObject({hsiModelVersion: 'hsi-ts-1', temperatureC: 28, salinityPpt: 0, allUnsuitable: false});
+  expect(Object.isFrozen(result)).toBe(true);
+  expect(Object.isFrozen(recommendations[0])).toBe(true);
+  expect(recommendations.map(row => row.id)).toEqual(['rec-1', 'rec-2', 'rec-3', 'rec-4', 'rec-5']);
   expect(recommendations.map(row => row.speciesId)).toEqual([
     'carp_common', 'catfish_african', 'snakehead_striped', 'tilapia_nile', 'milkfish',
   ]);
@@ -86,15 +91,16 @@ test('ranks the seeded freshwater scores and passes model and profile provenance
 test.each([[6, 1], [10, 5 / 9], [15, 0], [16, 0]])(
   'interpolates or clamps the approved snakehead salinity curve at %s ppt',
   async (salinity, expected) => {
-    const scores = await scoreAssessmentV2(reader(await seededRows()), 28, salinity);
+    const scores = (await scoreAssessmentV2(reader(await seededRows()), 28, salinity)).recommendations;
     expect(scores.find(row => row.speciesId === 'snakehead_striped')?.siSalinity).toBeCloseTo(expected);
   },
 );
 
 test('marks all five species unsuitable when the temperature factor is zero', async () => {
-  const scores = await scoreAssessmentV2(reader(await seededRows()), 45, 0);
-  expect(scores).toHaveLength(5);
-  for (const row of scores) {
+  const result = await scoreAssessmentV2(reader(await seededRows()), 45, 0);
+  expect(result.allUnsuitable).toBe(true);
+  expect(result.recommendations.map(row => row.rank)).toEqual([1, 2, 3, 4, 5]);
+  for (const row of result.recommendations) {
     expect(row).toMatchObject({siTemperature: 0, hsiScore: 0, suitabilityClass: 'unsuitable'});
   }
 });
@@ -108,4 +114,34 @@ test('rejects invalid readings, missing profiles and unsupported curves', async 
   await expect(scoreAssessmentV2(reader(rows.slice(1)), 28, 0)).rejects.toThrow('five current');
   const malformed = [{...rows[0], salinity_breakpoints: '[[0,1],[0,0]]'}, ...rows.slice(1)];
   await expect(scoreAssessmentV2(reader(malformed), 28, 0)).rejects.toThrow('invalid suitability curve');
+});
+
+test('matches the brackish sanity check in the science model', async () => {
+  const result = await scoreAssessmentV2(reader(await seededRows()), 28, 15);
+  expect(result.recommendations.map(row => [row.speciesId, Number(row.hsiScore.toFixed(2)), row.suitabilityClass]))
+    .toEqual([
+      ['milkfish', 1, 'highly'],
+      ['tilapia_nile', 0.7, 'moderately'],
+      ['carp_common', 0, 'unsuitable'],
+      ['catfish_african', 0, 'unsuitable'],
+      ['snakehead_striped', 0, 'unsuitable'],
+    ]);
+  expect(result.recommendations.map(row => row.tied)).toEqual([false, false, true, true, true]);
+  expect(result.allUnsuitable).toBe(false);
+});
+
+test('ranks by score then species ID regardless of row order', async () => {
+  const rows = await seededRows();
+  const forward = await scoreAssessmentV2(reader(rows), 28, 0);
+  const reversed = await scoreAssessmentV2(reader([...rows].reverse()), 28, 0);
+  expect(reversed).toEqual(forward);
+});
+
+test('rejects duplicate species and curves that are not valid JSON', async () => {
+  const rows = await seededRows();
+  await expect(scoreAssessmentV2(reader([...rows.slice(1), rows[1]]), 28, 0)).rejects.toThrow('five distinct');
+  const broken = [{...rows[0], temperature_breakpoints: '[[0,1],'}, ...rows.slice(1)];
+  await expect(scoreAssessmentV2(reader(broken), 28, 0)).rejects.toThrow('invalid suitability curve');
+  const missing = [{...rows[0], temperature_breakpoints: null}, ...rows.slice(1)];
+  await expect(scoreAssessmentV2(reader(missing), 28, 0)).rejects.toThrow('missing its suitability curve');
 });
