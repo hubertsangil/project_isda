@@ -1,6 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 
-export interface AndroidPhotoRegion {
+export interface PhotoRegion {
   imageWidth: number;
   imageHeight: number;
   x: number;
@@ -10,7 +10,7 @@ export interface AndroidPhotoRegion {
 }
 
 interface NativePhotoDecoder {
-  decodeRegion(path: string, region: AndroidPhotoRegion): Promise<{
+  decodeRegion(path: string, region: PhotoRegion): Promise<{
     width: number;
     height: number;
     rgbaBase64: string;
@@ -48,7 +48,7 @@ function readRgba(base64: string, expectedBytes: number): Uint8Array {
   return bytes;
 }
 
-export async function decodeAndroidPhotoRegion(path: string, region: AndroidPhotoRegion) {
+export async function decodePhotoRegion(path: string, region: PhotoRegion) {
   const decoder = NativeModules.AssessmentPhotoDecoder as NativePhotoDecoder | undefined;
   if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !decoder) {
     throw new Error('Photo decoding is unavailable on this build');

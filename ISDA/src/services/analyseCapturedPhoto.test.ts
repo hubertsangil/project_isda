@@ -1,8 +1,8 @@
 import { analyseCapturedPhoto, captureSizes } from './analyseCapturedPhoto';
-import { decodeAndroidPhotoRegion } from './decodeAndroidPhotoRegion';
+import { decodePhotoRegion } from './decodePhotoRegion';
 
-jest.mock('./decodeAndroidPhotoRegion', () => ({ decodeAndroidPhotoRegion: jest.fn() }));
-const decode = jest.mocked(decodeAndroidPhotoRegion);
+jest.mock('./decodePhotoRegion', () => ({ decodePhotoRegion: jest.fn() }));
+const decode = jest.mocked(decodePhotoRegion);
 
 const capture = {
   path: '/capture.jpg',

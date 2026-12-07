@@ -14,7 +14,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Platform, ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native';
+import { Image, ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativePreviewView, useCamera, useCameraDevice, usePhotoOutput, usePreviewOutput } from 'react-native-vision-camera';
 import { v4 as uuidv4 } from 'uuid';
@@ -511,7 +511,7 @@ function reviewBanner({
 const OPTICAL_RETAKE_MESSAGES: Record<Extract<OpticalResult, { ok: false }>['reason'], string> = {
   glare: 'Too much glare. Retake with the sun behind you.',
   dark: 'The photo is too dark. Retake in better light.',
-  no_valid_water: 'Couldn?t read the water colour. Retake with the reticle over water.',
+  no_valid_water: 'Couldn’t read the water colour. Retake with the reticle over water.',
   region_too_small: 'The analysed area is too small. Retake the photo.',
 };
 
@@ -544,7 +544,7 @@ function Review({
     if (analysingRef.current) return;
     const { photo, geometry, previewStream } = capture;
     if (!previewStream || !geometry.reticle || photo.isMirrored) {
-      setOpticalMessage('Couldn?t align the reticle with this photo. Retake the photo.');
+      setOpticalMessage('Couldn’t align the reticle with this photo. Retake the photo.');
       return;
     }
     const sizes = captureSizes(photo, previewStream);
@@ -560,7 +560,7 @@ function Review({
         illumination,
       });
       setOpticalMessage(result.optics.ok
-        ? `Water colour FU ${result.optics.fuClass} ? Hue ${result.optics.hueAngle.toFixed(1)}?`
+        ? `Water colour FU ${result.optics.fuClass} · Hue ${result.optics.hueAngle.toFixed(1)}°`
         : OPTICAL_RETAKE_MESSAGES[result.optics.reason]);
       if (__DEV__) console.info('Optical processing', {
         decodeMs: result.decodeMs,
@@ -575,7 +575,7 @@ function Review({
         message: error instanceof Error ? error.message : 'Unknown error',
         ...sizes,
       });
-      setOpticalMessage('Couldn?t read this photo. Retake it and try again.');
+      setOpticalMessage('Couldn’t read this photo. Retake the photo.');
     } finally {
       analysingRef.current = false;
       setAnalysing(false);
@@ -615,15 +615,13 @@ function Review({
           />
           <SummaryRow icon="clock" title={formatTime(capture.shutterAt)} detail="Photo taken" last />
         </Card>
-        {Platform.OS === 'android' ? (
-          <Card>
-            <Text variant="headline">Sky conditions</Text>
-            <Button label="Sunny" variant="secondary" disabled={analysing} onPress={() => analyse('sunny')} />
-            <Button label="Overcast" variant="secondary" disabled={analysing} onPress={() => analyse('overcast')} />
-            {analysing ? <Text variant="body" accessibilityLiveRegion="polite">Analysing water colour?</Text> : null}
-            {opticalMessage ? <Text variant="body" accessibilityLiveRegion="polite">{opticalMessage}</Text> : null}
-          </Card>
-        ) : null}
+        <Card>
+          <Text variant="headline">Sky conditions</Text>
+          <Button label="Sunny" variant="secondary" disabled={analysing} onPress={() => analyse('sunny')} />
+          <Button label="Overcast" variant="secondary" disabled={analysing} onPress={() => analyse('overcast')} />
+          {analysing ? <Text variant="body" accessibilityLiveRegion="polite">Analysing water colour…</Text> : null}
+          {opticalMessage ? <Text variant="body" accessibilityLiveRegion="polite">{opticalMessage}</Text> : null}
+        </Card>
       </ScrollView>
 
       <ActionBar

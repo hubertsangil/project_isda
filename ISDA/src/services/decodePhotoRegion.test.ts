@@ -1,5 +1,5 @@
 import { NativeModules, Platform } from 'react-native';
-import { decodeAndroidPhotoRegion } from './decodeAndroidPhotoRegion';
+import { decodePhotoRegion } from './decodePhotoRegion';
 
 const ORIGINAL_OS = Platform.OS;
 const ORIGINAL_DECODER = NativeModules.AssessmentPhotoDecoder;
@@ -21,7 +21,7 @@ const REGION = {
 // 2 RGBA pixels: [10, 20, 30, 255, 40, 50, 60, 255]
 const TWO_PIXELS_B64 = Buffer.from([10, 20, 30, 255, 40, 50, 60, 255]).toString('base64');
 
-describe('decodeAndroidPhotoRegion (Android + iOS)', () => {
+describe('decodePhotoRegion (Android + iOS)', () => {
   it.each(['android', 'ios'] as const)('decodes base64 RGBA pixels on %s', async os => {
     Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
     const decodeRegion = jest.fn(async () => ({
@@ -31,7 +31,7 @@ describe('decodeAndroidPhotoRegion (Android + iOS)', () => {
     }));
     NativeModules.AssessmentPhotoDecoder = { decodeRegion };
 
-    const result = await decodeAndroidPhotoRegion('/captures/pending/p.jpg', REGION);
+    const result = await decodePhotoRegion('/captures/pending/p.jpg', REGION);
     expect(decodeRegion).toHaveBeenCalledWith('/captures/pending/p.jpg', REGION);
     expect(result.width).toBe(2);
     expect(result.height).toBe(1);
@@ -42,7 +42,7 @@ describe('decodeAndroidPhotoRegion (Android + iOS)', () => {
     Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
     NativeModules.AssessmentPhotoDecoder = undefined;
 
-    await expect(decodeAndroidPhotoRegion('/captures/pending/p.jpg', REGION)).rejects.toThrow(
+    await expect(decodePhotoRegion('/captures/pending/p.jpg', REGION)).rejects.toThrow(
       'Photo decoding is unavailable on this build',
     );
   });
@@ -53,7 +53,7 @@ describe('decodeAndroidPhotoRegion (Android + iOS)', () => {
       decodeRegion: jest.fn(async () => ({ width: 1, height: 1, rgbaBase64: TWO_PIXELS_B64 })),
     };
 
-    await expect(decodeAndroidPhotoRegion('/captures/pending/p.jpg', REGION)).rejects.toThrow(
+    await expect(decodePhotoRegion('/captures/pending/p.jpg', REGION)).rejects.toThrow(
       'Decoded photo region has unexpected dimensions',
     );
   });
