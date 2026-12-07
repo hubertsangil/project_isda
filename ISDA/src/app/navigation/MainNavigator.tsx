@@ -6,8 +6,6 @@
  */
 
 import React from 'react';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createBottomTabNavigator, type BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
   createNativeStackNavigator,
@@ -24,8 +22,13 @@ import { SettingsScreen } from '../../screens/SettingsScreen/SettingsScreen';
 import { CantMeasureScreen } from '../../screens/SettingsScreen/CantMeasureScreen';
 import { PrivacyScreen } from '../../screens/SettingsScreen/PrivacyScreen';
 import { AuthScreen } from '../../screens/AuthScreen/AuthScreen';
-import { EmptyState, Icon, Text, type IconName } from '../../components';
-import { createStyles, radius, space, useTheme } from '../../theme';
+import { MapScreen } from '../../screens/MapScreen/MapScreen';
+import { MapPreviewScreen } from '../../screens/MapScreen/MapPreviewScreen';
+import { OfflineAreasScreen } from '../../screens/MapScreen/OfflineAreasScreen';
+import { useSavedAreasSummary } from '../../screens/MapScreen/useSavedAreasSummary';
+import type { SurveyMapPoint } from '../../services/map/surveyMapPoints';
+import { Icon, Text, type IconName } from '../../components';
+import { radius, useTheme } from '../../theme';
 import { useAuthState } from '../auth/AuthProvider';
 
 export type MainTabParamList = {
@@ -44,6 +47,8 @@ export type AppStackParamList = {
   Privacy: undefined;
   SignInAgain: undefined;
   SurveyDetail: { surveyId: string };
+  MapPreview: { point: SurveyMapPoint };
+  SavedAreas: undefined;
 };
 
 type TabProps<T extends keyof MainTabParamList> = CompositeScreenProps<
@@ -54,25 +59,12 @@ type TabProps<T extends keyof MainTabParamList> = CompositeScreenProps<
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator<AppStackParamList>();
 
-function NotBuiltYet({ title, message, icon }: { title: string; message: string; icon: IconName }) {
-  const s = useStyles();
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[s.screen, { paddingTop: insets.top + space[8] }]}>
-      <View style={s.header}>
-        <Text variant="largeTitle" accessibilityRole="header">
-          {title}
-        </Text>
-      </View>
-      <View style={s.center}>
-        <EmptyState icon={icon} title="Not built yet" message={message} />
-      </View>
-    </View>
-  );
-}
-
-const MapTab = () => (
-  <NotBuiltYet title="Map" icon="map" message="Your surveys on an offline map arrive in a later build." />
+/** Survey markers; a marker opens the preview sheet (states-navigation: formSheet → push). */
+const MapTab = ({ navigation }: TabProps<'Map'>) => (
+  <MapScreen
+    onOpenPoint={point => navigation.navigate('MapPreview', { point })}
+    onSavedAreas={() => navigation.navigate('SavedAreas')}
+  />
 );
 /** The signed-in account's saved surveys; a row pushes Survey detail. */
 const HistoryTab = ({ navigation }: TabProps<'History'>) => (
@@ -90,13 +82,18 @@ const CaptureTab = ({ navigation }: TabProps<'Capture'>) => (
 );
 
 const SettingsTab = ({ navigation }: TabProps<'Settings'>) => (
-  <SettingsScreen
+  <SettingsWithAreas
     onSignInAgain={() => navigation.navigate('SignInAgain')}
     onPhotoTips={() => navigation.navigate('PhotoTips')}
     onCantMeasure={() => navigation.navigate('CantMeasure')}
     onPrivacy={() => navigation.navigate('Privacy')}
+    onSavedAreas={() => navigation.navigate('SavedAreas')}
   />
 );
+
+function SettingsWithAreas(props: React.ComponentProps<typeof SettingsScreen>) {
+  return <SettingsScreen {...props} savedAreasSummary={useSavedAreasSummary()} />;
+}
 
 const TAB_ICONS: Record<keyof MainTabParamList, IconName> = {
   Capture: 'camera',
@@ -173,6 +170,19 @@ const SurveyDetailRoute = ({ navigation, route }: NativeStackScreenProps<AppStac
   <SurveyDetailScreen surveyId={route.params.surveyId} onClose={() => navigation.goBack()} />
 );
 
+const MapPreviewRoute = ({ navigation, route }: NativeStackScreenProps<AppStackParamList, 'MapPreview'>) => (
+  <MapPreviewScreen
+    point={route.params.point}
+    onViewSurvey={() => {
+      // The sheet closes first, then Survey detail pushes over the tabs.
+      navigation.goBack();
+      navigation.navigate('SurveyDetail', { surveyId: route.params.point.id });
+    }}
+  />
+);
+
+const SavedAreasRoute = () => <OfflineAreasScreen />;
+
 /** DATA_POLICY §1.4: from cloud paused, sign in online to resume backup. */
 const SignInAgainRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'SignInAgain'>) => {
   const state = useAuthState();
@@ -198,13 +208,9 @@ export const MainNavigator = (): React.ReactElement => (
     <Stack.Screen
       name="SurveyDetail"
       component={SurveyDetailRoute}
-      options={{ headerShown: true, title: 'Survey', headerBackTitle: 'History' }}
+      options={{ headerShown: true, title: 'Survey', headerBackTitle: 'Back' }}
     />
+    <Stack.Screen name="MapPreview" component={MapPreviewRoute} options={SHEET} />
+    <Stack.Screen name="SavedAreas" component={SavedAreasRoute} options={{ headerShown: true, title: 'Saved areas' }} />
   </Stack.Navigator>
 );
-
-const useStyles = createStyles(t => ({
-  screen: { flex: 1, backgroundColor: t.colors.bg },
-  header: { paddingHorizontal: space.gutter },
-  center: { flex: 1, justifyContent: 'center', paddingHorizontal: space[16] },
-}));

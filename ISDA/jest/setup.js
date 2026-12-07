@@ -94,3 +94,42 @@ jest.mock('react-native-fs', () => {
   };
   return { __esModule: true, default: api, ...api };
 });
+
+// MapLibre draws natively: in Jest the map and its children are plain host
+// elements, and the offline manager is an in-memory stand-in.
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const React = require('react');
+  const host = name =>
+    React.forwardRef((props, ref) => {
+      React.useImperativeHandle(ref, () => ({
+        getBounds: async () => [120.9, 13.9, 121.1, 14.1],
+        fitBounds: jest.fn(),
+        flyTo: jest.fn(),
+      }));
+      return React.createElement(name, props, props.children);
+    });
+  return {
+    Map: host('MLMap'),
+    Camera: host('MLCamera'),
+    Marker: host('MLMarker'),
+    TransformRequestManager: { addHeader: jest.fn(() => 'h') },
+    OfflineManager: {
+      createPack: jest.fn(),
+      getPacks: jest.fn(async () => []),
+      getPack: jest.fn(),
+      deletePack: jest.fn(async () => undefined),
+      addListener: jest.fn(async () => undefined),
+      removeListener: jest.fn(),
+    },
+  };
+});
+
+jest.mock('react-native-share', () => ({
+  __esModule: true,
+  default: { open: jest.fn(async () => ({ success: true, message: '' })) },
+}));
+
+// NetInfo's own Jest stand-in (online); tests that need offline mock it themselves.
+jest.mock('@react-native-community/netinfo', () =>
+  require('@react-native-community/netinfo/jest/netinfo-mock.js'),
+);

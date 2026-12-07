@@ -4,18 +4,29 @@
  * row: the saved result and where the record lives. No swipe-to-delete; deleting
  * is confirmed from Survey detail. Reloads whenever the tab regains focus, so a
  * new save or a delete shows at once; an account switch remounts the tabs.
+ *
+ * Select picks surveys to export as GeoJSON (#95, F-07): a privacy notice
+ * (DATA_POLICY §7), then the file is written on the phone and offered to the
+ * system share sheet. Exporting never changes or removes a survey.
  */
 
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { Banner, Button, EmptyState, Icon, RecordBadge, SkeletonBlock, SuitabilityGlyph, Text } from '../../components';
-import { createStyles, hairline, radius, shape, space, touch } from '../../theme';
+import { ActionBar, Banner, Button, EmptyState, Icon, RecordBadge, SkeletonBlock, SuitabilityGlyph, Text } from '../../components';
+import { createStyles, hairline, outline, radius, shape, space, touch } from '../../theme';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
 import type { SurveyHistoryCursor, SurveyHistoryItem, SurveyHistorySource } from '../../services/surveyHistoryV2';
 import { formatCapturedAt, isSuitabilityClass, recordState, resultLine, waterBodyLabel } from './historyFormat';
 import { useHistorySource } from './useHistorySource';
+import {
+  EXPORT_DISCLOSURE,
+  ExportError,
+  exportMessages,
+  shareSurveyExport,
+  writeSurveyExport,
+} from '../../services/export/exportSurveys';
 
 interface Props {
   onOpen: (surveyId: string) => void;
@@ -41,6 +52,64 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
   const source = useHistorySource(injected);
   const [state, setState] = useState<State>({ status: 'loading' });
   const request = useRef(0);
+  /** null: not selecting. Otherwise the IDs picked for export. */
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportProblem, setExportProblem] = useState<{ title: string; detail: string } | null>(null);
+  const [exportNote, setExportNote] = useState<string | null>(null);
+
+  const toggle = (id: string) =>
+    setSelected(prev => {
+      if (!prev) return prev;
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const startSelecting = () => {
+    setExportProblem(null);
+    setExportNote(null);
+    setSelected(new Set());
+  };
+
+  const runExport = async (ids: string[]) => {
+    if (!source) return;
+    setExporting(true);
+    setExportProblem(null);
+    try {
+      const file = await writeSurveyExport(source, ids);
+      setSelected(null);
+      setExportNote(`Saved ${file.name} on this phone. It holds survey records, not photos, so it isn’t a backup.`);
+      try {
+        await shareSurveyExport(file);
+      } catch (error) {
+        // The file is written; only the share sheet failed.
+        console.warn('History: share failed', error);
+        setExportProblem({ title: 'Couldn’t open sharing', detail: 'The file is still saved on this phone. Your surveys are unchanged.' });
+      }
+    } catch (error) {
+      setExportProblem(error instanceof ExportError ? exportMessages[error.reason] : exportMessages.writeFailed);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const confirmExport = () => {
+    const ids = selected ? [...selected] : [];
+    if (ids.length === 0) {
+      setExportProblem(exportMessages.empty);
+      return;
+    }
+    Alert.alert(
+      ids.length === 1 ? 'Export 1 survey?' : `Export ${ids.length} surveys?`,
+      `${EXPORT_DISCLOSURE} GeoJSON is for maps and GIS tools; it isn’t a backup.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Export and share', onPress: () => void runExport(ids) },
+      ],
+    );
+  };
 
   const loadFirst = useCallback(
     (showSkeleton: boolean) => {
@@ -90,14 +159,51 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
       });
   };
 
+  const canSelect = state.status === 'ready' && state.items.length > 0;
   const header = (
     <View style={s.header}>
-      <Text variant="largeTitle" accessibilityRole="header">
-        History
-      </Text>
-      {state.status === 'ready' && state.items.length > 0 && !state.next ? (
+      <View style={s.titleRow}>
+        <Text variant="largeTitle" accessibilityRole="header" style={s.flex}>
+          History
+        </Text>
+        {canSelect ? (
+          selected ? (
+            <Button label="Cancel" variant="plain" fit onPress={() => setSelected(null)} disabled={exporting} />
+          ) : (
+            <Button label="Select" variant="plain" fit onPress={startSelecting} />
+          )
+        ) : null}
+      </View>
+      {selected ? (
+        <View style={s.titleRow}>
+          <Text variant="callout" color="slate" tabular style={s.flex}>
+            {selected.size === 0 ? 'Select surveys to export' : selected.size === 1 ? '1 selected' : `${selected.size} selected`}
+          </Text>
+          {state.status === 'ready' ? (
+            <Button
+              label="Select all"
+              variant="plain"
+              fit
+              onPress={() => setSelected(new Set(state.items.map(i => i.id)))}
+            />
+          ) : null}
+        </View>
+      ) : state.status === 'ready' && state.items.length > 0 && !state.next ? (
         <Text variant="callout" color="slate" tabular>
           {state.items.length === 1 ? '1 survey' : `${state.items.length} surveys`}
+        </Text>
+      ) : null}
+      {exportProblem ? (
+        <Banner
+          tone="error"
+          title={exportProblem.title}
+          detail={exportProblem.detail}
+          action={{ label: 'Dismiss', onPress: () => setExportProblem(null) }}
+        />
+      ) : null}
+      {exportNote && !selected ? (
+        <Text variant="subhead" weight="400" color="slate">
+          {exportNote}
         </Text>
       ) : null}
     </View>
@@ -156,7 +262,14 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
         data={state.items}
         keyExtractor={item => item.id}
         ListHeaderComponent={header}
-        renderItem={({ item }) => <HistoryRow item={item} onPress={() => onOpen(item.id)} />}
+        renderItem={({ item }) => (
+          <HistoryRow
+            item={item}
+            selected={selected ? selected.has(item.id) : undefined}
+            onPress={() => (selected ? toggle(item.id) : onOpen(item.id))}
+          />
+        )}
+        extraData={selected}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         ListFooterComponent={
@@ -181,11 +294,24 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
         }
         contentContainerStyle={s.listContent}
       />
+      {selected ? (
+        <ActionBar
+          primary={
+            <Button
+              label="Export GeoJSON"
+              icon="share"
+              busy={exporting}
+              busyLabel="Exporting…"
+              onPress={confirmExport}
+            />
+          }
+        />
+      ) : null}
     </View>
   );
 }
 
-function HistoryRow({ item, onPress }: { item: SurveyHistoryItem; onPress: () => void }) {
+function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPress: () => void; selected?: boolean }) {
   const s = useStyles();
   const [photoFailed, setPhotoFailed] = useState(false);
   const showPhoto = item.photoStatus === 'present' && item.photoUri !== null && !photoFailed;
@@ -195,12 +321,18 @@ function HistoryRow({ item, onPress }: { item: SurveyHistoryItem; onPress: () =>
   const cls = item.allUnsuitable ? 'unsuitable' : item.top?.suitability;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
       accessibilityLabel={`${title}, ${when}${showPhoto ? '' : ', photo not available'}. ${result}.`}
-      accessibilityHint="Opens the survey"
+      accessibilityHint={selected === undefined ? 'Opens the survey' : 'Selects the survey for export'}
       onPress={onPress}
       style={({ pressed }) => [s.row, s.separator, pressed ? s.pressed : null]}
     >
+      {selected !== undefined ? (
+        <View style={[s.check, selected ? s.checkOn : null]}>
+          {selected ? <Icon name="check" size={18} color="onAccent" strokeWidth={2.4} /> : null}
+        </View>
+      ) : null}
       <View style={s.thumb}>
         {showPhoto ? (
           // Found by name under today's photo folder: iOS moves the app container on update.
@@ -227,7 +359,7 @@ function HistoryRow({ item, onPress }: { item: SurveyHistoryItem; onPress: () =>
         </View>
         <RecordBadge state={recordState(item.syncState)} />
       </View>
-      <Icon name="chevronRight" size={20} color="slate" />
+      {selected === undefined ? <Icon name="chevronRight" size={20} color="slate" /> : null}
     </Pressable>
   );
 }
@@ -235,6 +367,17 @@ function HistoryRow({ item, onPress }: { item: SurveyHistoryItem; onPress: () =>
 const useStyles = createStyles(t => ({
   screen: { flex: 1, backgroundColor: t.colors.bg },
   header: { paddingHorizontal: space.gutter, paddingBottom: space[8], gap: space[4] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  check: {
+    width: space[24],
+    height: space[24],
+    borderRadius: radius.full,
+    borderWidth: outline,
+    borderColor: t.colors.slate,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   center: { flex: 1, justifyContent: 'center', paddingHorizontal: space[16] },
   listContent: { paddingBottom: space[32] },
   row: {

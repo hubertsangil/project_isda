@@ -255,6 +255,7 @@ Haptics never carry meaning alone. Settings has a haptics toggle (case study §8
 4. Appllama MCP wasn't connected, so no reference screens were studied. Before finalising Results and Capture, study 10+ real result and score screens and camera-capture screens (e.g. plant ID and document-scan apps).
 5. Validate the Moderately-blue vs Lagoon confusion and the custom 48 pt segmented control in round-1 usability tests (case study §12).
 6. **Paper:** add the v0.3 tokens (`--tracking-large-title`, `--tracking-title-1/2/3`, `--material-bar/float/dark`), set `--tracking-body` to 0, and retrack the type ramp on artboard 03 and both Results artboards. The HTML screens ([screens/index.html](screens/index.html)) already use them.
+7. **Paper (#95):** these screens were built in code without a design. Draw them: History select mode for export (Select / Cancel in the header, check circles in the rows, an **Export GeoJSON** primary in the bottom bar), Saved areas (area cards with state, size, Resume download and Remove area), the Map's **Save this area** panel with its download progress, the legend popover, and the plain-ground "Map not available here" state. Code: `ISDA/src/screens/MapScreen/`, `HistoryScreen.tsx`.
 
 ## 12. Brand mark
 
