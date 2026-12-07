@@ -6,6 +6,7 @@
 
 import { open, type Transaction } from '@op-engineering/op-sqlite';
 import type { SpeciesProfile, Survey, SurveyRecommendation } from '../types/database';
+import { listReferencedPhotoUris } from './referencedPhotoUris';
 
 const DB_NAME = 'isda.db';
 const SCHEMA_VERSION = 1;
@@ -518,4 +519,9 @@ export const closeDatabase = async (): Promise<void> => {
     db.close();
     db = null;
   }
+};
+
+export const listPhotoUris = async (): Promise<string[]> => {
+  if (!db) throw new Error('Database not initialized');
+  return listReferencedPhotoUris(db);
 };
