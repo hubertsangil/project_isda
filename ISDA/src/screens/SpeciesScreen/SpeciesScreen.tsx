@@ -5,7 +5,7 @@
  * and shows version metadata, sources, water-appearance notes, and model limitations.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -21,9 +21,10 @@ import { getDatabase } from '../../services/database';
 import { readCurrentProfilesV2 } from '../../services/updateProfilesV2';
 import { createStyles, radius, space, touch } from '../../theme';
 import {
-  SPECIES_PRESENTATION_NOTES,
+  getPresentationNotes,
   summarizeCurve,
   type CurvePoint,
+  type CurveSummary,
 } from './curveSummary';
 
 export type StoredSpeciesProfile = Awaited<ReturnType<typeof readCurrentProfilesV2>>[number];
@@ -33,6 +34,9 @@ interface Props {
   loadProfiles?: () => Promise<StoredSpeciesProfile[]>;
 }
 
+const LOAD_ERROR_COPY =
+  'Could not load the approved offline species profiles. Try again, or restart the app if this continues.';
+
 async function defaultLoadProfiles(): Promise<StoredSpeciesProfile[]> {
   const db = await getDatabase();
   return readCurrentProfilesV2(db);
@@ -41,7 +45,14 @@ async function defaultLoadProfiles(): Promise<StoredSpeciesProfile[]> {
 type LoadState =
   | { status: 'loading' }
   | { status: 'ready'; profiles: StoredSpeciesProfile[] }
-  | { status: 'error'; message: string };
+  | { status: 'error' };
+
+function formatCollapsedMetric(prefix: string, summary: CurveSummary): string {
+  if (summary.optimum) {
+    return `${prefix}: ${summary.optimum}`;
+  }
+  return `${prefix} tolerance: ${summary.tolerance}`;
+}
 
 function CurveRangeBlock({
   label,
@@ -85,34 +96,38 @@ export function SpeciesScreen({ loadProfiles = defaultLoadProfiles }: Props): Re
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sourceError, setSourceError] = useState(false);
 
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+
   const fetchProfiles = useCallback(async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setState({ status: 'loading' });
     setSelectedId(null);
     setSourceError(false);
+
     try {
       const profiles = await loadProfiles();
+      if (!mountedRef.current || requestIdRef.current !== requestId) {
+        return;
+      }
       setState({ status: 'ready', profiles });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not read offline species profiles.';
-      setState({ status: 'error', message });
+      console.warn('Failed to load offline species profiles:', error);
+      if (!mountedRef.current || requestIdRef.current !== requestId) {
+        return;
+      }
+      setState({ status: 'error' });
     }
   }, [loadProfiles]);
 
   useEffect(() => {
-    let active = true;
-    loadProfiles()
-      .then(profiles => {
-        if (active) setState({ status: 'ready', profiles });
-      })
-      .catch(error => {
-        if (!active) return;
-        const message = error instanceof Error ? error.message : 'Could not read offline species profiles.';
-        setState({ status: 'error', message });
-      });
+    mountedRef.current = true;
+    fetchProfiles();
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, [loadProfiles]);
+  }, [fetchProfiles]);
 
   const openSource = async (url: string) => {
     setSourceError(false);
@@ -145,7 +160,7 @@ export function SpeciesScreen({ loadProfiles = defaultLoadProfiles }: Props): Re
           <Text variant="largeTitle" accessibilityRole="header">
             Species profiles
           </Text>
-          <Banner tone="error" title="Approved profiles unavailable" detail={state.message} />
+          <Banner tone="error" title="Approved profiles unavailable" detail={LOAD_ERROR_COPY} />
           <EmptyState
             title="Cannot show species benchmarks"
             message="Unreadable or invalid profile data is blocked so unverified thresholds are never shown as approved benchmarks."
@@ -171,13 +186,16 @@ export function SpeciesScreen({ loadProfiles = defaultLoadProfiles }: Props): Re
           const expanded = selectedId === profile.id;
           const tempSummary = summarizeCurve(profile.temperature, '°C');
           const salinitySummary = summarizeCurve(profile.salinity, 'ppt');
-          const notes = SPECIES_PRESENTATION_NOTES[profile.id];
+          const tempLabel = formatCollapsedMetric('Temp', tempSummary);
+          const salinityLabel = formatCollapsedMetric('Salinity', salinitySummary);
+          const notes = getPresentationNotes(profile.id, profile.version);
 
           return (
             <Card key={profile.id}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${profile.commonName}, ${profile.localName}`}
+                accessibilityHint={`${tempLabel}. ${salinityLabel}. Double tap to ${expanded ? 'collapse' : 'expand'} details.`}
                 accessibilityState={{ expanded }}
                 onPress={() => {
                   setSelectedId(expanded ? null : profile.id);
@@ -194,15 +212,17 @@ export function SpeciesScreen({ loadProfiles = defaultLoadProfiles }: Props): Re
                       {profile.scientificName}
                     </Text>
                   </View>
-                  <Icon name="chevronRight" size={20} color="slate" />
+                  <View style={expanded ? styles.chevronExpanded : undefined}>
+                    <Icon name="chevronDown" size={20} color="slate" />
+                  </View>
                 </View>
 
                 <View style={styles.summaryRow}>
                   <Text variant="subhead" color="slate">
-                    Temp: {tempSummary.optimum ?? tempSummary.tolerance}
+                    {tempLabel}
                   </Text>
                   <Text variant="subhead" color="slate">
-                    Salinity: {salinitySummary.optimum ?? salinitySummary.tolerance}
+                    {salinityLabel}
                   </Text>
                 </View>
               </Pressable>
@@ -299,6 +319,7 @@ const useStyles = createStyles(theme => ({
     gap: space[12],
   },
   rowTitles: { flex: 1, gap: space[4] },
+  chevronExpanded: { transform: [{ rotate: '180deg' }] },
   scientific: { fontStyle: 'italic' },
   summaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[12] },
   details: { gap: space[16], paddingTop: space[12] },

@@ -1,5 +1,5 @@
 import { bundledSpeciesProfiles } from '../../../services/seedProfilesV2';
-import { summarizeCurve } from '../curveSummary';
+import { getPresentationNotes, summarizeCurve } from '../curveSummary';
 
 describe('summarizeCurve', () => {
   it('derives optimum and tolerance ranges for Nile tilapia temperature and salinity', () => {
@@ -32,5 +32,40 @@ describe('summarizeCurve', () => {
       tolerance: '0–15 ppt',
       endpointNote: null,
     });
+  });
+
+  it('shows open-ended ranges and end notes when a curve ends with SI > 0', () => {
+    expect(summarizeCurve([[15, 0], [26, 1], [40, 1]], '°C')).toEqual({
+      optimum: '≥ 26 °C',
+      tolerance: '≥ 15 °C',
+      endpointNote: 'At or above 40 °C, suitability stays 1.',
+    });
+
+    expect(summarizeCurve([[20, 1], [30, 1], [38, 0]], '°C')).toEqual({
+      optimum: '≤ 30 °C',
+      tolerance: '≤ 38 °C',
+      endpointNote: 'At or below 20 °C, suitability stays 1.',
+    });
+  });
+
+  it('trims leading and trailing flat SI = 0 plateaus from tolerance', () => {
+    expect(summarizeCurve([[0, 0], [10, 0], [20, 1], [30, 1], [35, 0], [50, 0]], '°C')).toEqual({
+      optimum: '20–30 °C',
+      tolerance: '10–35 °C',
+      endpointNote: null,
+    });
+  });
+
+  it('lists separate SI = 1 stretches without hiding dips between peaks', () => {
+    expect(summarizeCurve([[0, 0], [10, 1], [15, 0.4], [20, 1], [30, 0]], '°C')).toEqual({
+      optimum: '10 °C, 20 °C',
+      tolerance: '0–30 °C',
+      endpointNote: null,
+    });
+  });
+
+  it('returns presentation notes only for bundled v1 so future updates never drift', () => {
+    expect(getPresentationNotes('milkfish', 1)).not.toBeNull();
+    expect(getPresentationNotes('milkfish', 2)).toBeNull();
   });
 });
