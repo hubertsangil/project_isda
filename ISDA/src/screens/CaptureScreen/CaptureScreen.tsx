@@ -94,14 +94,18 @@ function chipAccuracy(gps: GpsState): number | null {
   return isPrecise(gps.fix) ? null : gps.fix.accuracy;
 }
 
+import { type CapturedPhotoHandoff } from '../../services/assessment/assessmentFlow';
+
 interface Props {
   /** Shown as the Cancel button when the screen is presented as the assessment modal. */
   onCancel?: () => void;
   /** Opens the Photo tips sheet. */
   onPhotoTips?: () => void;
+  /** Hand off a photo + precise GPS fix to the assessment flow (#92). */
+  onCaptured?: (capture: CapturedPhotoHandoff) => void;
 }
 
-export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElement => {
+export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): React.ReactElement => {
   const device = useCameraDevice('back');
   const camera = useCameraAccess();
   const photoOutput = usePhotoOutput({ quality: 1 });
@@ -122,12 +126,13 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
   const geometryRef = useRef<PreviewGeometry>(NO_GEOMETRY);
   const captureRef = useRef<Capture | null>(null);
   captureRef.current = capture;
+  const handedOffRef = useRef(false);
 
-  // Leaving the screen with an unsaved photo deletes it.
+  // Leaving the screen with an unsaved photo deletes it unless handed off to #92.
   useEffect(
     () => () => {
       const c = captureRef.current;
-      if (c && !c.savedPath) discardPending(c.pendingPath);
+      if (c && !c.savedPath && !handedOffRef.current) discardPending(c.pendingPath);
     },
     [],
   );
@@ -204,6 +209,19 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
     geometryRef.current = g;
   }, []);
 
+  const continueToConditions = useCallback(() => {
+    if (!capture?.fix || !onCaptured) return;
+    handedOffRef.current = true;
+    onCaptured({
+      surveyId: capture.surveyId,
+      shutterAt: capture.shutterAt,
+      pendingPath: capture.pendingPath,
+      photo: capture.photo,
+      geometry: capture.geometry,
+      fix: capture.fix,
+    });
+  }, [capture, onCaptured]);
+
   if (camera.access !== null && camera.access !== 'granted') {
     return (
       <PermissionNeeded
@@ -228,6 +246,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips }: Props): React.ReactElem
         windowClosed={windowClosed}
         onRetake={retake}
         onKeepTrying={retryGps}
+        onContinue={onCaptured && capture.fix ? continueToConditions : undefined}
       />
     );
   }
@@ -499,6 +518,7 @@ function Review({
   windowClosed,
   onRetake,
   onKeepTrying,
+  onContinue,
 }: {
   capture: Capture;
   gps: GpsState;
@@ -507,6 +527,7 @@ function Review({
   windowClosed: boolean;
   onRetake: () => void;
   onKeepTrying: () => void;
+  onContinue?: () => void;
 }) {
   const s = useStyles();
   const fix = capture.fix;
@@ -549,7 +570,13 @@ function Review({
 
       <ActionBar
         secondary={<Button label="Retake" variant="secondary" fit onPress={onRetake} />}
-        primary={<Button label="Save survey" disabled />}
+        primary={
+          onContinue ? (
+            <Button label="Continue" onPress={onContinue} />
+          ) : (
+            <Button label="Save survey" disabled />
+          )
+        }
       />
     </View>
   );
