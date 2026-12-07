@@ -11,7 +11,7 @@ import { useNetInfo } from '@react-native-community/netinfo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState, Icon, Text } from '../../components';
 import { createStyles, inset, radius, space, touch } from '../../theme';
-import { getSurveys, initDatabase } from '../../services/database';
+import { countSurveys } from '../../services/database';
 import { useAuthState } from '../../app/auth/AuthProvider';
 
 export const CaptureHomeScreen = ({
@@ -33,9 +33,8 @@ export const CaptureHomeScreen = ({
     useCallback(() => {
       let active = true;
       if (ownerId) {
-        initDatabase()
-          .then(() => getSurveys(ownerId))
-          .then(list => active && setSurveyCount(list.length))
+        countSurveys(ownerId)
+          .then(count => active && setSurveyCount(count))
           .catch(() => undefined);
       }
       return () => {

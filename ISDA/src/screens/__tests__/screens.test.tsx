@@ -29,7 +29,7 @@ jest.mock('@react-native-community/geolocation', () => ({
   clearWatch: jest.fn(),
 }));
 jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
-jest.mock('../../services/database', () => ({ initDatabase: jest.fn(), createSurvey: jest.fn() }));
+jest.mock('../../services/database', () => ({ countSurveys: jest.fn(async () => 0), listPhotoUris: jest.fn(async () => []) }));
 jest.mock('../../services/AuthService', () => ({
   authService: {
     signIn: jest.fn(async () => ({ ok: false, error: { kind: 'invalidCredentials' } })),
