@@ -105,3 +105,28 @@ test('a saved path from an old app container resolves under today’s folder', (
   expect(resolvePhotoPath('file:///var/OLD/Documents/captures/photos/x.jpg')).toBe(`${savedDir()}/x.jpg`);
   expect(resolvePhotoPath('/data/cache/legacy.jpg')).toBe('/data/cache/legacy.jpg');
 });
+
+test('deleting a survey removes only its own photo and metadata', async () => {
+  const { removeSurveyPhoto } = require('../photoStore');
+  put(`${savedDir()}/s1.jpg`);
+  put(`${savedDir()}/s1.json`);
+  put(`${savedDir()}/s2.jpg`);
+  expect(await removeSurveyPhoto(`file://${savedDir()}/s1.jpg`, 's1')).toBe(true);
+  expect(fs.__files.has(`${savedDir()}/s1.jpg`)).toBe(false);
+  expect(fs.__files.has(`${savedDir()}/s1.json`)).toBe(false);
+  // Another survey's photo, or a path outside the saved folder, is refused.
+  expect(await removeSurveyPhoto(`${savedDir()}/s2.jpg`, 's1')).toBe(false);
+  expect(await removeSurveyPhoto(`${pendingDir()}/s1.jpg`, 's1')).toBe(false);
+  expect(fs.__files.has(`${savedDir()}/s2.jpg`)).toBe(true);
+  expect(await removeSurveyPhoto(null, 's1')).toBe(true);
+});
+
+test('a photo that fails to delete stays for the launch sweep', async () => {
+  const { removeSurveyPhoto } = require('../photoStore');
+  put(`${savedDir()}/s1.jpg`);
+  fs.unlink.mockRejectedValueOnce(new Error('busy'));
+  expect(await removeSurveyPhoto(`${savedDir()}/s1.jpg`, 's1')).toBe(false);
+  expect(fs.__files.has(`${savedDir()}/s1.jpg`)).toBe(true);
+  const swept = await sweepOrphans([], Date.now());
+  expect(swept.deleted).toContain(`${savedDir()}/s1.jpg`);
+});
