@@ -108,8 +108,12 @@ export function buildFeatureCollection(details: SurveyHistoryDetail[]): SurveyFe
   return { type: 'FeatureCollection', features: details.map(surveyToFeature) };
 }
 
-/** Local timestamp plus a unique suffix so each share keeps its own file. */
+/**
+ * "linaw-surveys-2026-12-07-0941-3f2a9c1b.geojson": the phone's local time, then a short random
+ * suffix so two exports in the same minute never overwrite each other.
+ */
 export function exportFileName(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `linaw-surveys-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}-${uuidV4()}.geojson`;
+  const suffix = uuidV4().replace(/-/g, '').slice(0, 8);
+  return `linaw-surveys-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}-${suffix}.geojson`;
 }

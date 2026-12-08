@@ -98,7 +98,7 @@ test('exports three selected surveys as an RFC 7946 FeatureCollection in longitu
   const source = createSurveyHistorySource(await getDatabase(), A);
 
   const file = await writeSurveyExport(source, FIXTURES.map(f => surveyId(f.n)), new Date(2026, 11, 7, 9, 41));
-  expect(file.name).toMatch(/^linaw-surveys-2026-12-07-0941-[0-9a-f-]{36}\.geojson$/);
+  expect(file.name).toMatch(/^linaw-surveys-2026-12-07-0941-[0-9a-f]{8}\.geojson$/);
   expect(file).toMatchObject({ path: `${EXPORT_DIR}/${file.name}`, count: 3 });
 
   const raw = fs.__files.get(file.path)!.content;
