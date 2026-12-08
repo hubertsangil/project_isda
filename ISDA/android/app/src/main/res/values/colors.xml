@@ -1,0 +1,4 @@
+<resources>
+    <!-- Lagoon accent (src/theme/colors.ts `accent`, light). Native spinners, cursors and selection handles. -->
+    <color name="accent">#00548F</color>
+</resources>

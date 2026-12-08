@@ -28,7 +28,7 @@ export function EmptyState({
       <View style={s.text}>
         {icon ? (
           <View style={s.circle}>
-            <Icon name={icon} size={44} color="accent" strokeWidth={2.2} />
+            <Icon name={icon} size={GLYPH} color="accent" strokeWidth={2.2} />
           </View>
         ) : null}
         <Text variant="title2" align="center" accessibilityRole="header">
@@ -43,12 +43,16 @@ export function EmptyState({
   );
 }
 
+/** The explanatory icon well: a 44 Lagoon glyph in a 96 `accentSoft` circle. */
+const WELL = 96;
+const GLYPH = 44;
+
 const useStyles = createStyles(t => ({
   wrap: { gap: space[24], paddingHorizontal: space.gutter, paddingVertical: space[32] },
   text: { alignItems: 'center', gap: space[16] },
   circle: {
-    width: 96,
-    height: 96,
+    width: WELL,
+    height: WELL,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',

@@ -10,17 +10,21 @@
 const fs = require('fs');
 const path = require('path');
 
-const TYPE_SIZES = new Set([13, 14, 15, 16, 18, 20, 22, 28, 34]);
-const RADII = new Set([8, 10, 14, 22, 999]);
+// v1.0 ramp (src/theme/typography.ts): label/caption 13 · footnote 14 · subhead 15 ·
+// callout 16 · body/headline 18 · title3 20 · title2 22 · title1 28 · largeTitle 34 · display 40.
+const TYPE_SIZES = new Set([13, 14, 15, 16, 18, 20, 22, 28, 34, 40]);
+// v1.0 shape lock (src/theme/layout.ts radius.*): chip 8 · thumb/segment 12 ·
+// control 16 · card 24 · hero 32 · full 999.
+const RADII = new Set([8, 12, 16, 24, 32, 999]);
 
 // Labels that break "one label per intent". Matched only inside string/JSX text.
 const BANNED_LABELS = [
-  [/^\s*Submit\s*$/i, 'Use "Save survey"'],
-  [/^\s*Save\s*$/i, 'Use "Save survey"'],
-  [/^\s*Edit\s*$/i, 'Use "Edit conditions"'],
+  [/^\s*Submit\s*$/i, 'Use "Save and score" (assessment) or name the thing saved'],
+  [/^\s*Save\s*$/i, 'Use "Save and score" (assessment) or name the thing saved ("Save notes")'],
+  [/^\s*Edit\s*$/i, 'Name what is edited'],
   [/^\s*Get started\s*$/i, 'Use "Start assessment"'],
   [/^\s*(Help|Tips)\s*$/i, 'Use "Photo tips" (GPS sheet may say "Tips")'],
-  [/^\s*Retry\s*$/i, 'Use "Try again" (save failed) or "Retake" (photo)'],
+  [/^\s*Retry\s*$/i, 'Use "Try again" (failed save or load) or "Retake photo"'],
 ];
 
 const RULES = [
@@ -82,8 +86,12 @@ function check(file) {
 
     const rad = line.match(/border(?:\w*)Radius\s*:\s*(\d+(?:\.\d+)?)/);
     if (rad && !RADII.has(Number(rad[1])))
-      findings.push(`${at}  [radius] borderRadius ${rad[1]} is off the scale (8/14/22/full, concentric 10)`);
+      findings.push(`${at}  [radius] borderRadius ${rad[1]} is off the scale (8/12/16/24/32/full)`);
     else if (rad) findings.push(`${at}  [radius-literal] use radius.* instead of a literal`);
+
+    // Nudging a step by a few points (space[4] + 2) leaves the 4-pt grid; doubling a gutter is fine.
+    for (const m of line.matchAll(/\b(?:space|inset)(?:\.\w+|\[\d+\])\s*[+-]\s*(\d+)\b/g))
+      if (Number(m[1]) % 4) findings.push(`${at}  [grid] ${m[0]} is off the 4-pt grid; use a space.* step`);
 
     for (const m of line.matchAll(/(?:height|minHeight|width|minWidth)\s*:\s*(\d+)/g)) {
       const v = Number(m[1]);

@@ -6,7 +6,14 @@
 export { Text } from './Text';
 export { Icon, type IconName } from './Icon';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
+export { IconButton } from './IconButton';
 export { Card } from './Card';
+export { Chip, ChipRow } from './Chip';
+export { StatTile, StatGrid } from './StatTile';
+export { SectionHeader } from './SectionHeader';
+export { FishIllustration, FishTile } from './FishIllustration';
+export { WaterScene, PhoneScene, wavePath } from './BrandArt';
+export { StatusBarScrim } from './StatusBarScrim';
 export { SectionLabel } from './SectionLabel';
 export { FieldGroup } from './FieldGroup';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl';

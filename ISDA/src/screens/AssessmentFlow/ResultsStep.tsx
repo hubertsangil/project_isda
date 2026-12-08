@@ -92,9 +92,10 @@ export function ResultsStep({
                 name={names?.localName ?? rec.speciesId}
                 commonName={names?.commonName}
                 score={rec.hsiScore}
+                speciesId={rec.speciesId}
                 limitingFactor={limitingFactorFor(rec.siTemperature, rec.siSalinity)}
                 bestMatch={!result.allUnsuitable && !rec.tied && rec.rank === 1}
-                last={index === result.recommendations.length - 1}
+                separator={index < result.recommendations.length - 1}
               />
             );
           })}

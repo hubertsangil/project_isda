@@ -1,13 +1,14 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
-import { createStyles, hairline, radius, shape, space, touch, useTheme, type ColorRoles } from '../theme';
+import { createStyles, elevation, hairline, radius, shape, space, touch, useTheme, type ColorRoles } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
 /**
- * Grouped list (11 — Settings): an optional caps label, a rounded `bg` group on
- * the `surface` page, rows of at least 56 pt with hairlines between them, and an
- * optional footnote. Rows highlight on press (no scale, motion §frequency).
+ * Grouped list (11 — Settings): an optional caps label, a rounded white `card`
+ * group on the paper `bg` page (one soft shadow in light mode, v1.0), rows of at
+ * least 56 pt with hairlines between them, and an optional footnote. Rows
+ * highlight on press (no scale, motion §frequency).
  */
 export function ListGroup({
   label,
@@ -30,11 +31,13 @@ export function ListGroup({
         </Text>
       ) : null}
       <View style={s.group}>
-        {rows.map((row, i) =>
-          React.isValidElement<ListRowProps>(row) && row.type === ListRow
-            ? React.cloneElement(row, { separator: i < rows.length - 1 })
-            : row,
-        )}
+        <View style={s.clip}>
+          {rows.map((row, i) =>
+            React.isValidElement<ListRowProps>(row) && row.type === ListRow
+              ? React.cloneElement(row, { separator: i < rows.length - 1 })
+              : row,
+          )}
+        </View>
       </View>
       {footer ? (
         <Text variant="subhead" weight="400" color="slate" align={footerAlign} style={s.pad}>
@@ -114,7 +117,14 @@ export function ListRow({ title, value, chevron, action, onPress, toggle, access
 const useStyles = createStyles(t => ({
   wrap: { gap: space[8] },
   pad: { paddingHorizontal: space[16] },
-  group: { borderRadius: radius.card, backgroundColor: t.colors.bg, overflow: 'hidden', ...shape.continuous },
+  group: {
+    borderRadius: radius.card,
+    backgroundColor: t.colors.card,
+    ...shape.continuous,
+    ...(t.scheme === 'light' ? elevation.card : null),
+  },
+  /** Clips the pressed highlight to the corners (the shadow lives on `group`). */
+  clip: { borderRadius: radius.card, overflow: 'hidden', ...shape.continuous },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -32,6 +32,7 @@ import { boundsOf, listSurveyMapPoints, type SurveyMapPoint } from '../../servic
 import { areaName, covers, formatBytes, planRegion, type Bounds } from '../../services/map/offlineRegion';
 import { getOfflineAreas, OfflineAreaError, type OfflineAreas, type SavedArea } from '../../services/map/offlineAreas';
 import { markerClass, markerLabel } from './mapFormat';
+import { AboveTabBar } from '../../app/navigation/tabBar';
 
 interface Props {
   onOpenPoint: (point: SurveyMapPoint) => void;
@@ -291,7 +292,7 @@ export function MapScreen({ onOpenPoint, onSavedAreas, loadPoints: injected, are
         ) : null}
       </View>
 
-      <View style={s.bottom} pointerEvents="box-none">
+      <AboveTabBar style={s.bottom}>
         <View style={s.attribution} pointerEvents="none">
           <Text variant="footnote" color="slate">
             {mapProvider.attribution}
@@ -308,17 +309,27 @@ export function MapScreen({ onOpenPoint, onSavedAreas, loadPoints: injected, are
         {download ? (
           <DownloadCard area={download.area} onCancel={cancelDownload} onDone={() => setDownload(null)} onManage={onSavedAreas} />
         ) : (
-          <Material kind="float" style={s.actions}>
-            <Button label="Save this area" icon="download" variant="secondary" onPress={saveThisArea} disabled={offline} />
+          <Material kind="float" style={[s.actions, offline ? s.actionsTall : null]}>
+            <View style={s.actionRow}>
+              <Button
+                label="Save this area"
+                icon="download"
+                variant="secondary"
+                size="compact"
+                onPress={saveThisArea}
+                disabled={offline}
+                style={s.flex}
+              />
+              <Button label="Saved areas" variant="plain" size="compact" fit onPress={onSavedAreas} />
+            </View>
             {offline ? (
               <Text variant="footnote" color="slate" align="center">
                 Connect to the internet to save an area.
               </Text>
             ) : null}
-            <Button label="Saved areas" variant="plain" onPress={onSavedAreas} />
           </Material>
         )}
-      </View>
+      </AboveTabBar>
     </View>
   );
 }
@@ -377,7 +388,7 @@ function DownloadCard({
           ? 'Nothing else was affected. Resume it from Saved areas.'
           : `${pct}% · ${formatBytes(area.bytes)} of about ${formatBytes(area.estimatedBytes)}`;
   return (
-    <Material kind="float" style={s.actions} accessibilityLiveRegion="polite">
+    <Material kind="float" style={s.downloadCard} accessibilityLiveRegion="polite">
       <View style={s.downloadHead}>
         {area.state === 'complete' ? <Icon name="checkCircle" size={22} color="accent" /> : null}
         <View style={s.flex}>
@@ -440,14 +451,17 @@ const useStyles = createStyles(t => ({
     justifyContent: 'center',
     ...elevation.floatControl,
   },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], paddingBottom: space[12], gap: space[8] },
+  bottom: { paddingHorizontal: space[16], gap: space[8] },
   attribution: {
     alignSelf: 'flex-start',
     paddingHorizontal: space[8],
     borderRadius: radius.chip,
     backgroundColor: t.colors.bg,
   },
-  actions: { gap: space[8], padding: space[12], borderRadius: radius.card, ...shape.continuous, ...elevation.sheet },
+  actions: { gap: space[8], padding: space[8], borderRadius: radius.full, ...shape.continuous, ...elevation.floatControl },
+  actionsTall: { borderRadius: radius.card, paddingBottom: space[12] },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  downloadCard: { gap: space[8], padding: space[12], borderRadius: radius.card, ...shape.continuous, ...elevation.sheet },
   downloadHead: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   flex: { flex: 1 },
   track: { height: space[8], borderRadius: radius.full, backgroundColor: t.colors.surface, overflow: 'hidden' },

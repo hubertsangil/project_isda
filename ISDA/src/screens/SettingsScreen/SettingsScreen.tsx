@@ -13,7 +13,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, Alert, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Banner, ListGroup, ListRow, Text } from '../../components';
+import { Banner, IconButton, ListGroup, ListRow, StatusBarScrim, Text } from '../../components';
 import { createStyles, inset, radius, space, touch } from '../../theme';
 import { useAuthService, useAuthState } from '../../app/auth/AuthProvider';
 import { useBackup } from '../../app/backup/useBackup';
@@ -229,16 +229,22 @@ function formatLastBackup(iso: string | null): string {
 }
 
 export const SettingsScreen = ({
+  onBack,
   onSignInAgain,
   onPhotoTips,
+  onGuide,
   onCantMeasure,
   onPrivacy,
   onSavedAreas,
   savedAreasSummary,
 }: {
+  /** Settings is pushed from Home: the round back button. */
+  onBack?: () => void;
   /** Opens "Sign in again" when cloud work is paused. */
   onSignInAgain?: () => void;
   onPhotoTips?: () => void;
+  /** "How Linaw works": the onboarding guide again. */
+  onGuide?: () => void;
   onCantMeasure?: () => void;
   onPrivacy?: () => void;
   onSavedAreas?: () => void;
@@ -411,167 +417,182 @@ export const SettingsScreen = ({
   const initial = (account?.email?.trim()[0] ?? '?').toUpperCase();
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingTop: insets.top + space[48] }}>
-      <View style={s.header}>
-        <Text variant="largeTitle" accessibilityRole="header">
-          Settings
-        </Text>
-      </View>
-
-      <View style={s.groups}>
-        <View style={s.account} accessible accessibilityLabel={`Signed in as ${email}`}>
-          <View style={s.avatar}>
-            <Text variant="title3" color="accent">
-              {initial}
-            </Text>
-          </View>
-          <View style={s.accountText}>
-            <Text variant="headline" selectable>
-              {email}
-            </Text>
-            <Text variant="subhead" weight="400" color="slate">
-              {account?.cloudPaused ? 'Signed in · backup paused' : 'Signed in · works offline'}
-            </Text>
-          </View>
-        </View>
-
-        {account?.cloudPaused ? (
-          <Banner
-            tone="warning"
-            title="Sign in again to back up."
-            detail="Your surveys on this phone are safe."
-            action={onSignInAgain ? { label: 'Sign in', onPress: onSignInAgain } : undefined}
-          />
-        ) : null}
-
-        {account && backup.settings.clearedElsewhere ? (
-          <Banner
-            tone="warning"
-            title="Backup is off on this phone."
-            detail={CLEARED_ELSEWHERE_MESSAGE}
-            action={{ label: 'OK', onPress: () => backup.service.dismissClearedNotice(account.userId) }}
-          />
-        ) : null}
-
-        {accountError ? (
-          <Banner
-            tone="error"
-            title={accountError.title}
-            detail={accountError.detail}
-            action={accountError.retry ? { label: 'Try again', onPress: accountError.retry } : undefined}
-          />
-        ) : null}
-
-        {backupError ? (
-          <Banner tone="error" title={backupError.title} detail={backupErrorDetail(backupError.kind)} />
-        ) : null}
-
-        {account ? (
-          <ListGroup
-            label="Backup"
-            footer={
-              backup.settings.enabled
-                ? 'Photos are never backed up — only your survey records. Turning backup off doesn’t delete what’s already backed up.'
-                : 'Off by default. Photos are never backed up — only your survey records, and only when you turn this on.'
-            }
-          >
-            <ListRow
-              title="Back up survey records"
-              toggle={{
-                value: backup.settings.enabled,
-                onValueChange: handleBackupToggle,
-                busy: backup.busy,
-                // Turning on needs the cloud; turning off always works.
-                disabled: !backup.loaded || (!backup.settings.enabled && account.cloudPaused),
-              }}
-              accessibilityHint={
-                backup.settings.enabled
-                  ? 'Stops future uploads. Doesn’t delete what’s already backed up.'
-                  : 'Asks before uploading. Photos are never uploaded.'
-              }
-            />
-            {backup.settings.enabled ? (
-              <ListRow title="Last backup" value={formatLastBackup(backup.settings.lastSuccessAt)} />
-            ) : null}
-          </ListGroup>
-        ) : null}
-
-        {onSavedAreas ? (
-          <ListGroup label="Offline maps" footer="Saved areas show the map without internet. Your surveys always show on the Map, saved area or not.">
-            <ListRow title="Saved areas" value={savedAreasSummary} chevron onPress={onSavedAreas} />
-          </ListGroup>
-        ) : null}
-
-        {onPhotoTips ? (
-          <ListGroup label="In the field">
-            <ListRow title="Photo tips" chevron onPress={onPhotoTips} />
-          </ListGroup>
-        ) : null}
-
-        {onCantMeasure || onPrivacy || onSavedAreas ? (
-          <ListGroup label="About">
-            {onPrivacy ? <ListRow title="Your data and privacy" chevron onPress={onPrivacy} /> : null}
-            {onCantMeasure ? <ListRow title="What Linaw can’t measure" chevron onPress={onCantMeasure} /> : null}
-            {onSavedAreas ? <ListRow title="Map data" value={mapProvider.attributionShort} /> : null}
-          </ListGroup>
-        ) : null}
-
-        {account && backup.settings.epoch !== null ? (
-          <ListGroup footer="Removes backups from the cloud only. Surveys on your phones stay. Turning backup on again uploads this phone’s surveys.">
-            <ListRow
-              title="Delete cloud backups"
-              action="destructive"
-              onPress={backup.busy ? undefined : handleClearBackups}
-              accessibilityHint="Needs internet. Turns backup off on every phone signed in to this account."
-            />
-          </ListGroup>
-        ) : null}
-
-        {account ? (
-          deletion.kind === 'pending' ? (
-            <ListGroup footer="We’ll email you when your account has been deleted. Until then you can keep using Linaw.">
-              <ListRow title="Deletion requested" value={formatDate(deletion.requestedAt)} />
-            </ListGroup>
-          ) : requesting ? (
-            <ListGroup>
-              <View style={s.busyRow} accessibilityLabel="Sending deletion request">
-                <ActivityIndicator />
-              </View>
-            </ListGroup>
-          ) : (
-            <ListGroup footer="Needs internet. Asks us to delete your account and cloud backups.">
-              <ListRow
-                title="Delete account"
-                action="destructive"
-                onPress={handleDeleteAccount}
-                accessibilityHint="Asks before sending. Surveys on this phone stay unless you remove them."
-              />
-            </ListGroup>
-          )
-        ) : null}
-
-        <ListGroup footer={`Linaw ${version}`} footerAlign="center">
-          {signingOut ? (
-            <View style={s.busyRow} accessibilityLabel="Signing out">
-              <ActivityIndicator />
+    <View style={s.screen}>
+      <ScrollView style={s.flex} contentContainerStyle={{ paddingTop: insets.top + space[8], paddingBottom: insets.bottom }}>
+        <View style={s.header}>
+          {onBack ? (
+            <View style={s.backRow}>
+              <IconButton icon="chevronLeft" accessibilityLabel="Back" onPress={onBack} />
             </View>
           ) : (
-            <ListRow
-              title="Sign out"
-              action="accent"
-              onPress={handleSignOut}
-              accessibilityHint="Works without internet. Your surveys stay on this phone."
-            />
+            <View style={s.backSpace} />
           )}
-        </ListGroup>
-      </View>
-    </ScrollView>
+          <Text variant="largeTitle" accessibilityRole="header">
+            Settings
+          </Text>
+        </View>
+
+        <View style={s.groups}>
+          <View style={s.account} accessible accessibilityLabel={`Signed in as ${email}`}>
+            <View style={s.avatar}>
+              <Text variant="title3" color="accent">
+                {initial}
+              </Text>
+            </View>
+            <View style={s.accountText}>
+              <Text variant="headline" selectable>
+                {email}
+              </Text>
+              <Text variant="subhead" weight="400" color="slate">
+                {account?.cloudPaused ? 'Signed in · backup paused' : 'Signed in · works offline'}
+              </Text>
+            </View>
+          </View>
+
+          {account?.cloudPaused ? (
+            <Banner
+              tone="warning"
+              title="Sign in again to back up."
+              detail="Your surveys on this phone are safe."
+              action={onSignInAgain ? { label: 'Sign in', onPress: onSignInAgain } : undefined}
+            />
+          ) : null}
+
+          {account && backup.settings.clearedElsewhere ? (
+            <Banner
+              tone="warning"
+              title="Backup is off on this phone."
+              detail={CLEARED_ELSEWHERE_MESSAGE}
+              action={{ label: 'OK', onPress: () => backup.service.dismissClearedNotice(account.userId) }}
+            />
+          ) : null}
+
+          {accountError ? (
+            <Banner
+              tone="error"
+              title={accountError.title}
+              detail={accountError.detail}
+              action={accountError.retry ? { label: 'Try again', onPress: accountError.retry } : undefined}
+            />
+          ) : null}
+
+          {backupError ? (
+            <Banner tone="error" title={backupError.title} detail={backupErrorDetail(backupError.kind)} />
+          ) : null}
+
+          {account ? (
+            <ListGroup
+              label="Backup"
+              footer={
+                backup.settings.enabled
+                  ? 'Photos are never backed up — only your survey records. Turning backup off doesn’t delete what’s already backed up.'
+                  : 'Off by default. Photos are never backed up — only your survey records, and only when you turn this on.'
+              }
+            >
+              <ListRow
+                title="Back up survey records"
+                toggle={{
+                  value: backup.settings.enabled,
+                  onValueChange: handleBackupToggle,
+                  busy: backup.busy,
+                  // Turning on needs the cloud; turning off always works.
+                  disabled: !backup.loaded || (!backup.settings.enabled && account.cloudPaused),
+                }}
+                accessibilityHint={
+                  backup.settings.enabled
+                    ? 'Stops future uploads. Doesn’t delete what’s already backed up.'
+                    : 'Asks before uploading. Photos are never uploaded.'
+                }
+              />
+              {backup.settings.enabled ? (
+                <ListRow title="Last backup" value={formatLastBackup(backup.settings.lastSuccessAt)} />
+              ) : null}
+            </ListGroup>
+          ) : null}
+
+          {onSavedAreas ? (
+            <ListGroup label="Offline maps" footer="Saved areas show the map without internet. Your surveys always show on the Map, saved area or not.">
+              <ListRow title="Saved areas" value={savedAreasSummary} chevron onPress={onSavedAreas} />
+            </ListGroup>
+          ) : null}
+
+          {onPhotoTips ? (
+            <ListGroup label="In the field">
+              {onGuide ? <ListRow title="How Linaw works" chevron onPress={onGuide} /> : null}
+              <ListRow title="Photo tips" chevron onPress={onPhotoTips} />
+            </ListGroup>
+          ) : null}
+
+          {onCantMeasure || onPrivacy || onSavedAreas ? (
+            <ListGroup label="About">
+              {onPrivacy ? <ListRow title="Your data and privacy" chevron onPress={onPrivacy} /> : null}
+              {onCantMeasure ? <ListRow title="What Linaw can’t measure" chevron onPress={onCantMeasure} /> : null}
+              {onSavedAreas ? <ListRow title="Map data" value={mapProvider.attributionShort} /> : null}
+            </ListGroup>
+          ) : null}
+
+          {account && backup.settings.epoch !== null ? (
+            <ListGroup footer="Removes backups from the cloud only. Surveys on your phones stay. Turning backup on again uploads this phone’s surveys.">
+              <ListRow
+                title="Delete cloud backups"
+                action="destructive"
+                onPress={backup.busy ? undefined : handleClearBackups}
+                accessibilityHint="Needs internet. Turns backup off on every phone signed in to this account."
+              />
+            </ListGroup>
+          ) : null}
+
+          {account ? (
+            deletion.kind === 'pending' ? (
+              <ListGroup footer="We’ll email you when your account has been deleted. Until then you can keep using Linaw.">
+                <ListRow title="Deletion requested" value={formatDate(deletion.requestedAt)} />
+              </ListGroup>
+            ) : requesting ? (
+              <ListGroup>
+                <View style={s.busyRow} accessibilityLabel="Sending deletion request">
+                  <ActivityIndicator />
+                </View>
+              </ListGroup>
+            ) : (
+              <ListGroup footer="Needs internet. Asks us to delete your account and cloud backups.">
+                <ListRow
+                  title="Delete account"
+                  action="destructive"
+                  onPress={handleDeleteAccount}
+                  accessibilityHint="Asks before sending. Surveys on this phone stay unless you remove them."
+                />
+              </ListGroup>
+            )
+          ) : null}
+
+          <ListGroup footer={`Linaw ${version}`} footerAlign="center">
+            {signingOut ? (
+              <View style={s.busyRow} accessibilityLabel="Signing out">
+                <ActivityIndicator />
+              </View>
+            ) : (
+              <ListRow
+                title="Sign out"
+                action="accent"
+                onPress={handleSignOut}
+                accessibilityHint="Works without internet. Your surveys stay on this phone."
+              />
+            )}
+          </ListGroup>
+        </View>
+      </ScrollView>
+      <StatusBarScrim />
+    </View>
   );
 };
 
 const useStyles = createStyles(t => ({
-  screen: { flex: 1, backgroundColor: t.colors.surface },
-  header: { paddingHorizontal: space.gutter, paddingBottom: space[12] },
+  screen: { flex: 1, backgroundColor: t.colors.bg },
+  flex: { flex: 1 },
+  header: { paddingHorizontal: space.gutter, paddingBottom: space[12], gap: space[12] },
+  backRow: { flexDirection: 'row', marginLeft: -space[4] },
+  /** Same height as the back row, so the title sits where it would with one. */
+  backSpace: { height: space[32] },
   groups: { gap: space[24] + space[4], paddingHorizontal: space[16], paddingTop: space[8], paddingBottom: space[32] },
   account: {
     flexDirection: 'row',
@@ -580,7 +601,7 @@ const useStyles = createStyles(t => ({
     paddingVertical: inset.rowCompact,
     paddingHorizontal: space[16],
     borderRadius: radius.card,
-    backgroundColor: t.colors.bg,
+    backgroundColor: t.colors.card,
   },
   avatar: {
     width: space[48],

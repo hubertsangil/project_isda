@@ -1,0 +1,4 @@
+<resources>
+    <!-- Lagoon accent (src/theme/colors.ts `accent`, dark). -->
+    <color name="accent">#5AAEEA</color>
+</resources>

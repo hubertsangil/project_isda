@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text as RNText, type TextProps, type TextStyle } from 'react-native';
 import {
+  DISPLAY_FONT_SCALE,
   MAX_FONT_SCALE,
   tabularNums,
   typography,
@@ -32,7 +33,7 @@ export function Text({
   tabular,
   align,
   style,
-  maxFontSizeMultiplier = MAX_FONT_SCALE,
+  maxFontSizeMultiplier = variant === 'display' ? DISPLAY_FONT_SCALE : MAX_FONT_SCALE,
   ...rest
 }: Props) {
   const { colors } = useTheme();

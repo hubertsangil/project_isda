@@ -40,9 +40,10 @@ afterEach(async () => {
   authService.stop();
 });
 
-test('signed out: opens on Welcome', async () => {
+test('signed out: opens on the How Linaw works guide', async () => {
   const tree = await renderApp();
-  expect(textOf(tree)).toContain('Get started');
+  expect(textOf(tree)).toContain('Know your water before you stock it.');
+  expect(textOf(tree)).toContain('See how it works');
   expect(textOf(tree)).toContain('I already have an account');
   expect(textOf(tree)).not.toContain('Main tabs');
 });
