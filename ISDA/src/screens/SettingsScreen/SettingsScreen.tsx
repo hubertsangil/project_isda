@@ -12,42 +12,18 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import {
-  ActionSheetIOS,
-  ActivityIndicator,
-  Alert,
-  Platform,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Banner,
-  IconButton,
-  ListGroup,
-  ListRow,
-  StatusBarScrim,
-  Text,
-} from '../../components';
+import { Banner, IconButton, ListGroup, ListRow, StatusBarScrim, Text } from '../../components';
 import { createStyles, inset, radius, space, touch } from '../../theme';
 import { useAuthService, useAuthState } from '../../app/auth/AuthProvider';
 import { useBackup } from '../../app/backup/useBackup';
 import type { BackupErrorKind } from '../../services/backup/BackupService';
-import {
-  accountDeletionService,
-  type DeletionStatus,
-} from '../../services/account';
-import {
-  removeLocalAccountData,
-  summarizeLocalData,
-  type LocalDataSummary,
-} from '../../services/localData';
+import { accountDeletionService, type DeletionStatus } from '../../services/account';
+import { removeLocalAccountData, summarizeLocalData, type LocalDataSummary } from '../../services/localData';
 import { version } from '../../../package.json';
 import { mapProvider } from '../../services/map/mapProvider';
-import {
-  loadHapticsPreference,
-  saveHapticsPreference,
-} from '../../services/preferences/hapticsPreference';
+import { loadHapticsPreference, saveHapticsPreference } from '../../services/preferences/hapticsPreference';
 
 const SIGN_OUT_MESSAGE =
   'Your surveys stay on this phone, hidden until you sign in again. You’ll need internet to sign back in.';
@@ -57,33 +33,20 @@ function plural(n: number, one: string, many: string): string {
 }
 
 /** "3 changes haven't been backed up yet…", only when backup is on and something is waiting. */
-export function signOutMessage(
-  summary: LocalDataSummary | null,
-  backupOn: boolean,
-): string {
+export function signOutMessage(summary: LocalDataSummary | null, backupOn: boolean): string {
   if (!summary || !backupOn || summary.unsynced === 0) return SIGN_OUT_MESSAGE;
   const changes = plural(summary.unsynced, 'change hasn’t', 'changes haven’t');
   return `${SIGN_OUT_MESSAGE} ${changes} been backed up yet. They’ll be backed up after you sign back in.`;
 }
 
 /** Confirmation for removing this account's data from the phone (§6.7). */
-export function removeFromPhoneMessage(
-  summary: LocalDataSummary | null,
-): string {
+export function removeFromPhoneMessage(summary: LocalDataSummary | null): string {
   const what = summary
-    ? `This deletes this account’s ${plural(
-        summary.surveys,
-        'survey',
-        'surveys',
-      )} and their photos from this phone.`
+    ? `This deletes this account’s ${plural(summary.surveys, 'survey', 'surveys')} and their photos from this phone.`
     : 'This deletes this account’s surveys and their photos from this phone.';
   const lost =
     summary && summary.unsynced > 0
-      ? ` ${plural(
-          summary.unsynced,
-          'change hasn’t',
-          'changes haven’t',
-        )} been backed up and will be lost.`
+      ? ` ${plural(summary.unsynced, 'change hasn’t', 'changes haven’t')} been backed up and will be lost.`
       : '';
   return `${what}${lost} This can’t be undone.`;
 }
@@ -98,16 +61,11 @@ function chooseSignOut(message: string): Promise<SignOutChoice> {
         {
           title: 'Sign out?',
           message,
-          options: [
-            'Sign out',
-            'Sign out and remove from this phone',
-            'Cancel',
-          ],
+          options: ['Sign out', 'Sign out and remove from this phone', 'Cancel'],
           destructiveButtonIndex: 1,
           cancelButtonIndex: 2,
         },
-        index =>
-          resolve(index === 0 ? 'signOut' : index === 1 ? 'remove' : 'cancel'),
+        index => resolve(index === 0 ? 'signOut' : index === 1 ? 'remove' : 'cancel'),
       );
       return;
     }
@@ -116,11 +74,7 @@ function chooseSignOut(message: string): Promise<SignOutChoice> {
       message,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
-        {
-          text: 'Sign out and remove from this phone',
-          style: 'destructive',
-          onPress: () => resolve('remove'),
-        },
+        { text: 'Sign out and remove from this phone', style: 'destructive', onPress: () => resolve('remove') },
         { text: 'Sign out', onPress: () => resolve('signOut') },
       ],
       { cancelable: true, onDismiss: () => resolve('cancel') },
@@ -149,11 +103,7 @@ function confirmRemoveFromPhone(message: string): Promise<boolean> {
       message,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        {
-          text: 'Remove from this phone',
-          style: 'destructive',
-          onPress: () => resolve(true),
-        },
+        { text: 'Remove from this phone', style: 'destructive', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     );
@@ -180,11 +130,7 @@ function chooseDeleteAccount(): Promise<DeleteChoice> {
         {
           title: 'Delete account?',
           message: DELETE_ACCOUNT_MESSAGE,
-          options: [
-            'Request deletion',
-            'Request deletion and remove from this phone',
-            'Cancel',
-          ],
+          options: ['Request deletion', 'Request deletion and remove from this phone', 'Cancel'],
           destructiveButtonIndex: [0, 1],
           cancelButtonIndex: 2,
         },
@@ -197,16 +143,8 @@ function chooseDeleteAccount(): Promise<DeleteChoice> {
       DELETE_ACCOUNT_MESSAGE,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
-        {
-          text: 'Request deletion and remove from this phone',
-          style: 'destructive',
-          onPress: () => resolve('requestAndRemove'),
-        },
-        {
-          text: 'Request deletion',
-          style: 'destructive',
-          onPress: () => resolve('request'),
-        },
+        { text: 'Request deletion and remove from this phone', style: 'destructive', onPress: () => resolve('requestAndRemove') },
+        { text: 'Request deletion', style: 'destructive', onPress: () => resolve('request') },
       ],
       { cancelable: true, onDismiss: () => resolve('cancel') },
     );
@@ -262,11 +200,7 @@ function confirmClearBackups(): Promise<boolean> {
       CLEAR_BACKUPS_MESSAGE,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        {
-          text: 'Delete cloud backups',
-          style: 'destructive',
-          onPress: () => resolve(true),
-        },
+        { text: 'Delete cloud backups', style: 'destructive', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     );
@@ -293,10 +227,7 @@ function backupErrorDetail(kind: BackupErrorKind): string {
 
 function formatLastBackup(iso: string | null): string {
   if (!iso) return 'Not yet';
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export const SettingsScreen = ({
@@ -329,10 +260,7 @@ export const SettingsScreen = ({
   const account = state.status === 'signedIn' ? state.account : null;
   const [signingOut, setSigningOut] = useState(false);
   const backup = useBackup(account?.userId ?? null);
-  const [backupError, setBackupError] = useState<{
-    title: string;
-    kind: BackupErrorKind;
-  } | null>(null);
+  const [backupError, setBackupError] = useState<{ title: string; kind: BackupErrorKind } | null>(null);
 
   // null until the stored choice has been read.
   const [hapticsOn, setHapticsOn] = useState<boolean | null>(null);
@@ -356,37 +284,26 @@ export const SettingsScreen = ({
     setBackupError(null);
     if (!next) {
       const result = await backup.service.disable();
-      if (!result.ok)
-        setBackupError({
-          title: 'Couldn’t turn off backup.',
-          kind: result.error,
-        });
+      if (!result.ok) setBackupError({ title: 'Couldn’t turn off backup.', kind: result.error });
       return;
     }
     if (!(await confirmBackupOptIn())) return;
     const result = await backup.service.enable();
-    if (!result.ok)
-      setBackupError({ title: 'Couldn’t turn on backup.', kind: result.error });
+    if (!result.ok) setBackupError({ title: 'Couldn’t turn on backup.', kind: result.error });
   };
 
   const handleClearBackups = async (): Promise<void> => {
     if (backup.busy || !(await confirmClearBackups())) return;
     setBackupError(null);
     const result = await backup.service.clearCloud();
-    if (!result.ok)
-      setBackupError({
-        title: 'Couldn’t delete cloud backups.',
-        kind: result.error,
-      });
+    if (!result.ok) setBackupError({ title: 'Couldn’t delete cloud backups.', kind: result.error });
   };
 
   const [deletion, setDeletion] = useState<DeletionStatus>({ kind: 'unknown' });
   const [requesting, setRequesting] = useState(false);
-  const [accountError, setAccountError] = useState<{
-    title: string;
-    detail: string;
-    retry?: () => void;
-  } | null>(null);
+  const [accountError, setAccountError] = useState<{ title: string; detail: string; retry?: () => void } | null>(
+    null,
+  );
   const userId = account?.userId ?? null;
 
   useEffect(() => {
@@ -400,25 +317,17 @@ export const SettingsScreen = ({
     };
   }, [userId]);
 
-  const summarize = (id: string): Promise<LocalDataSummary | null> =>
-    summarizeLocalData(id).catch(() => null);
+  const summarize = (id: string): Promise<LocalDataSummary | null> => summarizeLocalData(id).catch(() => null);
 
   /** The account and auth generation a confirmation was opened for. */
   type Confirmed = { ownerUid: string; generation: number };
-  const confirmFor = (ownerUid: string): Confirmed => ({
-    ownerUid,
-    generation: authService.getGeneration(),
-  });
+  const confirmFor = (ownerUid: string): Confirmed => ({ ownerUid, generation: authService.getGeneration() });
   /** True while the signed-in account is still the one the user confirmed for. */
   const stillConfirmed = ({ ownerUid, generation }: Confirmed): boolean =>
-    authService.getGeneration() === generation &&
-    authService.getActiveAccount()?.userId === ownerUid;
+    authService.getGeneration() === generation && authService.getActiveAccount()?.userId === ownerUid;
 
   const showAccountChanged = (): void =>
-    setAccountError({
-      title: 'Nothing was removed from this phone.',
-      detail: 'The signed-in account changed.',
-    });
+    setAccountError({ title: 'Nothing was removed from this phone.', detail: 'The signed-in account changed.' });
 
   /**
    * The rest of "remove from this phone" once the surveys are gone: forget the
@@ -434,8 +343,7 @@ export const SettingsScreen = ({
     if (!forgot.ok) {
       setAccountError({
         title: 'Couldn’t finish removing your data from this phone.',
-        detail:
-          'Your surveys were removed, but your backup settings weren’t. You’re still signed in.',
+        detail: 'Your surveys were removed, but your backup settings weren’t. You’re still signed in.',
         retry: () => retryRemoval(confirmed),
       });
       return false;
@@ -477,15 +385,9 @@ export const SettingsScreen = ({
     if (signingOut || !userId) return;
     const confirmed = confirmFor(userId);
     const summary = await summarize(userId);
-    const choice = await chooseSignOut(
-      signOutMessage(summary, backup.settings.enabled),
-    );
+    const choice = await chooseSignOut(signOutMessage(summary, backup.settings.enabled));
     if (choice === 'cancel') return;
-    if (
-      choice === 'remove' &&
-      !(await confirmRemoveFromPhone(removeFromPhoneMessage(summary)))
-    )
-      return;
+    if (choice === 'remove' && !(await confirmRemoveFromPhone(removeFromPhoneMessage(summary)))) return;
     setAccountError(null);
     setSigningOut(true);
     try {
@@ -506,21 +408,14 @@ export const SettingsScreen = ({
     let summary: LocalDataSummary | null = null;
     if (choice === 'requestAndRemove') {
       summary = await summarize(confirmed.ownerUid);
-      if (!(await confirmRemoveFromPhone(removeFromPhoneMessage(summary))))
-        return;
+      if (!(await confirmRemoveFromPhone(removeFromPhoneMessage(summary)))) return;
     }
     setAccountError(null);
     setRequesting(true);
     try {
-      const result = await accountDeletionService.request(
-        confirmed.ownerUid,
-        confirmed.generation,
-      );
+      const result = await accountDeletionService.request(confirmed.ownerUid, confirmed.generation);
       if (!result.ok) {
-        setAccountError({
-          title: 'Couldn’t send your deletion request.',
-          detail: backupErrorDetail(result.error),
-        });
+        setAccountError({ title: 'Couldn’t send your deletion request.', detail: backupErrorDetail(result.error) });
         return;
       }
       setDeletion({ kind: 'pending', requestedAt: result.requestedAt });
@@ -542,21 +437,11 @@ export const SettingsScreen = ({
 
   return (
     <View style={s.screen}>
-      <ScrollView
-        style={s.flex}
-        contentContainerStyle={{
-          paddingTop: insets.top + space[8],
-          paddingBottom: insets.bottom,
-        }}
-      >
+      <ScrollView style={s.flex} contentContainerStyle={{ paddingTop: insets.top + space[8], paddingBottom: insets.bottom }}>
         <View style={s.header}>
           {onBack ? (
             <View style={s.backRow}>
-              <IconButton
-                icon="chevronLeft"
-                accessibilityLabel="Back"
-                onPress={onBack}
-              />
+              <IconButton icon="chevronLeft" accessibilityLabel="Back" onPress={onBack} />
             </View>
           ) : (
             <View style={s.backSpace} />
@@ -567,11 +452,7 @@ export const SettingsScreen = ({
         </View>
 
         <View style={s.groups}>
-          <View
-            style={s.account}
-            accessible
-            accessibilityLabel={`Signed in as ${email}`}
-          >
+          <View style={s.account} accessible accessibilityLabel={`Signed in as ${email}`}>
             <View style={s.avatar}>
               <Text variant="title3" color="accent">
                 {initial}
@@ -582,9 +463,7 @@ export const SettingsScreen = ({
                 {email}
               </Text>
               <Text variant="subhead" weight="400" color="slate">
-                {account?.cloudPaused
-                  ? 'Signed in · backup paused'
-                  : 'Signed in · works offline'}
+                {account?.cloudPaused ? 'Signed in · backup paused' : 'Signed in · works offline'}
               </Text>
             </View>
           </View>
@@ -594,11 +473,7 @@ export const SettingsScreen = ({
               tone="warning"
               title="Sign in again to back up."
               detail="Your surveys on this phone are safe."
-              action={
-                onSignInAgain
-                  ? { label: 'Sign in', onPress: onSignInAgain }
-                  : undefined
-              }
+              action={onSignInAgain ? { label: 'Sign in', onPress: onSignInAgain } : undefined}
             />
           ) : null}
 
@@ -607,11 +482,7 @@ export const SettingsScreen = ({
               tone="warning"
               title="Backup is off on this phone."
               detail={CLEARED_ELSEWHERE_MESSAGE}
-              action={{
-                label: 'OK',
-                onPress: () =>
-                  backup.service.dismissClearedNotice(account.userId),
-              }}
+              action={{ label: 'OK', onPress: () => backup.service.dismissClearedNotice(account.userId) }}
             />
           ) : null}
 
@@ -620,20 +491,12 @@ export const SettingsScreen = ({
               tone="error"
               title={accountError.title}
               detail={accountError.detail}
-              action={
-                accountError.retry
-                  ? { label: 'Try again', onPress: accountError.retry }
-                  : undefined
-              }
+              action={accountError.retry ? { label: 'Try again', onPress: accountError.retry } : undefined}
             />
           ) : null}
 
           {backupError ? (
-            <Banner
-              tone="error"
-              title={backupError.title}
-              detail={backupErrorDetail(backupError.kind)}
-            />
+            <Banner tone="error" title={backupError.title} detail={backupErrorDetail(backupError.kind)} />
           ) : null}
 
           {account ? (
@@ -652,9 +515,7 @@ export const SettingsScreen = ({
                   onValueChange: handleBackupToggle,
                   busy: backup.busy,
                   // Turning on needs the cloud; turning off always works.
-                  disabled:
-                    !backup.loaded ||
-                    (!backup.settings.enabled && account.cloudPaused),
+                  disabled: !backup.loaded || (!backup.settings.enabled && account.cloudPaused),
                 }}
                 accessibilityHint={
                   backup.settings.enabled
@@ -663,33 +524,20 @@ export const SettingsScreen = ({
                 }
               />
               {backup.settings.enabled ? (
-                <ListRow
-                  title="Last backup"
-                  value={formatLastBackup(backup.settings.lastSuccessAt)}
-                />
+                <ListRow title="Last backup" value={formatLastBackup(backup.settings.lastSuccessAt)} />
               ) : null}
             </ListGroup>
           ) : null}
 
           {onSavedAreas ? (
-            <ListGroup
-              label="Offline maps"
-              footer="Saved areas show the map without internet. Your surveys always show on the Map, saved area or not."
-            >
-              <ListRow
-                title="Saved areas"
-                value={savedAreasSummary}
-                chevron
-                onPress={onSavedAreas}
-              />
+            <ListGroup label="Offline maps" footer="Saved areas show the map without internet. Your surveys always show on the Map, saved area or not.">
+              <ListRow title="Saved areas" value={savedAreasSummary} chevron onPress={onSavedAreas} />
             </ListGroup>
           ) : null}
 
           {onPhotoTips ? (
             <ListGroup label="In the field">
-              {onGuide ? (
-                <ListRow title="How Linaw works" chevron onPress={onGuide} />
-              ) : null}
+              {onGuide ? <ListRow title="How Linaw works" chevron onPress={onGuide} /> : null}
               <ListRow title="Photo tips" chevron onPress={onPhotoTips} />
             </ListGroup>
           ) : null}
@@ -704,36 +552,15 @@ export const SettingsScreen = ({
           >
             <ListRow
               title="Vibrate on taps and results"
-              toggle={{
-                value: hapticsOn ?? true,
-                onValueChange: handleHapticsToggle,
-                disabled: hapticsOn === null,
-              }}
+              toggle={{ value: hapticsOn ?? true, onValueChange: handleHapticsToggle, disabled: hapticsOn === null }}
             />
           </ListGroup>
 
           {onCantMeasure || onPrivacy || onSavedAreas ? (
             <ListGroup label="About">
-              {onPrivacy ? (
-                <ListRow
-                  title="Your data and privacy"
-                  chevron
-                  onPress={onPrivacy}
-                />
-              ) : null}
-              {onCantMeasure ? (
-                <ListRow
-                  title="What Linaw can’t measure"
-                  chevron
-                  onPress={onCantMeasure}
-                />
-              ) : null}
-              {onSavedAreas ? (
-                <ListRow
-                  title="Map data"
-                  value={mapProvider.attributionShort}
-                />
-              ) : null}
+              {onPrivacy ? <ListRow title="Your data and privacy" chevron onPress={onPrivacy} /> : null}
+              {onCantMeasure ? <ListRow title="What Linaw can’t measure" chevron onPress={onCantMeasure} /> : null}
+              {onSavedAreas ? <ListRow title="Map data" value={mapProvider.attributionShort} /> : null}
             </ListGroup>
           ) : null}
 
@@ -751,17 +578,11 @@ export const SettingsScreen = ({
           {account ? (
             deletion.kind === 'pending' ? (
               <ListGroup footer="We’ll email you when your account has been deleted. Until then you can keep using Linaw.">
-                <ListRow
-                  title="Deletion requested"
-                  value={formatDate(deletion.requestedAt)}
-                />
+                <ListRow title="Deletion requested" value={formatDate(deletion.requestedAt)} />
               </ListGroup>
             ) : requesting ? (
               <ListGroup>
-                <View
-                  style={s.busyRow}
-                  accessibilityLabel="Sending deletion request"
-                >
+                <View style={s.busyRow} accessibilityLabel="Sending deletion request">
                   <ActivityIndicator />
                 </View>
               </ListGroup>
@@ -801,20 +622,11 @@ export const SettingsScreen = ({
 const useStyles = createStyles(t => ({
   screen: { flex: 1, backgroundColor: t.colors.bg },
   flex: { flex: 1 },
-  header: {
-    paddingHorizontal: space.gutter,
-    paddingBottom: space[12],
-    gap: space[12],
-  },
+  header: { paddingHorizontal: space.gutter, paddingBottom: space[12], gap: space[12] },
   backRow: { flexDirection: 'row', marginLeft: -space[4] },
   /** Same height as the back row, so the title sits where it would with one. */
   backSpace: { height: space[32] },
-  groups: {
-    gap: space[24] + space[4],
-    paddingHorizontal: space[16],
-    paddingTop: space[8],
-    paddingBottom: space[32],
-  },
+  groups: { gap: space[24] + space[4], paddingHorizontal: space[16], paddingTop: space[8], paddingBottom: space[32] },
   account: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -833,9 +645,5 @@ const useStyles = createStyles(t => ({
     backgroundColor: t.colors.accentSoft,
   },
   accountText: { flex: 1 },
-  busyRow: {
-    minHeight: touch.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  busyRow: { minHeight: touch.primary, alignItems: 'center', justifyContent: 'center' },
 }));

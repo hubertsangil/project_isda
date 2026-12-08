@@ -11,7 +11,7 @@ import { Animated, Pressable, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Icon, Text, type IconName } from '../../components';
 import { createStyles, elevation, haptics, hairline, motion, nav, radius, space, useTheme } from '../../theme';
-import { floatingBarBottom } from './tabBar';
+import { BUTTON_NAV_MIN_INSET, floatingBarBottom } from './tabBar';
 
 /** Tab labels and icons. Capture's label is its accessibility label; the disc shows no words. */
 export const TAB_META: Record<string, { label: string; icon: IconName }> = {
@@ -89,24 +89,31 @@ function CaptureButton({ label, onPress }: { label: string; onPress: () => void 
 export function FloatingTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const s = useStyles();
   return (
-    <View pointerEvents="box-none" style={[s.wrap, { bottom: floatingBarBottom(insets.bottom) }]}>
-      <View style={s.bar} accessibilityRole="tablist">
-        {state.routes.map((route, index) => {
-          const focused = state.index === index;
-          const meta = TAB_META[route.name] ?? { label: route.name, icon: 'home' as IconName };
-          const title = descriptors[route.key]?.options.title ?? meta.label;
-          const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
-          };
-          return route.name === 'Capture' ? (
-            <CaptureButton key={route.key} label={meta.label} onPress={onPress} />
-          ) : (
-            <TabItem key={route.key} label={title} icon={meta.icon} focused={focused} onPress={onPress} />
-          );
-        })}
+    <>
+      {insets.bottom >= BUTTON_NAV_MIN_INSET ? (
+        // Paper behind the 3-button bar, so the map and scrolled rows don't
+        // run under the back, home and recents buttons.
+        <View pointerEvents="none" style={[s.systemBarGround, { height: insets.bottom }]} />
+      ) : null}
+      <View pointerEvents="box-none" style={[s.wrap, { bottom: floatingBarBottom(insets.bottom) }]}>
+        <View style={s.bar} accessibilityRole="tablist">
+          {state.routes.map((route, index) => {
+            const focused = state.index === index;
+            const meta = TAB_META[route.name] ?? { label: route.name, icon: 'home' as IconName };
+            const title = descriptors[route.key]?.options.title ?? meta.label;
+            const onPress = () => {
+              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+            };
+            return route.name === 'Capture' ? (
+              <CaptureButton key={route.key} label={meta.label} onPress={onPress} />
+            ) : (
+              <TabItem key={route.key} label={title} icon={meta.icon} focused={focused} onPress={onPress} />
+            );
+          })}
+        </View>
       </View>
-    </View>
+    </>
   );
 }
 
@@ -115,6 +122,7 @@ const MAX_BAR_WIDTH = 520;
 
 const useStyles = createStyles(t => ({
   wrap: { position: 'absolute', left: nav.side, right: nav.side, alignItems: 'center' },
+  systemBarGround: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.colors.bg },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

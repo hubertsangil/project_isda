@@ -26,6 +26,9 @@
 - **iOS versions.** The deployment target is iOS 15.1, so all three tab-bar paths are live: the floating bar (15–25), native tabs (26), and native tabs with a prominent Capture (27+). `tabBar.tsx` reads the major version once; test each path when you touch navigation.
 - **Android.** minSdk 24, so the floating bar must work without blur or `RenderEffect`. Its indicator pill is always mounted and fades with opacity: mounting and unmounting a rounded view mid-press can draw it square on some devices.
 - **Native accent.** Android's app theme sets `colorAccent` and `colorControlActivated` to Lagoon (`android/app/src/main/res/values/colors.xml`, and `values-night` for dark), so a default `ActivityIndicator`, the text cursor and selection handles match. If `accent` changes in `colors.ts`, change these with it; they need a native rebuild.
+- **Native ground.** `colors.xml` also holds `bg`, set as Android's `windowBackground`, and `App.tsx` gives React Navigation a theme built from Linaw's colours. Without both, light grey or white (black in dark mode) shows between screens as they move. Keep them in step with `bg` in `colors.ts`.
+- **System bar.** Edge to edge, the app draws behind Android's navigation bar. The theme turns off the system's white contrast veil, and `FloatingTabBar` paints `bg` behind the 3-button bar (insets ≥ `BUTTON_NAV_MIN_INSET`) and lifts itself `nav.lift` above it. Sheets reach the bottom edge on their own.
+- **Map on Android.** `MapScreen` renders MapLibre with `androidView="texture"`. The default `GLSurfaceView` is torn down whenever another screen covers the map, so coming back flashed an empty map.
 - **Edge to edge.** Screens draw under the status bar on both platforms. That is why tab screens use `useTabScreenInsets()` and header-less screens add `StatusBarScrim`.
 
 ## Upgrade paths

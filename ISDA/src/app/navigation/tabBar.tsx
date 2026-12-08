@@ -22,8 +22,20 @@ export const USE_NATIVE_TABS = IOS_MAJOR >= 26;
 /** iOS 27+ shows the capture tab as a separate prominent button beside the bar. */
 export const PROMINENT_CAPTURE = IOS_MAJOR >= 27;
 
-/** Distance from the screen's bottom edge to the floating bar: on the safe-area line, or `nav.lift` without one. */
-export const floatingBarBottom = (safeBottom: number) => Math.max(safeBottom, nav.lift);
+/**
+ * Bottom insets at least this tall mean Android's 3-button bar (48 dp); the
+ * gesture handle's inset is about 24 dp. Edge to edge, the app draws behind
+ * either, so behind the buttons Linaw paints its own ground.
+ */
+export const BUTTON_NAV_MIN_INSET = 40;
+
+/**
+ * Distance from the screen's bottom edge to the floating bar: on the gesture
+ * handle's safe-area line (or `nav.lift` without one), and `nav.lift` above
+ * the 3-button bar so it doesn't sit on the system bar's edge.
+ */
+export const floatingBarBottom = (safeBottom: number) =>
+  safeBottom >= BUTTON_NAV_MIN_INSET ? safeBottom + nav.lift : Math.max(safeBottom, nav.lift);
 
 /** Height the floating bar takes from the bottom of the screen, gap included. */
 export const floatingBarSpace = (safeBottom: number) => floatingBarBottom(safeBottom) + nav.height;

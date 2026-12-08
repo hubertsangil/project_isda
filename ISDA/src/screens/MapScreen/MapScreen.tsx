@@ -202,6 +202,9 @@ export function MapScreen({ onOpenPoint, onSavedAreas, loadPoints: injected, are
         testID="survey-map"
         style={s.map}
         mapStyle={basemapFailed ? fallbackStyle : mapProvider.styleUrl}
+        // TextureView, not GLSurfaceView: a surface is torn down whenever another
+        // screen covers the map, so coming back flashed an empty map.
+        androidView="texture"
         attribution={false}
         logo={false}
         compass
