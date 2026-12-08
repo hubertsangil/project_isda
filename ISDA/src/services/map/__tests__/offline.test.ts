@@ -178,7 +178,10 @@ describe('saved areas', () => {
     progress({ percentage: 30 });
     progress({ state: 'inactive', percentage: 30 });
     fail('Network unreachable');
+    fail('Another in-flight request also failed');
     await new Promise(r => setImmediate(r));
+    expect(pack.pause).toHaveBeenCalledTimes(1);
+    progress({ state: 'active', percentage: 30 });
     expect(seen[seen.length - 1]).toMatchObject({ state: 'failed', percentage: 30 });
 
     await areas.resume('p1');
