@@ -71,6 +71,37 @@ export const motion = {
   },
   /** Tab switch: a quick crossfade. Tabs are peers, so they never slide. */
   tab: { duration: 180 },
+  /**
+   * Map camera. `pin`: tapping a pin flies in just far enough that no other
+   * pin overlaps it, never closer than `minPinZoom` (street level) nor past
+   * `maxZoom`, before its preview opens. `frame`: framing an area, a cluster
+   * or every survey. `fan`: pins at the same spot flying out from it along
+   * their leader lines (a spring, each `fanStagger` ms after the one before),
+   * their pointers swinging round to aim at the spot. `fold`: flying back
+   * in, faster, before the stack returns. `fanFade`: how fast they appear.
+   * Under Reduce Motion the camera jumps and the fan only fades.
+   */
+  map: {
+    pin: 650,
+    minPinZoom: 16,
+    maxZoom: 20,
+    frame: 300,
+    fan: { duration: 380, dampingRatio: 0.72 },
+    fanStagger: 30,
+    fanFade: 120,
+    fold: 180,
+  },
+  /**
+   * Launch: the animated hand-off from the native launch screen. The wave in
+   * the lens rolls one wavelength every `wave` ms and bobs; the fish glides
+   * (`swim` per sway); the wordmark rises in after `wordDelay`. The overlay
+   * stays at least `min` ms (one roll), at most `max`, then the mark swells to
+   * `exitScale` while the overlay fades in `exit` ms. Under Reduce Motion the
+   * mark holds still and the overlay only fades.
+   */
+  launch: { wave: 1800, bob: 6, swim: 900, glide: 10, wordDelay: 250, word: 420, rise: 8, min: 1200, max: 3000, exit: 320, exitScale: 1.12 },
+  /** The area pill's list cascading down: fade + a short drop. */
+  dropdown: { duration: 200, drop: 8, easing: Easing.bezier(0.23, 1, 0.32, 1) },
 } as const;
 
 /** Convert an iOS-style (dampingRatio, response) spring to stiffness/damping for mass 1. */

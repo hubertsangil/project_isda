@@ -111,6 +111,59 @@ export const nav = {
   inset: 4,
 } as const;
 
+/**
+ * Map photo pin geometry (09 · Map, after docs/brand/inspo): a framed photo
+ * square with a pointed tip on the survey's spot, fish bubbles on its top edge
+ * and the class glyph on its bottom corner. The pin is laid out symmetrically
+ * around the tip, so anchoring it at the bottom puts the tip on the point.
+ */
+export const pin = {
+  /** The framed photo square. */
+  body: 56,
+  /** Frame around the photo: outer radius.control (16) − frame = radius.thumb (12). */
+  frame: 4,
+  tipWidth: 16,
+  tipHeight: 10,
+  /** Fish bubble and glyph disc diameter. */
+  bubble: 28,
+  /** Ring between a bubble's fish and its edge. */
+  bubbleRing: 2,
+  /** How far bubbles and the glyph disc stick out past the body. */
+  overhang: 12,
+  /** How much neighbouring bubbles overlap. */
+  overlap: 10,
+  /** Fish bubbles shown before "+N". */
+  maxBubbles: 2,
+  /**
+   * Two pins overlap when their tips are closer than this: the body plus the
+   * overhang. Clustering and zoom-to-separate both use it.
+   */
+  separation: 56 + 12,
+  /** Photo stack: how far each photo behind the front one shifts, and its tilt. */
+  stackOffset: 6,
+  stackTilt: 6,
+  /** Photos shown in a stack. */
+  stackPhotos: 3,
+  /**
+   * The stem: its width where it leaves the frame, and along a fanned pin's
+   * run to the spot. Fanned stems end in a `hub` (diameter) on the spot, with
+   * a Lagoon `spot` dot (diameter) in its middle.
+   */
+  stemBase: 22,
+  stemNeck: 5,
+  hub: 12,
+  spot: 5,
+  /** The pin's one shadow (frame and stem together): `elevation.floatControl` in Skia terms. */
+  shadow: { dy: 2, blur: 5, color: 'rgba(15,30,28,0.16)' },
+} as const;
+
+/**
+ * Launch screen (§14): the mark's diameter in the middle of the screen (the
+ * native launch screen draws it the same size), and the wordmark's cap height
+ * and gap under it in the animated hand-off.
+ */
+export const launch = { mark: 120, word: 30, gap: 24 } as const;
+
 /** Camera chrome geometry (03 — Camera). */
 export const camera = {
   /** Square framing reticle. */

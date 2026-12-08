@@ -241,12 +241,13 @@ const renderSettled = async (node: React.ReactElement) => {
   return tree;
 };
 
-test('capture: camera chrome with GPS chip and capture tips', async () => {
+test('capture: camera chrome with GPS chip and a Photo tips control', async () => {
   const tree = await renderSettled(<CaptureScreen onCancel={() => {}} onPhotoTips={() => {}} />);
   const t = textOf(tree);
   expect(t).toContain('Finding location…');
   expect(t).toContain('Need ±20 m to save · keep framing');
-  expect(t).toContain('Only water in the frame');
+  // The habits live in Photo tips, not in a card over the camera.
+  expect(t).not.toContain('Only water in the frame');
   expect(t).toContain('Photo tips');
   expect(tree.root.findAll(n => n.props.accessibilityLabel === 'Take photo').length).toBeGreaterThan(0);
   // The preview is cropped to fill, which the saved preview geometry assumes.

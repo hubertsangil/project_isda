@@ -21,7 +21,7 @@ Linaw is a field tool. People use it outdoors, often in strong sun and with wet 
 1. **Legible in sunlight.** Key values and interactive text need 7:1. Body text is at least 18 pt. Secondary text is `slate`, never lighter.
 2. **Words before numbers.** The class label ("Highly suitable") and the limiting factor ("Limited by: cloudiness") lead. The 0–1 score is a supporting bar and number.
 3. **Never colour alone.** Every state pairs a colour with a shape and a word. The selected tab is Lagoon *and* sits on a lozenge *and* has a heavier label.
-4. **Say what we can't see.** Oxygen, pH and chemicals aren't measured. The limitations note sits beside every result, never behind a link.
+4. **Say what we can't see.** Oxygen, pH and chemicals aren't measured. The limitations note sits beside every result: in full beside fresh results, and on a saved survey as its short lead, one tap from the rest.
 
 ## How to build UI in this app
 

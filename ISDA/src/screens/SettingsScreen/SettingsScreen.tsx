@@ -603,7 +603,7 @@ export const SettingsScreen = ({
             <ListGroup label="About">
               {onPrivacy ? <ListRow title="Your data and privacy" chevron onPress={onPrivacy} /> : null}
               {onCantMeasure ? <ListRow title="What Linaw can’t measure" chevron onPress={onCantMeasure} /> : null}
-              {onSavedAreas ? <ListRow title="Map data" value={mapProvider.attributionShort} /> : null}
+              {onSavedAreas ? <ListRow title="Map data" value={`${mapProvider.attribution} · ${mapProvider.name}`} /> : null}
             </ListGroup>
           ) : null}
 
