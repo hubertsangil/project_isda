@@ -64,11 +64,11 @@ Native-stack `formSheet` already gives the spring, the velocity hand-off and the
 | Stepper passes a step; segment, source pill or filter chip selected | `haptics.selection()` | `Stepper`, `SegmentedControl`, `SourceChoice`, `Chip` |
 | Capture pressed in the tab bar | `haptics.light()` | `FloatingTabBar`'s disc, and the native Capture tab's `tabPress` |
 | GPS reaches ≤ 20 m (once per assessment) | `haptics.light()` | `GpsChip`, `CaptureScreen` |
-| Survey saved | `haptics.success()` | **Not called yet** |
-| Photo rejected | `haptics.warning()` | **Not called yet** |
-| Save failed | `haptics.error()` | **Not called yet** |
+| Survey saved | `haptics.success()` | `AssessmentFlowScreen`, when the state becomes `saved` |
+| Photo rejected | `haptics.warning()` | `AssessmentFlowScreen`, when the state becomes `rejected` |
+| Save failed | `haptics.error()` | `AssessmentFlowScreen`, when `scoring` returns to the conditions step with a `saveError` |
 | Scroll, typing, loops | Never | — |
 
 - Haptics never carry meaning alone; the screen always shows the same information.
 - Settings has a haptics toggle, and the wrapper respects `setHapticsEnabled(false)`.
-- The wrapper is a no-op until a haptics library is installed (see `react-native.md`). Call it anyway, so the events are wired up when the library lands. The three outcome haptics belong in the assessment flow, where its state changes to `saved` or `rejected`, or a save fails. Nothing fires them yet (DESIGN_SYSTEM.md §13 item 8).
+- The wrapper is a no-op until a haptics library is installed (see `react-native.md`). Call it anyway, so the events are wired up when the library lands. The three outcome haptics come from `outcomeHaptic(prev, next)` in `screens/AssessmentFlow/outcomeHaptic.ts`, which looks at the change of state, so a re-render never repeats one. A validation or sign-in message on the conditions step is not a failed save and stays silent. Add a new outcome there, with a case in its test.

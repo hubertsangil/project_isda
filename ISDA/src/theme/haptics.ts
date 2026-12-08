@@ -33,9 +33,9 @@ export const haptics = {
   selection: () => fire('selection'),
   /** Capture pressed in the tab bar; GPS reaches ≤ 20 m (once per assessment). */
   light: () => fire('light'),
-  /** Survey saved — same frame as the ✔. */
+  /** Survey saved: the flow reaches its results. */
   success: () => fire('success'),
-  /** Photo rejected. */
+  /** Photo rejected (glare, dark, GPS or decode). */
   warning: () => fire('warning'),
   /** Save failed. */
   error: () => fire('error'),
