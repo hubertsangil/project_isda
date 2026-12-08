@@ -23,8 +23,8 @@ export interface SurveyHistoryItem extends SurveyHistoryCursor {
   syncState: SyncState;
   /** Came back from a cloud restore, so it has no photo on this phone. */
   restored: boolean;
-  /** Rank 1 as saved: local name and stored class. Null only for a row without results. */
-  top: {name: string; suitability: string} | null;
+  /** Rank 1 as saved: species, local name and stored class. Null only for a row without results. */
+  top: {speciesId?: string; name: string; suitability: string} | null;
   /** Every species was saved as unsuitable. */
   allUnsuitable: boolean;
 }
@@ -131,7 +131,7 @@ export function createSurveyHistorySource(
       const parameters = cursor ? [cursor.capturedAt, cursor.capturedAt, cursor.id] : [];
       const {rows} = await db.execute(
         `SELECT s.survey_id, s.captured_at, s.water_body_type, s.photo_status, s.photo_uri,
-                s.sync_state, s.base_rev, p.local_name, p.common_name, r.suitability_class,
+                s.sync_state, s.base_rev, p.local_name, p.common_name, r.species_id, r.suitability_class,
                 (SELECT COUNT(*) FROM survey_recommendations AS u
                   WHERE u.survey_id = s.survey_id AND u.suitability_class != 'unsuitable') AS suitable_count
          FROM surveys AS s
@@ -151,6 +151,7 @@ export function createSurveyHistorySource(
         syncState: String(row.sync_state) as SyncState,
         restored: isRestored(row),
         top: row.suitability_class == null ? null : {
+          speciesId: String(row.species_id),
           name: String(row.local_name || row.common_name),
           suitability: String(row.suitability_class),
         },

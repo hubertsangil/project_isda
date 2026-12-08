@@ -131,7 +131,7 @@ test('rows carry the saved result and backup state; restored surveys are marked'
   const {items} = await createSurveyHistorySource(await getDatabase(), A).list();
   const [fresh, restored] = items;
   expect(fresh).toMatchObject({syncState: 'never', restored: false, photoStatus: 'present', allUnsuitable: false});
-  expect(fresh.top).toEqual({name: expect.any(String), suitability: expect.any(String)});
+  expect(fresh.top).toEqual({speciesId: expect.any(String), name: expect.any(String), suitability: expect.any(String)});
   expect(restored).toMatchObject({syncState: 'synced', restored: true, photoUri: null});
 });
 

@@ -23,6 +23,17 @@ export const motion = {
   sheetPresent: { dampingRatio: 1.0, response: 0.35 },
   /** After a drag release that carried velocity. */
   sheetRelease: { dampingRatio: 0.8, response: 0.3 },
+  /**
+   * Fish idle swim (species detail hero and onboarding only; never in lists):
+   * the tail sways ±7° around its joint while the body counter-rotates ±1.2°.
+   * One cycle is 4 × `quarter`. Static under Reduce Motion.
+   */
+  swim: { quarter: 520, tailDeg: 7, bodyDeg: 1.2 },
+  /**
+   * Onboarding page change: the new page fades in while sliding 32 pt from the
+   * side it came from. Crossfade only under Reduce Motion.
+   */
+  page: { duration: 280, shift: 32, easing: Easing.bezier(0.23, 1, 0.32, 1) },
 } as const;
 
 /** Convert an iOS-style (dampingRatio, response) spring to stiffness/damping for mass 1. */

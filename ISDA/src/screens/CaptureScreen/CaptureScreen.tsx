@@ -16,7 +16,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native';
+import { Image, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativePreviewView, useCamera, useCameraDevice, usePhotoOutput, usePreviewOutput } from 'react-native-vision-camera';
 import { v4 as uuidv4 } from 'uuid';
@@ -33,13 +33,14 @@ import {
   GpsChip,
   Icon,
   Material,
+  PhoneScene,
   Reticle,
   SegmentedControl,
   Shutter,
   Text,
   type IconName,
 } from '../../components';
-import { createStyles, fixedColors, haptics, hairline, lanes, radius, space, touch } from '../../theme';
+import { createStyles, fixedColors, haptics, hairline, inset, lanes, radius, shape, space, touch } from '../../theme';
 import {
   captureWindowClosed,
   fixMatchesCapture,
@@ -440,38 +441,60 @@ function PermissionNeeded({
   onCancel?: () => void;
 }) {
   const s = useStyles();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const ask = canAsk(access);
+  const notice =
+    access === 'blocked'
+      ? 'Camera access is off. Turn it on for Linaw in Settings.'
+      : access === 'restricted'
+        ? 'The camera is restricted on this phone, for example by Screen Time or a work profile. Ask whoever manages the phone to allow it.'
+        : null;
   return (
     <View style={s.screen}>
-      <ScrollView contentContainerStyle={s.content}>
-        <Card padding="content">
-          <Icon name="info" size={28} />
-          <Text variant="title2" accessibilityRole="header">
-            Linaw needs the camera
-          </Text>
-          <Text variant="body">
+      <ScrollView contentContainerStyle={[s.primer, { paddingTop: insets.top + space[16] }]}>
+        <View style={s.primerArt}>
+          <PhoneScene width={width - space.gutter * 2} height={PRIMER_ART} />
+        </View>
+        <Text variant="title1" accessibilityRole="header">
+          Linaw needs the camera
+        </Text>
+        <View style={s.facts}>
+          <PrimerFact icon="camera">
             To check your water, Linaw needs the camera. Only the photo you take is used, and it stays on this phone.
-          </Text>
-          <Text variant="body">
+          </PrimerFact>
+          <PrimerFact icon="location">
             Linaw also asks for your precise location, so each result is saved with the pond it belongs to.
-          </Text>
-          {access === 'blocked' ? (
-            <Text variant="body" color="slate">
-              Camera access is off. Turn it on for Linaw in Settings.
+          </PrimerFact>
+        </View>
+        {notice ? (
+          <View style={s.notice} accessibilityRole="alert">
+            <Icon name="warning" size={20} color="warningFg" strokeWidth={2} />
+            <Text variant="callout" color="warningFg" style={s.rowText}>
+              {notice}
             </Text>
-          ) : null}
-          {access === 'restricted' ? (
-            <Text variant="body" color="slate">
-              The camera is restricted on this phone, for example by Screen Time or a work profile. Ask whoever manages
-              the phone to allow it.
-            </Text>
-          ) : null}
-        </Card>
+          </View>
+        ) : null}
       </ScrollView>
       <ActionBar
         secondary={onCancel ? <Button label="Not now" variant="secondary" fit onPress={onCancel} /> : undefined}
         primary={<Button label={ask ? 'Continue' : 'Open Settings'} onPress={onContinue} />}
       />
+    </View>
+  );
+}
+
+/** One reason on the camera primer: an icon in a soft Lagoon well, then the sentence. */
+function PrimerFact({ icon, children }: { icon: IconName; children: string }) {
+  const s = useStyles();
+  return (
+    <View style={s.fact}>
+      <View style={s.factWell}>
+        <Icon name={icon} size={22} color="accent" strokeWidth={2} />
+      </View>
+      <Text variant="body" style={s.rowText}>
+        {children}
+      </Text>
     </View>
   );
 }
@@ -704,6 +727,10 @@ const formatTime = (ms: number) =>
   });
 
 const SAVED_MARK = 72;
+/** Height of the brand picture on the camera primer. */
+const PRIMER_ART = 196;
+/** Same well as the range cards on a fish's page. */
+const FACT_WELL = 40;
 
 const useStyles = createStyles(t => ({
   screen: { flex: 1, backgroundColor: t.colors.bg },
@@ -712,6 +739,33 @@ const useStyles = createStyles(t => ({
     paddingTop: space[64],
     paddingBottom: space[24],
     gap: space[24],
+  },
+  primer: { paddingHorizontal: space.gutter, paddingBottom: space[24], gap: space[24] },
+  primerArt: {
+    height: PRIMER_ART,
+    borderRadius: radius.hero,
+    backgroundColor: t.colors.brand,
+    overflow: 'hidden',
+    ...shape.continuous,
+  },
+  facts: { gap: space[16] },
+  fact: { flexDirection: 'row', alignItems: 'flex-start', gap: inset.rowCompact },
+  factWell: {
+    width: FACT_WELL,
+    height: FACT_WELL,
+    borderRadius: radius.full,
+    backgroundColor: t.colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space[12],
+    padding: space[16],
+    borderRadius: radius.control,
+    backgroundColor: t.colors.warningBg,
+    ...shape.continuous,
   },
   photo: {
     width: '100%',

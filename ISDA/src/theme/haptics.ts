@@ -31,7 +31,7 @@ const fire = (event: HapticEvent) => {
 export const haptics = {
   /** Stepper step; segment or pill selected. */
   selection: () => fire('selection'),
-  /** GPS reaches ≤ 20 m (once per assessment). */
+  /** Capture pressed in the tab bar; GPS reaches ≤ 20 m (once per assessment). */
   light: () => fire('light'),
   /** Survey saved — same frame as the ✔. */
   success: () => fire('success'),
