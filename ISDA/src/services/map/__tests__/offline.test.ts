@@ -171,6 +171,13 @@ describe('saved areas', () => {
     expect(pack.resume).not.toHaveBeenCalled();
   });
 
+  test('a finished pack stays usable even if it ended just over the cap', async () => {
+    const { areas, progress } = setup();
+    await areas.download(plan(), 'Taal');
+    progress({ state: 'complete', percentage: 100, completedResourceSize: offlineTerms.maxBytes + 1 });
+    expect(await areas.list()).toMatchObject([{ state: 'complete', percentage: 100 }]);
+  });
+
   test('an unreachable provider stops the download; resume picks it up again', async () => {
     const { areas, pack, progress, fail } = setup();
     const seen: SavedArea[] = [];
