@@ -1,8 +1,8 @@
 /**
  * SettingsScreen - 11 Settings (docs/screens/index.html): a grouped list on the
  * surface page. Account, field help, About, then Sign out kept apart.
- * Offline maps, haptics and Restore join with their features (MAP-01–05,
- * #96 restore); nothing here is a control that does nothing.
+ * Offline maps lists the saved map areas (#95). Haptics and Restore join with
+ * their features (#96 restore); nothing here is a control that does nothing.
  * Backup is off by default and turned on only after the opt-in dialog
  * (DATA_POLICY §6.2); clearing cloud backups follows §6.3. Sign out, and
  * "Sign out and remove from this phone", follow §1.3. Delete account files a
@@ -21,6 +21,7 @@ import type { BackupErrorKind } from '../../services/backup/BackupService';
 import { accountDeletionService, type DeletionStatus } from '../../services/account';
 import { removeLocalAccountData, summarizeLocalData, type LocalDataSummary } from '../../services/localData';
 import { version } from '../../../package.json';
+import { mapProvider } from '../../services/map/mapProvider';
 
 const SIGN_OUT_MESSAGE =
   'Your surveys stay on this phone, hidden until you sign in again. You’ll need internet to sign back in.';
@@ -232,12 +233,17 @@ export const SettingsScreen = ({
   onPhotoTips,
   onCantMeasure,
   onPrivacy,
+  onSavedAreas,
+  savedAreasSummary,
 }: {
   /** Opens "Sign in again" when cloud work is paused. */
   onSignInAgain?: () => void;
   onPhotoTips?: () => void;
   onCantMeasure?: () => void;
   onPrivacy?: () => void;
+  onSavedAreas?: () => void;
+  /** "None" or "1 area · 24 MB", from the Map's saved areas. */
+  savedAreasSummary?: string;
 } = {}): React.ReactElement => {
   const s = useStyles();
   const insets = useSafeAreaInsets();
@@ -490,16 +496,23 @@ export const SettingsScreen = ({
           </ListGroup>
         ) : null}
 
+        {onSavedAreas ? (
+          <ListGroup label="Offline maps" footer="Saved areas show the map without internet. Your surveys always show on the Map, saved area or not.">
+            <ListRow title="Saved areas" value={savedAreasSummary} chevron onPress={onSavedAreas} />
+          </ListGroup>
+        ) : null}
+
         {onPhotoTips ? (
           <ListGroup label="In the field">
             <ListRow title="Photo tips" chevron onPress={onPhotoTips} />
           </ListGroup>
         ) : null}
 
-        {onCantMeasure || onPrivacy ? (
+        {onCantMeasure || onPrivacy || onSavedAreas ? (
           <ListGroup label="About">
             {onPrivacy ? <ListRow title="Your data and privacy" chevron onPress={onPrivacy} /> : null}
             {onCantMeasure ? <ListRow title="What Linaw can’t measure" chevron onPress={onCantMeasure} /> : null}
+            {onSavedAreas ? <ListRow title="Map data" value={mapProvider.attributionShort} /> : null}
           </ListGroup>
         ) : null}
 
