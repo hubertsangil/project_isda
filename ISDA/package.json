@@ -26,6 +26,7 @@
     "react-native": "0.88.1",
     "react-native-fs": "^2.20.0",
     "react-native-get-random-values": "^2.1.0",
+    "react-native-haptic-feedback": "3.0.0",
     "react-native-keychain": "^11.0.0",
     "react-native-nitro-image": "^0.15.2",
     "react-native-nitro-modules": "^0.37.2",

@@ -70,5 +70,5 @@ Native-stack `formSheet` already gives the spring, the velocity hand-off and the
 | Scroll, typing, loops | Never | — |
 
 - Haptics never carry meaning alone; the screen always shows the same information.
-- Settings has a haptics toggle, and the wrapper respects `setHapticsEnabled(false)`.
-- The wrapper is a no-op until a haptics library is installed (see `react-native.md`). Call it anyway, so the events are wired up when the library lands. The three outcome haptics come from `outcomeHaptic(prev, next)` in `screens/AssessmentFlow/outcomeHaptic.ts`, which looks at the change of state, so a re-render never repeats one. A validation or sign-in message on the conditions step is not a failed save and stays silent. Add a new outcome there, with a case in its test.
+- The wrapper respects `setHapticsEnabled(false)`. Settings is meant to have a haptics toggle that calls it, but the toggle isn't built yet (DESIGN_SYSTEM.md §13 item 8).
+- Always call the wrapper, never `react-native-haptic-feedback` directly. `nativeHaptics.ts` maps the events to the library (see `react-native.md`). The three outcome haptics come from `outcomeHaptic(prev, next)` in `screens/AssessmentFlow/outcomeHaptic.ts`, which looks at the change of state, so a re-render never repeats one. A validation or sign-in message on the conditions step is not a failed save and stays silent. Add a new outcome there, with a case in its test.

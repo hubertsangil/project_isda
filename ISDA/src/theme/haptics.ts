@@ -1,9 +1,9 @@
 /**
- * Haptics — Linaw design system §9.
+ * Haptics — Linaw design system §10.
  *
- * NO-OP until a haptics library is installed (bare RN; expo-haptics is not
- * available). Components already call these at the right moments, so wiring
- * a library here (e.g. react-native-haptic-feedback) turns them all on.
+ * Components call these at the right moments. index.js installs the native
+ * implementation (nativeHaptics.ts, react-native-haptic-feedback); until then,
+ * and in tests, the calls are no-ops.
  * Haptics never carry meaning alone. Never fire on scroll, typing or loops.
  */
 
@@ -15,11 +15,16 @@ export function setHapticsEnabled(value: boolean) {
 }
 
 type Impl = (event: HapticEvent) => void;
-export type HapticEvent = 'selection' | 'light' | 'success' | 'warning' | 'error';
+export type HapticEvent =
+  | 'selection'
+  | 'light'
+  | 'success'
+  | 'warning'
+  | 'error';
 
 let impl: Impl = () => {};
 
-/** Install a platform implementation once a haptics library is added. */
+/** Install the platform implementation (nativeHaptics.ts) or a test spy. */
 export function setHapticsImpl(next: Impl) {
   impl = next;
 }

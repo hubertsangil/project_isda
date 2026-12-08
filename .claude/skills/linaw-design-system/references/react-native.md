@@ -14,7 +14,7 @@
 | Icons | SF Symbols / Material Symbols | Skia-drawn 24-grid stroke paths in the app. The native iOS tab bar uses SF Symbols, since it can't render Skia | `src/components/Icon.tsx` |
 | Fish and brand pictures | Vector or Lottie | Flat Skia shapes drawn from data, so they follow the 240 × 120 grid and animate on the native driver. No Lottie | `src/theme/species.ts`, `FishIllustration.tsx`, `BrandArt.tsx` |
 | Blur materials | `expo-blur` BlurView | **94% fills**: `bar` paper, `float` white (or `card` in dark), and the dark material. Solid under Reduce Transparency | `src/components/Material.tsx` |
-| Haptics | `expo-haptics` | **No-op wrapper** with the right event names | `src/theme/haptics.ts` |
+| Haptics | `expo-haptics` | `react-native-haptic-feedback` 3.0, behind the wrapper | `src/theme/haptics.ts`, `src/theme/nativeHaptics.ts` |
 | Font | Inter, variable | **System font** (SF Pro on iOS, which the spec accepts; Roboto on Android) | `fontFamily` in `src/theme/typography.ts` |
 | Reduce Motion / Transparency | — | `AccessibilityInfo` listeners | `src/theme/accessibility.ts` |
 | Shadows | `boxShadow` | RN `boxShadow` style (new architecture) | `elevation` in `layout.ts` |
@@ -34,7 +34,7 @@ Each upgrade is a one-file change, because components only reach these through t
 
 - **Inter:** add the Inter font files under `ISDA/assets/fonts/`, link them with `npx react-native-asset`, then set `fontFamily` in `typography.ts`. Android static fonts need per-weight family names (`Inter-SemiBold`…), so map the weight to a family there.
 - **Blur:** install `@react-native-community/blur` (bare RN), then render `BlurView blurType="chromeMaterial"` (iOS) inside `Material` when Reduce Transparency is off. Android keeps the 94% fill.
-- **Haptics:** install `react-native-haptic-feedback` and register it once with `setHapticsImpl()` in `haptics.ts`: selection → `selection`, light → `impactLight`, success, warning and error → the `notification*` types.
+- **Haptics (done):** `react-native-haptic-feedback` is installed. `installNativeHaptics()` in `nativeHaptics.ts` registers it once from `index.js`: selection → `selection`, light → `impactLight`, success, warning and error → the `notification*` types. It follows the phone's own touch-feedback setting and never falls back to the plain vibrator. Tests don't load it, so the wrapper stays silent there unless a test installs a spy with `setHapticsImpl()`.
 - **Reanimated:** if it's added, move press, banner, page and swim animations onto shared values. The token values in `motion.ts` stay the same.
 
 ## Conventions

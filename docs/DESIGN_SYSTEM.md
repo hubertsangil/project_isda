@@ -456,7 +456,7 @@ Haptics never carry meaning alone. Settings has a haptics toggle.
 5. **Round-1 usability:** Moderately blue vs Lagoon; the 48 pt segmented control; whether people read the unlabelled lime centre button as "take a photo".
 6. **Filter chips:** `Chip` is in the kit but no screen uses it yet. The intended first use is filtering History by water body.
 7. **Blur:** no blur library is installed, so `bar` and `float` are 94% fills on Android and on iOS before 26.
-8. **Haptics library:** every event in §10 is called. The assessment flow fires success, warning and error when its state becomes `saved` or `rejected`, or a save fails (wired December 8, 2026). No haptics library is installed, so all of them are silent until one is added and passed to `setHapticsImpl`, which needs a native rebuild. (Also on December 8, 2026 the spec adopted the flow's wording and structure: **Save and score**, **Retake photo**, "No suitable species", one screen with phases.)
+8. **Haptics:** every event in §10 is called and plays through `react-native-haptic-feedback` (added December 8, 2026). The assessment flow fires success, warning and error when its state becomes `saved` or `rejected`, or a save fails. Still open: the Settings haptics toggle isn't built, and the haptics haven't been felt on a real phone (the emulator has no motor). (Also on December 8, 2026 the spec adopted the flow's wording and structure: **Save and score**, **Retake photo**, "No suitable species", one screen with phases.)
 9. **From v0.3, still open:** set the white status-bar glyphs on artboard 05b; draw the §8 states and the §6 route map in Paper; draw History's select mode, Saved areas, Save this area with its progress, the legend popover and "Map not available here" (#95).
 
 ## 14. Brand mark
