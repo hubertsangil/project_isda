@@ -110,7 +110,7 @@ Tracking is built into the variants. Numbers people read take `tabular`. Emphasi
 
 ## Navigation in one paragraph
 
-Tabs are **Home · Map · [Capture] · History · Fish**. Capture is never a page: it opens the assessment as a `fullScreenModal` over whichever tab you're on. On iOS 26+ the bar is the system's Liquid Glass tab bar (Capture is a tab with selection off; on iOS 27+ it's the `prominent` tab). On Android and iOS before 26 it's `FloatingTabBar`: a dark pill floating 16 from the sides on the safe-area line, with a 58 lime capture disc in the middle. Settings and a fish's page push over the tabs; the guide ("How Linaw works") is a full-screen modal; Photo tips, What Linaw can't measure, Privacy and the map preview are form sheets. Full grammar in `references/states-navigation.md`.
+Tabs are **Home · Map · [Capture] · History · Fish**. Capture is never a page: it opens the assessment as a `fullScreenModal` over whichever tab you're on. On iOS 26+ the bar is the system's Liquid Glass tab bar (Capture is a tab with selection off; on iOS 27+ it's the `prominent` tab). On Android and iOS before 26 it's `FloatingTabBar`: a dark pill floating 16 from the sides on the safe-area line, with a 58 lime capture disc in the middle. Settings and a fish's page push over the tabs; the guide ("How Linaw works") is a full-screen modal; Photo tips, What Linaw can't measure, Privacy and the map preview are Linaw's own edge-to-edge `Sheet` (not the system form sheet, which floats inset on iOS 26). Full grammar in `references/states-navigation.md`.
 
 ## Components and copy
 

@@ -180,7 +180,7 @@ Rules:
   - 12: thumbnails and fish tiles, segments;
   - 16: controls: fields, steppers, banners, the segmented track, GPS chip, fish art panels in cards;
   - 24: cards and list groups;
-  - 32: hero surfaces: the capture hero, the camera primer picture, the sheet over a fish's hero, form sheets;
+  - 32: hero surfaces: the capture hero, the camera primer picture, the sheet over a fish's hero, the top of a bottom sheet;
   - full: buttons, chips, badges, icon buttons, tracks, the nav bar and its indicator.
 - **Concentric corners:** inner = outer − inset. The segmented track is 16 with a 4 inset, so its segments are 12.
 - **Continuous corners** (`borderCurve: 'continuous'`) on every rounded view. Symbol geometry is exempt.
@@ -301,7 +301,7 @@ SF Symbols: Home `house`/`house.fill`, Map `map`/`map.fill`, Capture `camera.fil
 | Settings | Push over the tabs | Back button, top left |
 | A fish's page | Push over the tabs | Back pinned top left; system back and swipe |
 | How Linaw works | `fullScreenModal` | Close (×) or Done |
-| Photo tips · What Linaw can't measure · Your data and privacy · Map preview | `formSheet`, fitted to content, grabber, radius 32 | Drag down |
+| Photo tips · What Linaw can't measure · Your data and privacy · Map preview | Linaw `Sheet` in a `transparentModal` route: full width, to the bottom edge, fitted to content, grabber, radius 32 on top | Drag the grabber down, tap the backdrop, Back |
 | Survey detail · Saved areas | Push with the system header | Back |
 | Camera → photo review → checking → Conditions → Results | One screen inside the assessment modal; a state machine swaps the phase | Retake returns to the camera. Any other exit discards the unsaved photo; a save in flight still finishes |
 | Save and score → Results | The phase becomes `saved` | One-way: the result can't be saved twice |

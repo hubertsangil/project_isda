@@ -7,7 +7,7 @@ Every component lives in `ISDA/src/components/` and is exported from `src/compon
 - Button, IconButton, Chip / ChipRow
 - Card, ListGroup / ListRow, StatTile / StatGrid
 - FishIllustration, FishTile, WaterScene, PhoneScene
-- StatusBarScrim, FloatingTabBar
+- StatusBarScrim, FloatingTabBar, Sheet
 - FieldGroup, SegmentedControl, SourceChoice, Stepper, TextField
 - GpsChip, Camera chrome
 - RecordBadge, Banner, LimitationsNote, AssumedChip
@@ -98,10 +98,17 @@ Brand pictures, drawn for the Lagoon surface (put them inside a `brand` card or 
 
 ## FloatingTabBar
 Linaw's tab bar for Android and iOS before 26 (`src/app/navigation/FloatingTabBar.tsx`, used through `tabBar.tsx`).
-- A dark pill (`navBar`, radius full), 68 tall, padding 16 inside, 16 from the screen sides, max 520 wide, on the bottom safe-area line (`floatingBarBottom`: at least 8 from the edge), with `elevation.float`. Dark mode adds a `navEdge` hairline.
+- A dark pill (`navBar`, radius full), 68 tall, padding 16 inside, 16 from the screen sides, max 520 wide, on the bottom safe-area line (`floatingBarBottom`: at least 8 from the edge; 8 above Android's 3-button bar, which gets a `bg` strip behind it), with `elevation.float`. Dark mode adds a `navEdge` hairline.
 - Tab: `accessibilityRole="tab"` with `selected`. A 52 × 30 indicator area holds the icon (24; stroke 1.8, active 2.2). Active: lime icon and `label` at 700, plus the `navIndicator` pill behind the icon. Inactive: `navInactive` at 500; pressed opacity 0.7. Labels stop at 120% font scale.
 - The indicator pill is always drawn and only its opacity changes: on Android, a background added to a rounded view after mount draws square.
 - Capture: a 58 lime disc with a 28 ink camera glyph in a 106-wide slot; press scale 0.94, `haptics.light()`; label "Start assessment", hint "Opens the camera". Its press is routed to the Capture tab's listener, which opens the assessment.
+
+## Sheet
+Linaw's bottom sheet (`src/components/Sheet.tsx`), the same on iOS and Android. Use it through `SheetRoute` in `MainNavigator.tsx`; don't use the system `formSheet`, which floats inset from the sides on iOS 26.
+- Full width, running to the bottom edge; top corners radius 32; `bg` in light mode, `card` in dark; `elevation.sheet`. Sized to content, never taller than the screen minus the status bar and 8, so long content scrolls.
+- Backdrop `materials.dark`, fading with the sheet's position. Tapping it closes ("Close" button, hidden from screen readers; the grabber is the accessible close).
+- A 24-tall opaque grab strip with a 32 × 4 `hairline` pill, laid over the content's top padding; its touch area reaches 44 via `hitSlop`. Drag it down to close.
+- Content: no background of its own, a top padding of at least 24 (under the grab strip), and the bottom safe area plus 16 at the end.
 
 ## FieldGroup
 The header of an input group on Confirm conditions: label in `headline` ink, optional "Required" in `subhead` slate on the right. Gap 10 for the segmented control, 12 for pills and the stepper.

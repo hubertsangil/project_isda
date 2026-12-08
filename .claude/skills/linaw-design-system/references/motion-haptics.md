@@ -55,7 +55,7 @@ Use `motion.press.scale` (0.97) for buttons and cards, 0.94 only for round icon 
 - **Deliberate swipes only.** The guide changes page on a horizontal swipe of at least 56 pt, never on a graze.
 - **Hint toward the outcome.** The camera's tilt hint nudges its phone glyph 4 pt in the direction to tilt, once per hint, and skips this under Reduce Motion.
 
-Native-stack `formSheet` already gives the spring, the velocity hand-off and the detents. The helpers above are for a custom sheet, if one is ever needed.
+`components/Sheet` uses them: it presents on `sheetPresent` (critically damped), follows a grabber drag 1:1 down and rubber-bands up, and on release projects the landing with `projectRelease`. Past 40% of its height it closes (`motion.exit`, faster than it came); otherwise it springs back on `sheetRelease`. Under Reduce Motion it fades instead. Everything runs on the native driver.
 
 ## Haptics
 

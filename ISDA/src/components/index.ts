@@ -34,3 +34,4 @@ export { CantMeasureCard } from './CantMeasureCard';
 export { SkeletonBlock, ResultsSkeleton } from './Skeleton';
 export { TextField, type TextFieldProps, type TextFieldRef } from './TextField';
 export { CameraIconButton, CameraIconSlot, Shutter, Reticle, CameraHint } from './CameraChrome';
+export { Sheet, type SheetHandle } from './Sheet';

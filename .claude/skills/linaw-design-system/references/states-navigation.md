@@ -58,7 +58,7 @@ How the code decides (`src/app/navigation/tabBar.tsx`): `USE_NATIVE_TABS` is iOS
 | Settings | Push over the tabs | Back button, top left |
 | A fish's page | Push over the tabs | Back pinned top left; system back and swipe |
 | How Linaw works | `fullScreenModal` | Close (×) or Done |
-| Photo tips · What Linaw can't measure · Your data and privacy · Map preview | `formSheet`, fitted to content, grabber, radius 32 | Drag down |
+| Photo tips · What Linaw can't measure · Your data and privacy · Map preview | Linaw `Sheet` in a `transparentModal` route: full width, to the bottom edge, fitted to content, grabber, radius 32 on top | Drag the grabber down, tap the backdrop, Back |
 | Survey detail · Saved areas | Push with the system header | Back |
 | Camera → photo review → checking → Conditions → Results | One screen inside the assessment modal. A state machine (`AssessmentFlowController`) swaps the phase; nothing is pushed | **Retake** returns to the camera. Leaving any other way (Android back, a dismissed modal) calls `abandon()`: the unsaved photo is deleted, and a save already in flight still finishes |
 | Save and score → Results | The phase becomes `saved` | One-way: the saved result can't be saved twice (the UUID also guards this). **New survey** starts again at the camera |
@@ -66,7 +66,7 @@ How the code decides (`src/app/navigation/tabBar.tsx`): `USE_NATIVE_TABS` is iOS
 | Delete survey | Native action sheet with the destructive role | — |
 | Export | Privacy alert → system share sheet | Never rebuild a share route |
 
-Use native-stack presentations. The shared sheet options in `MainNavigator.tsx` are `presentation: 'formSheet'`, `sheetAllowedDetents: 'fitToContents'`, `sheetGrabberVisible: true` and `sheetCornerRadius: radius.hero`. Don't build a JS sheet when a native one exists.
+Use native-stack presentations for pushes and full-screen modals. Bottom sheets are the exception: use `components/Sheet` through `SheetRoute` in `MainNavigator.tsx`, with the shared `SHEET` options (`presentation: 'transparentModal'`, `animation: 'none'`, transparent `contentStyle`). iOS 26's system `formSheet` floats with a gap on each side at partial height and can't be made edge to edge, so Linaw draws its own: full width, running to the bottom edge behind the home indicator, sized to content up to just under the status bar. The sheet's content pads the bottom safe area itself. `SheetRoute` slides the sheet away before the route goes, whatever removed it; to go somewhere after a sheet, call its `close(then)`, never `goBack()` then `navigate()`. In dark mode the sheet is `card`, so it stands off the dimmed screen; in light mode it's `bg`.
 
 ## The guide (How Linaw works)
 
