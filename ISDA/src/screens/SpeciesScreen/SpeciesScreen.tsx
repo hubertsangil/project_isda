@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import {
   Banner,
   EmptyState,
@@ -19,8 +19,10 @@ import {
   StatusBarScrim,
   Text,
   type IconName,
+  PressableScale,
+  Stagger,
 } from '../../components';
-import { createStyles, elevation, inset, radius, shape, space, speciesTintFor, useTheme } from '../../theme';
+import { createStyles, elevation, inset, radius, shape, space, speciesTintFor, useTheme, withTap } from '../../theme';
 import { useTabScreenInsets } from '../../app/navigation/tabBar';
 import { summarizeCurve, type CurveSummary } from './curveSummary';
 import {
@@ -61,22 +63,23 @@ function FishCard({ profile, onPress }: { profile: StoredSpeciesProfile; onPress
   const temp = bestOrTolerance(summarizeCurve(profile.temperature, '°C'));
   const salinity = bestOrTolerance(summarizeCurve(profile.salinity, 'ppt'));
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.97}
       accessibilityRole="button"
       accessibilityLabel={`${profile.localName}, ${profile.commonName}`}
       accessibilityHint={`Best temperature ${temp}. Best salinity ${salinity}. Opens the fish.`}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={({ pressed }) => [s.card, pressed ? s.pressed : null]}
     >
       <View style={s.cardText}>
         <View>
-          <Text variant="title3" numberOfLines={1}>
+          <Text variant="title3">
             {profile.localName}
           </Text>
-          <Text variant="callout" color="slate" numberOfLines={1}>
+          <Text variant="callout" color="slate">
             {profile.commonName}
           </Text>
-          <Text variant="subhead" weight="400" color="slate" style={s.scientific} numberOfLines={1}>
+          <Text variant="subhead" weight="400" color="slate" style={s.scientific}>
             {profile.scientificName}
           </Text>
         </View>
@@ -88,7 +91,7 @@ function FishCard({ profile, onPress }: { profile: StoredSpeciesProfile; onPress
       <View style={[s.art, { backgroundColor: speciesTintFor(profile.id, scheme) }]}>
         <FishIllustration species={profile.id} width={ART_WIDTH - space[16]} />
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -106,6 +109,7 @@ export function SpeciesScreen({ onOpen, loadProfiles }: Props): React.ReactEleme
         contentContainerStyle={[s.content, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
         {...insets.scroll}
       >
+        <Stagger>
         <View style={s.heading}>
           <Text variant="largeTitle" accessibilityRole="header">
             Fish
@@ -144,6 +148,7 @@ export function SpeciesScreen({ onOpen, loadProfiles }: Props): React.ReactEleme
             />
           </>
         )}
+        </Stagger>
       </ScrollView>
       <StatusBarScrim />
     </View>

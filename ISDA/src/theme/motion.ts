@@ -6,7 +6,15 @@ import { Easing } from 'react-native';
 
 export const motion = {
   /** Button press: scale 0.97 over 120 ms. Rows highlight instead (no scale). */
-  press: { scale: 0.97, duration: 120, reducedOpacity: 0.85 },
+  press: {
+    scale: 0.97,
+    duration: 120,
+    reducedOpacity: 0.85,
+    /** Press-in: down fast on the UI thread, so the feedback lands with the finger. */
+    in: 90,
+    /** Release: a spring with a little overshoot, so the control pops back. */
+    release: { duration: 340, dampingRatio: 0.55 },
+  },
   /** Banner: fade + 8 pt rise, 200 ms. */
   banner: { duration: 200, rise: 8, easing: Easing.bezier(0.23, 1, 0.32, 1) },
   /** Results crossfade in. */
@@ -34,6 +42,35 @@ export const motion = {
    * side it came from. Crossfade only under Reduce Motion.
    */
   page: { duration: 280, shift: 32, easing: Easing.bezier(0.23, 1, 0.32, 1) },
+  /**
+   * Scene change inside one route (the assessment's phases, signing in or
+   * out): the new scene fades in while rising `rise` pt; the old one fades out
+   * in `exit` ms, faster than the entrance. Crossfade only under Reduce Motion.
+   */
+  scene: { duration: 260, rise: 16, exit: 140, easing: Easing.bezier(0.23, 1, 0.32, 1) },
+  /**
+   * A section or card appearing when its screen mounts: fades in rising
+   * `rise` pt, each one `stagger` ms after the one above it, capped at
+   * `maxDelay` so a long screen never waits on its last card.
+   */
+  enter: { duration: 300, rise: 12, stagger: 40, maxDelay: 240 },
+  /**
+   * A successful capture (rare, so it may delight): the shutter flash, then on
+   * review the photo springs up from `photoFrom` and the "Photo captured" badge
+   * pops from `badgeFrom`, `badgeDelay` ms later.
+   */
+  capture: {
+    flashPeak: 0.85,
+    flashIn: 40,
+    flashOut: 260,
+    fade: 180,
+    photoFrom: 0.94,
+    badgeFrom: 0.6,
+    badgeDelay: 180,
+    land: { duration: 450, dampingRatio: 0.65 },
+  },
+  /** Tab switch: a quick crossfade. Tabs are peers, so they never slide. */
+  tab: { duration: 180 },
 } as const;
 
 /** Convert an iOS-style (dampingRatio, response) spring to stiffness/damping for mass 1. */

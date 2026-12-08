@@ -9,6 +9,9 @@ import HapticFeedback, {
 import { setHapticsImpl, type HapticEvent } from './haptics';
 
 const NATIVE: Record<HapticEvent, HapticFeedbackTypes> = {
+  // Navigation and touch use the strongest impact the phone has.
+  tap: HapticFeedbackTypes.impactHeavy,
+  navigate: HapticFeedbackTypes.impactHeavy,
   selection: HapticFeedbackTypes.selection,
   light: HapticFeedbackTypes.impactLight,
   success: HapticFeedbackTypes.notificationSuccess,

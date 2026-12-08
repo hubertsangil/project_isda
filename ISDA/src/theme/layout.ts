@@ -102,16 +102,13 @@ export const lanes = {
 
 /** Floating nav bar geometry (Android custom bar; iOS uses the system tab bar). */
 export const nav = {
-  height: 68,
-  /** The lime capture button inside the bar. */
-  capture: 58,
+  height: 64,
   /** Side margin from the screen edge. */
   side: 16,
   /** Gap between the bar and the bottom safe area. */
   lift: 8,
-  /** Active tab indicator pill behind the icon. */
-  indicatorWidth: 52,
-  indicatorHeight: 30,
+  /** Inset of the selection lozenge (and the tabs) inside the bar. */
+  inset: 4,
 } as const;
 
 /** Camera chrome geometry (03 — Camera). */

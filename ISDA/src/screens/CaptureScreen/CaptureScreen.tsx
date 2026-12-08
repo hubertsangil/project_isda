@@ -16,7 +16,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutRectangle } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativePreviewView, useCamera, useCameraDevice, usePhotoOutput, usePreviewOutput } from 'react-native-vision-camera';
 import { v4 as uuidv4 } from 'uuid';
@@ -39,8 +39,10 @@ import {
   Shutter,
   Text,
   type IconName,
+  CapturedPhoto,
+  ShutterFlash,
 } from '../../components';
-import { createStyles, fixedColors, haptics, hairline, inset, lanes, radius, shape, space, touch } from '../../theme';
+import { createStyles, fixedColors, haptics, hairline, inset, lanes, radius, shape, space, touch, useAnnouncement } from '../../theme';
 import {
   captureWindowClosed,
   fixMatchesCapture,
@@ -122,6 +124,8 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
   const photoOutput = usePhotoOutput({ quality: 1 });
   const previewOutput = usePreviewOutput();
 
+  /** Bumped at each shutter press: plays the viewfinder flash. */
+  const [flash, setFlash] = useState(0);
   const [phase, setPhase] = useState<Phase>('camera');
   const [capture, setCapture] = useState<Capture | null>(null);
   const [capturing, setCapturing] = useState(false);
@@ -173,6 +177,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
     if (capturing) return;
     setCapturing(true);
     setCaptureFailed(false);
+    setFlash(n => n + 1);
     const shutterAt = Date.now();
     // Snapshot the preview at the shutter press: a rotation or relayout during the
     // awaits below must not change the frame #91 crops from.
@@ -194,6 +199,8 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
         fix: current && fixMatchesCapture(current, shutterAt, Date.now()) ? current : null,
       });
       setPhase('review');
+      // The photo is safely on the phone: same frame as the review's photo landing.
+      haptics.success();
     } catch (error) {
       console.error('Capture error:', error);
       setCaptureFailed(true);
@@ -277,6 +284,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
       capturing={capturing}
       captureFailed={captureFailed}
       onShutter={takePhoto}
+      flash={flash}
       onGeometry={onGeometry}
       onCancel={onCancel}
       onPhotoTips={onPhotoTips}
@@ -317,6 +325,7 @@ function CameraView({
   capturing,
   captureFailed,
   onShutter,
+  flash,
   onGeometry,
   onCancel,
   onPhotoTips,
@@ -330,6 +339,7 @@ function CameraView({
   capturing: boolean;
   captureFailed: boolean;
   onShutter: () => void;
+  flash: number;
   onGeometry: (g: PreviewGeometry) => void;
   onCancel?: () => void;
   onPhotoTips?: () => void;
@@ -405,6 +415,7 @@ function CameraView({
         <Shutter busy={capturing || !hasDevice} onPress={onShutter} />
         <View style={cameraStyles.side} />
       </Material>
+      <ShutterFlash trigger={flash} />
     </View>
   );
 }
@@ -450,6 +461,8 @@ function PermissionNeeded({
       : access === 'restricted'
         ? 'The camera is restricted on this phone, for example by Screen Time or a work profile. Ask whoever manages the phone to allow it.'
         : null;
+  // Why the camera won't open is spoken, not only shown (VoiceOver skips live regions).
+  useAnnouncement(notice);
   return (
     <View style={s.screen}>
       <ScrollView contentContainerStyle={[s.primer, { paddingTop: insets.top + space[16] }]}>
@@ -468,7 +481,7 @@ function PermissionNeeded({
           </PrimerFact>
         </View>
         {notice ? (
-          <View style={s.notice} accessibilityRole="alert">
+          <View style={s.notice} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
             <Icon name="warning" size={20} color="warningFg" strokeWidth={2} />
             <Text variant="callout" color="warningFg" style={s.rowText}>
               {notice}
@@ -592,10 +605,9 @@ function Review({
 
         <Banner {...banner} />
 
-        <Image
-          source={{ uri: toUri(capture.savedPath ?? capture.pendingPath) }}
+        <CapturedPhoto
+          uri={toUri(capture.savedPath ?? capture.pendingPath)}
           style={s.photo}
-          resizeMode="cover"
           accessibilityLabel="The water photo you just took"
         />
 

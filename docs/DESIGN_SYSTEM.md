@@ -16,7 +16,7 @@
 | Area | v0.3 | v1.0 | Why |
 | --- | --- | --- | --- |
 | Ground | White; cards were surface fills with hairlines | Warm paper `#F4F3EE`; cards are white with one soft shadow | White cards separate from paper without lines, and paper glares less in sun (C1) |
-| Second colour | None | Lime `signal` `#CBEA5B`: capture, the active tab, progress | Capture is the app's one job, so it gets a colour nothing else uses |
+| Second colour | None | Lime `signal` `#CBEA5B`: capture, progress | Capture is the app's one job, so it gets a colour nothing else uses |
 | Primary button | Lagoon fill, radius 14 | Ink pill (near-white in dark) | Frees Lagoon for links, selection and the brand surface |
 | Lagoon text | `#005A9C`, 7.1:1 on white | `#00548F`, 7.1:1 on paper | Keeps 7:1 on the new ground. The brand surface stays `#005A9C` |
 | Shape | 8 · 14 · 22 · full | 8 · 12 · 16 · 24 · 32 · full; buttons are pills | Softer, as in the references, and still a closed scale |
@@ -70,7 +70,7 @@ Contrast is measured against the ground (`bg`) unless the row says otherwise.
 | Selected tint | `accentSoft` | `#E3EEF7` | `#102A3C` | — | Selected pills, explanatory icon wells |
 | On Lagoon | `onAccent` | `#FFFFFF` | `#04121F` | — | Text on an accent fill |
 | Primary action | `primary` / `onPrimary` | `#0F1E1C` / `#FFFFFF` | `#EEF3F0` / `#0A1312` | 17.2:1 / 16.8:1 | The one primary button on a screen |
-| Signal (lime) | `signal` / `onSignal` | `#CBEA5B` / `#0F1E1C` | same | 12.6:1 | Capture, the active tab, progress (§2.2) |
+| Signal (lime) | `signal` / `onSignal` | `#CBEA5B` / `#0F1E1C` | same | 12.6:1 | Capture, progress (§2.2) |
 | Brand surface | `brand` / `onBrand` | `#005A9C` / `#FFFFFF` | `#0B4E84` / `#FFFFFF` | 7.1:1 / 8.6:1 | Capture hero, the guide, the camera primer picture |
 | Brand secondary | `onBrandSecondary` | `#D3E5F4` | `#CFE2F2` | 5.5:1 / 6.5:1 on `brand` | Supporting lines on the brand surface only |
 | Warning | `warningBg` / `warningFg` | `#FFF1D2` / `#5C3D00` | `#3A2A00` / `#FFD878` | 8.8:1 / 10.2:1 | "Not saved yet", "Camera access is off" |
@@ -78,7 +78,7 @@ Contrast is measured against the ground (`bg`) unless the row says otherwise.
 | Destructive | `destructive` | `#B3261E` | `#FF6961` | 5.9:1 / 6.7:1 | Delete only |
 | Press | `pressed` | `#ECEBE4` | `#1E2C2A` | — | Row press highlight |
 | Nav bar | `navBar` / `navInactive` | `#0F1E1C` / `#C3CEC9` | `#1A2827` / `#AEBDB8` | 10.6:1 / 7.8:1 on `navBar` | The floating tab bar |
-| Nav indicator | `navIndicator` | lime at 18% | lime at 16% | lime on it 7.9:1 / 7.4:1 | The pill behind the active tab's icon |
+| Nav indicator | `navIndicator` | `#F4F3EE` | `#0F1A19` | `accent` on it 7.1:1 / 7.3:1 | The lozenge behind the selected tab (floating bar) |
 | Nav edge | `navEdge` | none | `#2E403E` | — | Hairline around the bar in dark mode, where it would vanish |
 
 Pairs under 7:1 and why they're allowed:
@@ -90,12 +90,11 @@ Resolve every colour through `useTheme()`. Pass plain strings into animated styl
 
 ### 2.2 Signal (lime)
 
-Lime is spent on four things only:
+Lime is spent on three things only:
 
-1. **Capture:** the centre button of the tab bar and the shutter disc on Home's hero card.
-2. **The active tab:** its icon, its label and the indicator pill behind the icon.
-3. **Progress:** the guide's progress bar.
-4. **The forward button on the brand surface:** the guide's See how it works, Next, Done and Create account. An ink pill would sink into Lagoon.
+1. **Capture:** the shutter disc on Home's hero card. (The tab bars show Capture as a plain middle tab, as iOS 26 does.)
+2. **Progress:** the guide's progress bar.
+3. **The forward button on the brand surface:** the guide's See how it works, Next, Done and Create account. An ink pill would sink into Lagoon.
 
 Rules:
 
@@ -281,15 +280,15 @@ Never "Submit", "Save" alone, "Edit" alone, "Help", "Tips" alone, "Retry" or "Ge
 | --- | --- | --- |
 | iOS 27 and later | The system tab bar (Liquid Glass), Lagoon tint, SF Symbols filled when active | `tabBarRole: 'prominent'`: the system draws it apart from the bar |
 | iOS 26 | The system tab bar (Liquid Glass) | A tab in the middle with selection turned off; pressing it opens the assessment |
-| iOS 15–25, Android | Linaw's FloatingTabBar | The lime disc in the middle of the bar |
+| iOS 15–25, Android | Linaw's FloatingTabBar (the iOS 26 layout, solid) | The middle tab, as on iOS 26 |
 
 SF Symbols: Home `house`/`house.fill`, Map `map`/`map.fill`, Capture `camera.fill`, History `clock.arrow.circlepath`, Fish `fish`/`fish.fill`.
 
 ### 6.3 FloatingTabBar
 
-- A dark pill (`navBar`), 68 tall, 16 from the screen sides and at most 520 wide. It sits on the bottom safe-area line, at least 8 from the edge, with the `float` shadow. Dark mode adds a `navEdge` hairline.
-- **Tabs:** a 24 icon (stroke 1.8; 2.2 when active) over a `label`. Active: lime icon and label at weight 700, with the 52 × 30 `navIndicator` pill behind the icon, so the state never rests on colour alone. Inactive: `navInactive` at 500. Labels stop growing at 120%.
-- **Capture:** a 58 lime disc with an ink camera glyph, in a slot 106 wide. Press: scale 0.94 over 120 ms and a light haptic. Its accessibility label is "Start assessment" and its hint "Opens the camera".
+- The iOS 26 tab bar's layout without the Liquid Glass: a solid capsule (`navBar`: white, or `#1A2827` in dark), 64 tall, 16 from the screen sides and at most 520 wide, with a `navEdge` hairline and the `float` shadow. It sits on the bottom safe-area line, at least 8 from the edge.
+- **Tabs:** five equal tabs, Home · Map · Capture · History · Fish, each a 24 icon (stroke 1.9; 2.4 when selected) over a `label`. Selected: Lagoon (`accent`) icon and label at weight 700 on the `navIndicator` lozenge, which fills the tab (inset 4) and springs across from the last tab (damping 0.8, 400 ms), so the state never rests on colour alone. Unselected: `navInactive` (ink) at 500. Press: scale 0.92 and a heavy impact. Labels stop growing at 120%.
+- **Capture:** the middle tab, a camera icon over **Capture**, never selected (as on iOS 26). Its accessibility role is button, its label "Start assessment" and its hint "Opens the camera".
 - Content scrolls under the bar. Tab screens pad their last row by the bar's height plus 24. Controls pinned to the bottom of a full-bleed tab (the map) sit 12 above the bar (`AboveTabBar`).
 
 ### 6.4 Routes
@@ -381,12 +380,15 @@ Every screen in the core flow ships all of these. The assessment flow's copy her
 
 ## 9. Motion (`src/theme/motion.ts`)
 
+All motion runs on Reanimated 4 (UI thread). Presses use `PressableScale` / `usePressScale`: down in 90 ms with a strong ease-out on press-in, and a spring back on release (`motion.press.release`, damping 0.55) so the control pops. Screens' sections and cards enter with `Enter` / `Stagger` (fade + 12 pt rise, 300 ms, 40 ms stagger capped at 240 ms), once, on mount; never on virtualized list rows. A successful capture flashes the viewfinder, then on review the photo lands (springs up from 94%) and a lime **Photo captured** badge pops on (`components/CaptureFeedback`, `motion.capture`). Pushes and full-screen modals keep the native transitions.
+
 Frequency gate first:
 
 | Frequency | Elements | Motion |
 | --- | --- | --- |
-| 100+/day | Tabs, back, keyboard, scroll | Platform default only. Tabs never slide |
-| Tens/day | Button, row, segment, stepper, tab bar | Press feedback within 150 ms: buttons 0.97 over 120 ms; icon buttons and the capture disc 0.94; the hero card 0.98; rows highlight with no scale |
+| 100+/day | Tabs, back, keyboard, scroll | Platform default for back, keyboard and scroll; pushes and full-screen modals use the native slide. Tabs crossfade in 180 ms (`motion.tab`) and never slide |
+| Occasional | Scene changes within a route | The assessment's phases (camera → checking → rejected → Conditions → Results) and signing in or out: `SceneTransition`. The new scene fades in rising 16 pt over 280 ms (`motion.scene`); the old one fades out in 150 ms. Signing in or out has no exit (two navigators can't share a container). Crossfade only under Reduce Motion |
+| Tens/day | Button, row, segment, stepper, tab bar | Press feedback within 150 ms: buttons 0.97 over 120 ms; icon buttons 0.94; tab bar tabs 0.92; the hero card 0.98; rows highlight with no scale |
 | Occasional | Sheets, banners, GPS lock, guide pages | Sheets: critically damped spring (damping 1.0, response 0.35 s); bounce (0.8, 0.3 s) only after a flick. Banners: fade + 8 pt rise, 200 ms, `bezier(0.23, 1, 0.32, 1)`. Guide pages: the new page fades in while sliding 32 pt from its side, 280 ms, same curve |
 | Ambient | A fish's page hero, the guide's first page | The fish swims (below) |
 
@@ -408,15 +410,17 @@ Gestures (unchanged from v0.3): respond on press; track 1:1 and hand off velocit
 
 | Event | Haptic |
 | --- | --- |
-| Stepper step; segment, pill or filter chip selected | Selection |
-| Capture pressed in the tab bar | Light impact |
+| Any press: button, icon button, row, card, link, banner action, map marker, sheet backdrop, segment, pill, filter chip (`withTap` / `haptics.tap`) | Heavy impact |
+| Tab switched (not the tab already open), or Capture pressed in the tab bar (`haptics.navigate`) | Heavy impact |
+| Stepper step (repeats while held, so it stays light) | Selection |
+| Photo captured and saved on the phone | Success |
 | GPS reaches ≤ 20 m (once per assessment) | Light impact |
 | Survey saved (the flow reaches its results) | Success |
 | Photo rejected | Warning |
 | Save failed | Error |
 | Scroll, typing, loops | Never |
 
-Haptics never carry meaning alone. Settings → Haptics → **Vibrate on taps and results** turns them all off; it is on by default and kept on the phone when signing out.
+Press haptics fire on release, never on press-in, so starting a scroll on a row stays silent; a busy or disabled control plays none. Haptics never carry meaning alone. Settings → Haptics → **Vibrate on taps and results** turns them all off; it is on by default and kept on the phone when signing out.
 
 ---
 
@@ -437,7 +441,7 @@ Haptics never carry meaning alone. Settings → Haptics → **Vibrate on taps an
 
 | Check | Result |
 | --- | --- |
-| Colour roles | Lagoon (interactive text, brand surface) and lime (capture, active tab, progress, the brand forward button), each locked to its jobs ✔ |
+| Colour roles | Lagoon (interactive text, brand surface) and lime (capture, progress, the brand forward button), each locked to its jobs ✔ |
 | Corner radii | 8 / 12 / 16 / 24 / 32 / full ✔ |
 | Type sizes | On the ramp ✔ |
 | Spacing | On the 4-pt grid (no `space[4] + 2` nudges) ✔ |

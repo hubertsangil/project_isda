@@ -1,8 +1,8 @@
 /**
  * SettingsScreen - 11 Settings (docs/screens/index.html): a grouped list on the
  * surface page. Account, field help, About, then Sign out kept apart.
- * Offline maps lists the saved map areas (#95). Haptics is a phone setting, kept
- * when signing out. Restore joins with its feature (#96); nothing here is a
+ * Offline maps lists the saved map areas (#95). Appearance (Match phone, Light,
+ * Dark) and Haptics are phone settings, kept when signing out. Restore joins with its feature (#96); nothing here is a
  * control that does nothing.
  * Backup is off by default and turned on only after the opt-in dialog
  * (DATA_POLICY §6.2); clearing cloud backups follows §6.3. Sign out, and
@@ -14,8 +14,19 @@
 import React, { useEffect, useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, Alert, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Banner, IconButton, ListGroup, ListRow, StatusBarScrim, Text } from '../../components';
-import { createStyles, inset, radius, space, touch } from '../../theme';
+import { Banner, IconButton, ListGroup, ListRow, StatusBarScrim, Text, Stagger } from '../../components';
+import {
+  APPEARANCE_OPTIONS,
+  createStyles,
+  elevation,
+  inset,
+  radius,
+  shape,
+  space,
+  touch,
+  useAppearancePreference,
+  type AppearancePreference,
+} from '../../theme';
 import { useAuthService, useAuthState } from '../../app/auth/AuthProvider';
 import { useBackup } from '../../app/backup/useBackup';
 import type { BackupErrorKind } from '../../services/backup/BackupService';
@@ -24,6 +35,7 @@ import { removeLocalAccountData, summarizeLocalData, type LocalDataSummary } fro
 import { version } from '../../../package.json';
 import { mapProvider } from '../../services/map/mapProvider';
 import { loadHapticsPreference, saveHapticsPreference } from '../../services/preferences/hapticsPreference';
+import { saveAppearancePreference } from '../../services/preferences/appearancePreference';
 
 const SIGN_OUT_MESSAGE =
   'Your surveys stay on this phone, hidden until you sign in again. You’ll need internet to sign back in.';
@@ -279,6 +291,14 @@ export const SettingsScreen = ({
     setHapticsNotSaved(!(await saveHapticsPreference(next)));
   };
 
+  // Applied the moment it's picked; App loaded the stored choice at launch.
+  const appearance = useAppearancePreference();
+  const [appearanceNotSaved, setAppearanceNotSaved] = useState(false);
+  const handleAppearance = async (next: AppearancePreference): Promise<void> => {
+    if (next === appearance) return;
+    setAppearanceNotSaved(!(await saveAppearancePreference(next)));
+  };
+
   const handleBackupToggle = async (next: boolean): Promise<void> => {
     if (backup.busy) return;
     setBackupError(null);
@@ -438,13 +458,14 @@ export const SettingsScreen = ({
   return (
     <View style={s.screen}>
       <ScrollView style={s.flex} contentContainerStyle={{ paddingTop: insets.top + space[8], paddingBottom: insets.bottom }}>
+        <Stagger>
         <View style={s.header}>
           {onBack ? (
             <View style={s.backRow}>
               <IconButton icon="chevronLeft" accessibilityLabel="Back" onPress={onBack} />
             </View>
           ) : (
-            <View style={s.backSpace} />
+            <View style={s.backRow} />
           )}
           <Text variant="largeTitle" accessibilityRole="header">
             Settings
@@ -452,8 +473,12 @@ export const SettingsScreen = ({
         </View>
 
         <View style={s.groups}>
-          <View style={s.account} accessible accessibilityLabel={`Signed in as ${email}`}>
-            <View style={s.avatar}>
+          <View
+            style={s.account}
+            accessible
+            accessibilityLabel={`Signed in as ${email}. ${account?.cloudPaused ? 'Backup paused' : 'Works offline'}`}
+          >
+            <View style={s.avatar} importantForAccessibility="no-hide-descendants">
               <Text variant="title3" color="accent">
                 {initial}
               </Text>
@@ -543,6 +568,24 @@ export const SettingsScreen = ({
           ) : null}
 
           <ListGroup
+            label="Appearance"
+            footer={
+              appearanceNotSaved
+                ? 'Couldn’t save this on your phone. It goes back to the last choice when Linaw restarts.'
+                : 'Match phone follows your phone’s light or dark setting. Light reads best in bright sun; Dark is easier on the eyes at night.'
+            }
+          >
+            {APPEARANCE_OPTIONS.map(option => (
+              <ListRow
+                key={option.value}
+                title={option.label}
+                selected={appearance === option.value}
+                onPress={() => handleAppearance(option.value)}
+              />
+            ))}
+          </ListGroup>
+
+          <ListGroup
             label="Haptics"
             footer={
               hapticsNotSaved
@@ -582,7 +625,13 @@ export const SettingsScreen = ({
               </ListGroup>
             ) : requesting ? (
               <ListGroup>
-                <View style={s.busyRow} accessibilityLabel="Sending deletion request">
+                <View
+                  style={s.busyRow}
+                  accessible
+                  accessibilityLabel="Sending deletion request"
+                  accessibilityState={{ busy: true }}
+                  accessibilityLiveRegion="polite"
+                >
                   <ActivityIndicator />
                 </View>
               </ListGroup>
@@ -600,7 +649,13 @@ export const SettingsScreen = ({
 
           <ListGroup footer={`Linaw ${version}`} footerAlign="center">
             {signingOut ? (
-              <View style={s.busyRow} accessibilityLabel="Signing out">
+              <View
+                style={s.busyRow}
+                accessible
+                accessibilityLabel="Signing out"
+                accessibilityState={{ busy: true }}
+                accessibilityLiveRegion="polite"
+              >
                 <ActivityIndicator />
               </View>
             ) : (
@@ -613,6 +668,7 @@ export const SettingsScreen = ({
             )}
           </ListGroup>
         </View>
+        </Stagger>
       </ScrollView>
       <StatusBarScrim />
     </View>
@@ -622,11 +678,14 @@ export const SettingsScreen = ({
 const useStyles = createStyles(t => ({
   screen: { flex: 1, backgroundColor: t.colors.bg },
   flex: { flex: 1 },
+  /**
+   * Title, cards, group labels and footers all hang off the one screen gutter,
+   * like Home, History and Fish. The round back button's edge sits on it too.
+   */
   header: { paddingHorizontal: space.gutter, paddingBottom: space[12], gap: space[12] },
-  backRow: { flexDirection: 'row', marginLeft: -space[4] },
-  /** Same height as the back row, so the title sits where it would with one. */
-  backSpace: { height: space[32] },
-  groups: { gap: space[24] + space[4], paddingHorizontal: space[16], paddingTop: space[8], paddingBottom: space[32] },
+  /** Same height with or without the back button, so the title never shifts. */
+  backRow: { flexDirection: 'row', minHeight: touch.min },
+  groups: { gap: space[24], paddingHorizontal: space.gutter, paddingTop: space[8], paddingBottom: space[32] },
   account: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -634,7 +693,10 @@ const useStyles = createStyles(t => ({
     paddingVertical: inset.rowCompact,
     paddingHorizontal: space[16],
     borderRadius: radius.card,
+    ...shape.continuous,
     backgroundColor: t.colors.card,
+    // Matches the list groups below it: one soft lift in light mode.
+    ...(t.scheme === 'light' ? elevation.card : null),
   },
   avatar: {
     width: space[48],

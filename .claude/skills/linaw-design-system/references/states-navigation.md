@@ -36,13 +36,13 @@ Writing rules: use plain words and say what happened and what to do next. Never 
 | --- | --- | --- |
 | iOS 27 and later | The system tab bar (Liquid Glass), Lagoon tint, SF Symbols filled when active | `tabBarRole: 'prominent'`: the system draws it apart from the bar |
 | iOS 26 | The system tab bar (Liquid Glass) | A middle tab with `tabBarSelectionEnabled: false`; pressing it opens the assessment |
-| iOS 15–25, Android | Linaw's `FloatingTabBar` | The 58 lime disc in the middle of the bar |
+| iOS 15–25, Android | Linaw's `FloatingTabBar` (iOS 26 layout, solid) | The middle tab, as on iOS 26 |
 
 How the code decides (`src/app/navigation/tabBar.tsx`): `USE_NATIVE_TABS` is iOS 26 or later, and `PROMINENT_CAPTURE` is iOS 27 or later. `MainNavigator` then mounts `NativeTabs` (`createNativeBottomTabNavigator` from `@react-navigation/bottom-tabs/unstable`) or `FloatingTabs` (`createBottomTabNavigator` with `tabBar={renderFloatingTabBar}`).
 
 - **Capture is a tab whose screen never shows.** Its `tabPress` listener navigates the parent stack to `Assessment`. The floating bar calls `event.preventDefault()` so the tab doesn't switch; native tabs get the same result from `tabBarSelectionEnabled: false`.
 - **Adding or changing a tab** touches both navigators: the `TAB_META` entry in `FloatingTabBar.tsx` (label and Skia icon) and the native tab's SF Symbols (outline, plus `.fill` when active). Five slots with Capture in the middle is the limit.
-- Tabs are peers: `animation: 'none'`, loaded on first visit (`lazy`), and the tab under the assessment stays selected.
+- Tabs are peers: they crossfade (`animation: 'fade'`, or `FocusFade` on native tabs) and never slide, loaded on first visit (`lazy`), and the tab under the assessment stays selected.
 
 ## Laying out a tab screen
 

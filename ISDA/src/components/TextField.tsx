@@ -11,6 +11,7 @@ import {
   touch,
   typography,
   useTheme,
+  withTap,
 } from '../theme';
 import { Text } from './Text';
 import { Icon } from './Icon';
@@ -71,7 +72,7 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={revealed ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-            onPress={() => setRevealed(v => !v)}
+            onPress={withTap(() => setRevealed(v => !v))}
             style={s.reveal}
           >
             <Text variant="callout" weight="600" color="accent">

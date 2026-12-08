@@ -49,12 +49,13 @@ export interface ColorRoles {
   destructive: string;
   /** Press highlight for rows (background, never scale). */
   pressed: string;
-  /** Floating nav bar (Android, iOS before 26). */
+  /** Floating nav bar (Android, iOS before 26): the iOS 26 tab bar's layout on a solid surface, no glass. */
   navBar: string;
+  /** Unselected tab icon and label. The selected tab is `accent`. */
   navInactive: string;
-  /** Pill behind the active tab's icon (lime, translucent, on the dark bar). */
+  /** The selection lozenge behind the selected tab's icon and label. */
   navIndicator: string;
-  /** Hairline around the nav bar where it would vanish into the ground (dark). */
+  /** Hairline around the bar, so it holds its edge on the paper and over the map. */
   navEdge: string;
 }
 
@@ -84,10 +85,10 @@ export const lightColors: ColorRoles = {
   errorFg: '#8A3B00',
   destructive: '#B3261E',
   pressed: '#ECEBE4',
-  navBar: '#0F1E1C',
-  navInactive: '#C3CEC9',
-  navIndicator: 'rgba(203,234,91,0.18)',
-  navEdge: 'transparent',
+  navBar: '#FFFFFF',
+  navInactive: '#0F1E1C',
+  navIndicator: '#F4F3EE', // paper: Lagoon on it 7.1:1
+  navEdge: '#DDDCD4',
 };
 
 export const darkColors: ColorRoles = {
@@ -115,8 +116,8 @@ export const darkColors: ColorRoles = {
   destructive: '#FF6961',
   pressed: '#1E2C2A',
   navBar: '#1A2827',
-  navInactive: '#AEBDB8',
-  navIndicator: 'rgba(203,234,91,0.16)',
+  navInactive: '#EEF3F0',
+  navIndicator: '#0F1A19', // sunk below the bar: Lagoon on it 7.3:1
   navEdge: '#2E403E',
 };
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { createStyles, space, touch } from '../theme';
+import { createStyles, space, touch, withTap } from '../theme';
 import { Text } from './Text';
 import { Icon } from './Icon';
 
@@ -31,7 +31,7 @@ export function SectionHeader({ title, action, subtitle }: Props) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={action.accessibilityLabel ?? action.label}
-          onPress={action.onPress}
+          onPress={withTap(action.onPress)}
           hitSlop={space[8]}
           style={({ pressed }) => [s.action, pressed ? s.pressed : null]}
         >

@@ -1,7 +1,7 @@
-import React, { useRef } from 'react';
+import React from 'react';
+import Animated from 'react-native-reanimated';
 import {
   ActivityIndicator,
-  Animated,
   Pressable,
   View,
   type PressableProps,
@@ -12,16 +12,17 @@ import {
   createStyles,
   fixedColors,
   inset,
-  motion,
   radius,
   shape,
   space,
   touch,
   useTheme,
   type ColorRoles,
+  withTap,
 } from '../theme';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
+import { usePressScale } from './PressableScale';
 
 /**
  * - `primary`: ink fill (near-white in dark). One per screen, at the bottom.
@@ -60,8 +61,8 @@ const FG: Record<ButtonVariant, keyof ColorRoles> = {
 };
 
 /**
- * Pill, 56 pt, Headline label (v1.0). Press: scale 0.97 / 120 ms (opacity
- * under Reduce Motion).
+ * Pill, 56 pt, Headline label (v1.0). Press: scale 0.97 on the UI thread,
+ * springing back on release (opacity under Reduce Motion).
  */
 export function Button({
   label,
@@ -80,33 +81,27 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const s = useStyles();
-  const { colors, reduceMotion } = useTheme();
-  const press = useRef(new Animated.Value(0)).current;
-
-  const animate = (to: number) =>
-    Animated.timing(press, { toValue: to, duration: motion.press.duration, useNativeDriver: true }).start();
+  const { colors } = useTheme();
+  const press = usePressScale();
 
   const fg = FG[variant];
   const tint = variant === 'plain' && tone !== 'default' ? fixedColors.white : undefined;
 
-  const pressedStyle = reduceMotion
-    ? { opacity: press.interpolate({ inputRange: [0, 1], outputRange: [1, motion.press.reducedOpacity] }) }
-    : { transform: [{ scale: press.interpolate({ inputRange: [0, 1], outputRange: [1, motion.press.scale] }) }] };
-
   return (
-    <Animated.View style={[fit ? s.fit : s.fill, pressedStyle, disabled && !busy ? s.disabled : null, style]}>
+    <Animated.View style={[fit ? s.fit : s.fill, press.style, disabled && !busy ? s.disabled : null, style]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={busy ? busyLabel : label}
         accessibilityState={{ disabled: !!disabled, busy }}
         disabled={disabled}
-        onPress={busy ? undefined : onPress}
+        pressRetentionOffset={16}
+        onPress={busy ? undefined : withTap(onPress ?? undefined)}
         onPressIn={e => {
-          if (!busy) animate(1);
+          if (!busy) press.onPressIn();
           onPressIn?.(e);
         }}
         onPressOut={e => {
-          animate(0);
+          press.onPressOut();
           onPressOut?.(e);
         }}
         style={[s.base, size === 'compact' ? s.compact : s.regular, s[variant]]}

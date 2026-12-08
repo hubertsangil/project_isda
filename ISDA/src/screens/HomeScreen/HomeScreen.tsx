@@ -7,17 +7,19 @@
  * the five fish. Offline shows as a chip under the header: checks still work.
  */
 
-import React, { useCallback, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useNetInfo } from '@react-native-community/netinfo';
 import {
   Button,
   Card,
+  Enter,
   FishIllustration,
   FishTile,
   Icon,
   IconButton,
+  PressableScale,
   SectionHeader,
   SkeletonBlock,
   StatusBarScrim,
@@ -30,13 +32,13 @@ import {
   hairline,
   inset,
   lanes,
-  motion,
   radius,
   shape,
   space,
   speciesTintFor,
   touch,
   useTheme,
+  withTap,
 } from '../../theme';
 import { useTabScreenInsets } from '../../app/navigation/tabBar';
 import { useHistorySource } from '../SurveyHistoryScreen/useHistorySource';
@@ -75,22 +77,15 @@ export function greetingFor(date: Date): string {
 /** The capture hero: Lagoon water scene, the title, and the lime shutter. The whole card starts an assessment. */
 function CaptureHero({ width, onStart }: { width: number; onStart: () => void }) {
   const s = useStyles();
-  const { colors, reduceMotion } = useTheme();
-  const press = useRef(new Animated.Value(0)).current;
-  const animate = (toValue: number) =>
-    Animated.timing(press, { toValue, duration: motion.press.duration, useNativeDriver: true }).start();
-  const pressed = reduceMotion
-    ? { opacity: press.interpolate({ inputRange: [0, 1], outputRange: [1, motion.press.reducedOpacity] }) }
-    : { transform: [{ scale: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) }] };
+  const { colors } = useTheme();
   return (
-    <Animated.View style={[s.heroWrap, pressed]}>
-      <Pressable
+      <PressableScale
+        scaleTo={0.98}
+        outerStyle={s.heroWrap}
         accessibilityRole="button"
         accessibilityLabel="Check your water, start assessment"
         accessibilityHint="Opens the camera. About 2 minutes, and it works offline."
-        onPress={onStart}
-        onPressIn={() => animate(1)}
-        onPressOut={() => animate(0)}
+        onPress={withTap(onStart)}
         style={s.hero}
         testID="home-capture"
       >
@@ -106,8 +101,7 @@ function CaptureHero({ width, onStart }: { width: number; onStart: () => void })
         <View style={s.shutter}>
           <Icon name="camera" size={28} color="onSignal" strokeWidth={2.2} />
         </View>
-      </Pressable>
-    </Animated.View>
+      </PressableScale>
   );
 }
 
@@ -164,12 +158,12 @@ function RecentRow({ item, last, onPress }: { item: SurveyHistoryItem; last: boo
       accessibilityRole="button"
       accessibilityLabel={`${resultLine(item)}. ${meta}`}
       accessibilityHint="Opens the survey"
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={({ pressed }) => [s.recent, last ? null : s.recentRule, pressed ? s.pressed : null]}
     >
       <FishTile species={species} size={lanes.fish} />
       <View style={s.flex}>
-        <Text variant="headline" numberOfLines={2}>
+        <Text variant="headline">
           {resultLine(item)}
         </Text>
         <Text variant="subhead" weight="400" color="slate">
@@ -188,25 +182,26 @@ function FishCard({ id, onPress }: { id: string; onPress: () => void }) {
   const names = SPECIES.find(sp => sp.id === id);
   if (!names) return null;
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.96}
       accessibilityRole="button"
       accessibilityLabel={`${names.localName}, ${names.commonName}`}
       accessibilityHint="Opens the fish"
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={({ pressed }) => [s.fishCard, pressed ? s.fishPressed : null]}
     >
       <View style={[s.fishArt, { backgroundColor: speciesTintFor(id, scheme) }]}>
         <FishIllustration species={id} width={FISH_CARD - space[24]} />
       </View>
       <View style={s.fishText}>
-        <Text variant="headline" numberOfLines={1}>
+        <Text variant="headline" numberOfLines={2}>
           {names.localName}
         </Text>
-        <Text variant="subhead" weight="400" color="slate" numberOfLines={1}>
+        <Text variant="subhead" weight="400" color="slate" numberOfLines={2}>
           {names.commonName}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -255,6 +250,7 @@ export function HomeScreen({
         contentContainerStyle={[s.content, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
         {...insets.scroll}
       >
+        <Enter index={0}>
         <View style={s.header}>
           <View style={s.flex}>
             <Text variant="subhead" weight="500" color="slate">
@@ -264,8 +260,9 @@ export function HomeScreen({
           <IconButton icon="help" accessibilityLabel="How Linaw works" onPress={onGuide} />
           <IconButton icon="user" accessibilityLabel="Settings" onPress={onSettings} />
         </View>
+        </Enter>
 
-        <View style={s.titleBlock}>
+        <Enter index={1} style={s.titleBlock}>
           <Text variant="display" accessibilityRole="header">
             Which fish suit your water?
           </Text>
@@ -275,10 +272,14 @@ export function HomeScreen({
               <Text variant="subhead">Offline · checks still work</Text>
             </View>
           ) : null}
-        </View>
+        </Enter>
 
-        <CaptureHero width={heroWidth} onStart={onStart} />
+        <Enter index={2}>
+          <CaptureHero width={heroWidth} onStart={onStart} />
+        </Enter>
 
+        {/* Keyed by status, so the loaded checks fade in over where the skeleton was. */}
+        <Enter index={3} key={recent.status}>
         {recent.status === 'loading' ? (
           <SkeletonBlock height={132} />
         ) : recent.status === 'ready' && recent.items.length === 0 ? (
@@ -307,8 +308,9 @@ export function HomeScreen({
             )}
           </View>
         )}
+        </Enter>
 
-        <View style={s.section}>
+        <Enter index={4} style={s.section}>
           <SectionHeader
             title="The five fish"
             subtitle="What each one needs from the water"
@@ -321,11 +323,13 @@ export function HomeScreen({
             contentContainerStyle={s.fishRow}
             accessibilityLabel="The five fish"
           >
-            {SPECIES.map(sp => (
-              <FishCard key={sp.id} id={sp.id} onPress={() => onOpenFish(sp.id)} />
+            {SPECIES.map((sp, i) => (
+              <Enter key={sp.id} index={5 + i}>
+                <FishCard id={sp.id} onPress={() => onOpenFish(sp.id)} />
+              </Enter>
             ))}
           </ScrollView>
-        </View>
+        </Enter>
       </ScrollView>
       <StatusBarScrim />
     </View>

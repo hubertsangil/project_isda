@@ -24,8 +24,9 @@ import {
   StatusBarScrim,
   Text,
   type IconName,
+  Stagger,
 } from '../../components';
-import { createStyles, inset, radius, shape, space, speciesTintFor, touch, useTheme } from '../../theme';
+import { createStyles, inset, radius, shape, space, speciesTintFor, touch, useTheme, withTap } from '../../theme';
 import { getPresentationNotes, summarizeCurve, type CurvePoint } from './curveSummary';
 import { LOAD_ERROR_COPY, useSpeciesProfiles, type StoredSpeciesProfile } from './useSpeciesProfiles';
 import { speciesNamesFor } from './speciesInfo';
@@ -105,7 +106,7 @@ function Sources({ profile }: { profile: StoredSpeciesProfile }) {
           <Pressable
             key={url}
             accessibilityRole="link"
-            onPress={() => open(url)}
+            onPress={withTap(() => open(url))}
             style={({ pressed }) => [s.source, pressed ? s.sourcePressed : null]}
           >
             <Text variant="callout" color="accent" style={s.flex}>
@@ -173,6 +174,7 @@ export function FishDetailScreen({ speciesId, onBack, loadProfiles }: Props): Re
         </View>
 
         <View style={s.sheet}>
+          <Stagger>
           <View style={s.names}>
             <Text variant="display" accessibilityRole="header">
               {localName}
@@ -236,6 +238,7 @@ export function FishDetailScreen({ speciesId, onBack, loadProfiles }: Props): Re
               />
             </>
           )}
+          </Stagger>
         </View>
       </Animated.ScrollView>
       {heroHeight > 0 ? <StatusBarScrim visible={scrim} /> : null}

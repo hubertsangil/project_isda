@@ -20,7 +20,7 @@ Linaw is a field tool. People use it outdoors, often in strong sun and with wet 
 
 1. **Legible in sunlight.** Key values and interactive text need 7:1. Body text is at least 18 pt. Secondary text is `slate`, never lighter.
 2. **Words before numbers.** The class label ("Highly suitable") and the limiting factor ("Limited by: cloudiness") lead. The 0–1 score is a supporting bar and number.
-3. **Never colour alone.** Every state pairs a colour with a shape and a word. The active tab is lime *and* has a pill behind its icon *and* a heavier label.
+3. **Never colour alone.** Every state pairs a colour with a shape and a word. The selected tab is Lagoon *and* sits on a lozenge *and* has a heavier label.
 4. **Say what we can't see.** Oxygen, pH and chemicals aren't measured. The limitations note sits beside every result, never behind a link.
 
 ## How to build UI in this app
@@ -77,7 +77,7 @@ Full tables, dark values and contrast ratios are in `references/tokens.md`.
 - **Ink** fills the one primary button on a screen and sets every key value.
 - **Lagoon `accent`** is interactive text: links ("See all"), plain buttons, selection, focus.
 - **Lagoon `brand`** is a surface: the capture hero, the guide's pages, the camera primer's picture.
-- **Lime `signal`** is capture (the tab bar's centre button and the hero's shutter), the active tab, progress, and the forward button on the brand surface. It is **never text or an icon on a light ground** (1.2:1); text on lime is ink.
+- **Lime `signal`** is capture (the Home hero's shutter), progress, and the forward button on the brand surface. It is **never text or an icon on a light ground** (1.2:1); text on lime is ink.
 - **Suitability colours** (green #009E73, blue #0072B2, orange #E69F00, red-orange #D55E00) are *data*. They never appear on buttons, tabs or other chrome.
 - **Species tints** (`speciesTintFor(id, scheme)`) are identity, behind fish illustrations only. They never mean suitability.
 
@@ -110,7 +110,7 @@ Tracking is built into the variants. Numbers people read take `tabular`. Emphasi
 
 ## Navigation in one paragraph
 
-Tabs are **Home · Map · [Capture] · History · Fish**. Capture is never a page: it opens the assessment as a `fullScreenModal` over whichever tab you're on. On iOS 26+ the bar is the system's Liquid Glass tab bar (Capture is a tab with selection off; on iOS 27+ it's the `prominent` tab). On Android and iOS before 26 it's `FloatingTabBar`: a dark pill floating 16 from the sides on the safe-area line, with a 58 lime capture disc in the middle. Settings and a fish's page push over the tabs; the guide ("How Linaw works") is a full-screen modal; Photo tips, What Linaw can't measure, Privacy and the map preview are Linaw's own edge-to-edge `Sheet` (not the system form sheet, which floats inset on iOS 26). Full grammar in `references/states-navigation.md`.
+Tabs are **Home · Map · [Capture] · History · Fish**. Capture is never a page: it opens the assessment as a `fullScreenModal` over whichever tab you're on. On iOS 26+ the bar is the system's Liquid Glass tab bar (Capture is a tab with selection off; on iOS 27+ it's the `prominent` tab). On Android and iOS before 26 it's `FloatingTabBar`: the iOS 26 bar's layout on a solid capsule (no glass), floating 16 from the sides on the safe-area line, with Capture as the middle tab and a Lagoon selection lozenge that springs between tabs. Settings and a fish's page push over the tabs; the guide ("How Linaw works") is a full-screen modal; Photo tips, What Linaw can't measure, Privacy and the map preview are Linaw's own edge-to-edge `Sheet` (not the system form sheet, which floats inset on iOS 26). Full grammar in `references/states-navigation.md`.
 
 ## Components and copy
 
@@ -146,7 +146,7 @@ Never use "Submit", "Save" alone, "Edit" alone, "Help", "Tips" alone, "Retry" or
 
 Read `references/motion-haptics.md` before animating anything. The short version:
 
-- **Gate motion by frequency.** Tabs, back, scroll and keyboard get platform defaults only; tabs never slide. Presses get feedback within 150 ms: buttons scale to 0.97, icon buttons and the capture disc to 0.94, and rows get a background highlight with no scale.
+- **Gate motion by frequency.** Back, scroll and keyboard get platform defaults; tabs crossfade (180 ms) and never slide. A route that swaps scenes (the assessment's phases, signing in or out) wraps them in `SceneTransition`. Presses get feedback within 150 ms: buttons scale to 0.97, icon buttons to 0.94, tab bar tabs to 0.92, and rows get a background highlight with no scale.
 - **Data the user is reading never moves for style.** No staggered list entrances; results appear at their final state.
 - **The swim** (tail ±7°, body ±1.2°, 2.08 s cycle) runs only on a fish's page hero and the guide's first page. Never in lists.
 - **Reduce Motion:** spatial motion becomes a crossfade and the swim stops. `useReduceMotion()` gives the flag.

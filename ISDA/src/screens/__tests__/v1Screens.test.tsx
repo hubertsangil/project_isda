@@ -224,17 +224,18 @@ describe('Floating tab bar', () => {
     insets: { top: 47, bottom: 34, left: 0, right: 0 },
   });
 
-  test('four labelled tabs, the active one marked selected, and the capture disc in the middle', async () => {
+  test('four labelled tabs, the active one marked selected, and the Capture tab in the middle', async () => {
     const props = barProps(1);
     const tree = await render(<FloatingTabBar {...(props as unknown as BottomTabBarProps)} />);
-    const tabs = tree.root.findAll(n => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function');
+    const tabs = tree.root.findAll(n => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function' && n.props.scaleTo === undefined);
     expect(tabs.map(t => t.props.accessibilityLabel)).toEqual(['Home', 'Map', 'History', 'Fish']);
     expect(tabs.map(t => t.props.accessibilityState.selected)).toEqual([false, true, false, false]);
     const capture = pressable(tree, 'Start assessment');
     expect(capture.props.accessibilityRole).toBe('button');
     // Capture sits between Map and History.
     const order = tree.root
-      .findAll(n => typeof n.props.onPress === 'function' && (n.props.accessibilityRole === 'tab' || n.props.accessibilityLabel === 'Start assessment'))
+      // Skip the PressableScale wrappers (they have `scaleTo`): it forwards the same props to its Pressable.
+      .findAll(n => typeof n.props.onPress === 'function' && n.props.scaleTo === undefined && (n.props.accessibilityRole === 'tab' || n.props.accessibilityLabel === 'Start assessment'))
       .map(n => n.props.accessibilityLabel);
     expect(order).toEqual(['Home', 'Map', 'Start assessment', 'History', 'Fish']);
   });

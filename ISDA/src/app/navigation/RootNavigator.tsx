@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { EmptyState } from '../../components';
+import { EmptyState, SceneTransition } from '../../components';
 import { createStyles } from '../../theme';
 import { useAuthService, useAuthState } from '../auth/AuthProvider';
 import { AuthNavigator } from './AuthNavigator';
@@ -14,6 +14,18 @@ import { MainNavigator } from './MainNavigator';
 import { SetNewPasswordScreen } from '../../screens/AuthScreen/SetNewPasswordScreen';
 
 export function RootNavigator(): React.ReactElement {
+  const state = useAuthState();
+  const key = state.status === 'signedIn' ? `signedIn:${state.account.userId}` : state.status;
+  // Signing in or out fades the new navigator in. No exit: two navigators
+  // can't be mounted in one NavigationContainer at once.
+  return (
+    <SceneTransition sceneKey={key} exit={false}>
+      <RootScene />
+    </SceneTransition>
+  );
+}
+
+function RootScene(): React.ReactElement {
   const state = useAuthState();
   const service = useAuthService();
   const s = useStyles();

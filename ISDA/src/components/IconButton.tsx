@@ -1,7 +1,9 @@
-import React, { useRef } from 'react';
-import { Animated, Pressable, type StyleProp, type ViewStyle } from 'react-native';
-import { createStyles, elevation, fixedColors, motion, radius, touch, useTheme, type ColorRoles } from '../theme';
+import React from 'react';
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { createStyles, withTap, elevation, fixedColors, radius, touch, useTheme, type ColorRoles } from '../theme';
 import { Icon, type IconName } from './Icon';
+import { usePressScale } from './PressableScale';
 
 interface Props {
   icon: IconName;
@@ -30,7 +32,7 @@ const ICON_COLOR: Record<NonNullable<Props['tone']>, keyof ColorRoles | null> = 
   onBrand: null,
 };
 
-/** Round icon button. Press scales to 0.94 (opacity under Reduce Motion). */
+/** Round icon button. Press scales to 0.94 and springs back (opacity under Reduce Motion). */
 export function IconButton({
   icon,
   accessibilityLabel,
@@ -41,23 +43,19 @@ export function IconButton({
   style,
 }: Props) {
   const s = useStyles();
-  const { reduceMotion, scheme } = useTheme();
-  const press = useRef(new Animated.Value(0)).current;
-  const animate = (to: number) =>
-    Animated.timing(press, { toValue: to, duration: motion.press.duration, useNativeDriver: true }).start();
-  const pressed = reduceMotion
-    ? { opacity: press.interpolate({ inputRange: [0, 1], outputRange: [1, motion.press.reducedOpacity] }) }
-    : { transform: [{ scale: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) }] };
+  const { scheme } = useTheme();
+  const press = usePressScale(0.94);
   const color = ICON_COLOR[tone];
   return (
-    <Animated.View style={[pressed, style]}>
+    <Animated.View style={[press.style, style]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
-        onPress={onPress}
-        onPressIn={() => animate(1)}
-        onPressOut={() => animate(0)}
+        onPress={withTap(onPress)}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        pressRetentionOffset={16}
         hitSlop={size < touch.min ? (touch.min - size) / 2 : undefined}
         style={[
           s.base,

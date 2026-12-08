@@ -24,7 +24,7 @@ import {
   type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
 import { Banner, Button, Icon, Material, SuitabilityGlyph, Text } from '../../components';
-import { createStyles, elevation, hairline, radius, shape, space, suitability, touch, useTheme } from '../../theme';
+import { createStyles, elevation, hairline, radius, shape, space, suitability, touch, useTheme, withTap } from '../../theme';
 import { useAuthState } from '../../app/auth/AuthProvider';
 import { getDatabase } from '../../services/database';
 import { configureMapRequests, mapProvider, offlineTerms } from '../../services/map/mapProvider';
@@ -218,7 +218,7 @@ export function MapScreen({ onOpenPoint, onSavedAreas, loadPoints: injected, are
             id={point.id}
             lngLat={[point.longitude, point.latitude]}
             anchor="center"
-            onPress={() => onOpenPoint(point)}
+            onPress={withTap(() => onOpenPoint(point))}
           >
             {/* One tap handler (the Marker's), so a tap can't open the sheet twice. */}
             <View
@@ -249,7 +249,7 @@ export function MapScreen({ onOpenPoint, onSavedAreas, loadPoints: injected, are
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={showLegend ? 'Hide legend' : 'Show legend'}
-              onPress={() => setShowLegend(v => !v)}
+              onPress={withTap(() => setShowLegend(v => !v))}
               style={({ pressed }) => [s.control, s.controlDivider, pressed ? s.pressed : null]}
             >
               <Icon name="legend" size={22} />
@@ -258,7 +258,7 @@ export function MapScreen({ onOpenPoint, onSavedAreas, loadPoints: injected, are
               accessibilityRole="button"
               accessibilityLabel="Show all surveys"
               disabled={list.length === 0}
-              onPress={() => fitAll(list, true)}
+              onPress={withTap(() => fitAll(list, true))}
               style={({ pressed }) => [s.control, pressed ? s.pressed : null]}
             >
               <Icon name="location" size={22} color="accent" />

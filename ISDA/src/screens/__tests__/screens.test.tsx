@@ -399,6 +399,17 @@ test('sign in again: prefilled, sign-in only, returns when done', async () => {
   expect(onDone).toHaveBeenCalled();
 });
 
+/** A settings toggle row: the row is the labelled switch; the native Switch inside holds the value. */
+function switchRow(tree: ReactTestRenderer.ReactTestRenderer, title: string) {
+  return tree.root.findAll(
+    n => n.props.accessibilityRole === 'switch' && n.props.accessibilityLabel === title && typeof n.type !== 'string',
+  )[0];
+}
+function switchIn(tree: ReactTestRenderer.ReactTestRenderer, title: string) {
+  const { Switch } = require('react-native');
+  return switchRow(tree, title).findByType(Switch);
+}
+
 test('settings: backup is off until the user confirms the opt-in, and clearing confirms first', async () => {
   mockAuthState = {
     status: 'signedIn',
@@ -406,7 +417,7 @@ test('settings: backup is off until the user confirms the opt-in, and clearing c
   };
   const { Alert, ActionSheetIOS } = require('react-native');
   const backupSwitch = (tree: ReactTestRenderer.ReactTestRenderer) =>
-    tree.root.find(n => n.props.accessibilityLabel === 'Back up survey records' && 'onValueChange' in n.props);
+    switchIn(tree, 'Back up survey records');
   const tree = render(<SettingsScreen />);
   await ReactTestRenderer.act(async () => {});
 
@@ -656,7 +667,7 @@ test('settings: the haptics switch is on by default and remembers being turned o
   const prefs = require('../../services/preferences/hapticsPreference');
   prefs.resetHapticsPreferenceForTests();
   const hapticsSwitch = (tree: ReactTestRenderer.ReactTestRenderer) =>
-    tree.root.find(n => n.props.accessibilityLabel === 'Vibrate on taps and results' && 'onValueChange' in n.props);
+    switchIn(tree, 'Vibrate on taps and results');
   const tree = render(<SettingsScreen />);
   await ReactTestRenderer.act(async () => {});
 
@@ -669,10 +680,50 @@ test('settings: the haptics switch is on by default and remembers being turned o
   expect(hapticsSwitch(tree).props.value).toBe(false);
   expect(await secureStore.getItem(prefs.HAPTICS_PREFERENCE_KEY)).toBe('off');
 
+  // The whole row flips it too, and says so to screen readers.
+  expect(switchRow(tree, 'Vibrate on taps and results').props.accessibilityState).toMatchObject({ checked: false });
+  await ReactTestRenderer.act(async () => {
+    await switchRow(tree, 'Vibrate on taps and results').props.onPress();
+  });
+  expect(hapticsSwitch(tree).props.value).toBe(true);
+  await ReactTestRenderer.act(async () => {
+    await switchRow(tree, 'Vibrate on taps and results').props.onPress();
+  });
+
   // Opening Settings again reads the stored choice.
   prefs.resetHapticsPreferenceForTests();
   const again = render(<SettingsScreen />);
   await ReactTestRenderer.act(async () => {});
   expect(hapticsSwitch(again).props.value).toBe(false);
   await prefs.saveHapticsPreference(true);
+});
+
+test('settings: Appearance offers Match phone, Light and Dark, and remembers the pick', async () => {
+  const { secureStore } = require('../../services/auth/secureStore');
+  const { APPEARANCE_PREFERENCE_KEY } = require('../../services/preferences/appearancePreference');
+  const theme = require('../../theme');
+  theme.resetAppearancePreferenceForTests();
+  const radio = (tree: ReactTestRenderer.ReactTestRenderer, title: string) =>
+    tree.root.findAll(
+      n => n.props.accessibilityRole === 'radio' && n.props.accessibilityLabel === title && typeof n.type !== 'string',
+    )[0];
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+
+  expect(textOf(tree)).toContain('Light reads best in bright sun');
+  expect(radio(tree, 'Match phone').props.accessibilityState).toEqual({ checked: true });
+  expect(radio(tree, 'Dark').props.accessibilityState).toEqual({ checked: false });
+
+  await ReactTestRenderer.act(async () => {
+    await radio(tree, 'Dark').props.onPress();
+  });
+  expect(theme.getAppearancePreference()).toBe('dark');
+  expect(radio(tree, 'Dark').props.accessibilityState).toEqual({ checked: true });
+  expect(radio(tree, 'Match phone').props.accessibilityState).toEqual({ checked: false });
+  expect(await secureStore.getItem(APPEARANCE_PREFERENCE_KEY)).toBe('dark');
+
+  await ReactTestRenderer.act(async () => {
+    await radio(tree, 'Match phone').props.onPress();
+  });
+  expect(theme.getAppearancePreference()).toBe('system');
 });
