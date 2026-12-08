@@ -53,10 +53,7 @@ What the app does about each (`ISDA/src/services/map/`):
 
 ## Open items
 
-1. **Parallel requests.** MapLibre Native's Android HTTP client allows 20 requests per host (`MLRNTransformRequestModule.getDispatcher`), and iOS also allows more than 4. The React Native API exposes no limit. Before we approve the production downloader, choose one:
-   (a) patch the native dispatcher to 4 for `tiles.openfreemap.org` (patch-package);
-   (b) ask OpenFreeMap (info@openfreemap.org) to approve MapLibre's defaults for small packs;
-   (c) self-host tiles.
+1. **Parallel requests.** Android?s install hook patches MapLibre React Native 11.5.2?s OkHttp dispatcher to four simultaneous requests across all hosts. It preserves the request transformer and fails on unsupported dependency versions. Verify the traffic of a native offline pack against a local fixture server before approving public downloads. iOS still needs a request-level cap and device evidence.
 2. **Tile size.** 30 KB per tile is an assumption. Measure real packs over Batangas and Laguna and adjust `ESTIMATED_TILE_BYTES`.
 3. **"Download on Wi-Fi only"** (the Settings design) isn't built. Downloads currently go over any connection, after the size confirmation.
 4. **Account scope.** Saved areas belong to the phone, not the account: tiles contain no survey data. Signing out with "remove from this phone" doesn't remove them. Revisit this if an area's location is judged sensitive.
