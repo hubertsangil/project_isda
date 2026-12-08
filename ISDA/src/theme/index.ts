@@ -5,4 +5,6 @@ export * from './motion';
 export * from './haptics';
 export * from './suitability';
 export * from './species';
+export * from './appearance';
+export { useAnnouncement } from './accessibility';
 export { ThemeProvider, useTheme, useReduceMotion, createStyles, type Theme } from './ThemeProvider';

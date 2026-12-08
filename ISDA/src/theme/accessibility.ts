@@ -29,3 +29,16 @@ export const useReduceMotionFlag = () => useA11yFlag(readReduceMotion, 'reduceMo
 /** Reduce Transparency: materials become solid (iOS). */
 export const useReduceTransparencyFlag = () =>
   useA11yFlag(readReduceTransparency, 'reduceTransparencyChanged');
+
+/**
+ * Speaks a status message when it appears or changes. Android reads live
+ * regions (`accessibilityLiveRegion`) on its own; iOS VoiceOver doesn't, so an
+ * error banner or a permission notice would otherwise go unheard until the
+ * person happened to swipe onto it.
+ */
+export function useAnnouncement(message: string | null | undefined): void {
+  useEffect(() => {
+    if (!message || Platform.OS !== 'ios') return;
+    AccessibilityInfo.announceForAccessibility(message);
+  }, [message]);
+}

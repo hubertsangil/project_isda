@@ -27,6 +27,7 @@ import {
   StatTile,
   Text,
   TextField,
+  Stagger,
 } from '../../components';
 import { createStyles, forelUleScale, radius, shape, space } from '../../theme';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
@@ -217,6 +218,7 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
 
   return (
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <Stagger>
       {showPhoto ? (
         // Found by name under today's photo folder: iOS moves the app container on update.
         <Image
@@ -351,6 +353,7 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
 
       {deleteError ? <Banner tone="error" title="Couldn’t delete this survey." detail="Nothing was lost." /> : null}
       <Button variant="destructive" label="Delete survey" busy={deleting} busyLabel="Deleting…" onPress={remove} />
+      </Stagger>
     </ScrollView>
   );
 }

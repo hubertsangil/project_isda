@@ -9,6 +9,7 @@ import {
   lanes,
   space,
   suitability,
+  withTap,
 } from '../theme';
 import { Text } from './Text';
 import { FishTile } from './FishIllustration';
@@ -83,7 +84,7 @@ export function SpeciesRow({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withTap(onPress)}
       disabled={!onPress}
       accessible
       accessibilityRole={onPress ? 'button' : 'text'}

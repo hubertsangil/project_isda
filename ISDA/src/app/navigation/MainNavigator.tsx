@@ -39,10 +39,10 @@ import { MapPreviewScreen } from '../../screens/MapScreen/MapPreviewScreen';
 import { OfflineAreasScreen } from '../../screens/MapScreen/OfflineAreasScreen';
 import { useSavedAreasSummary } from '../../screens/MapScreen/useSavedAreasSummary';
 import type { SurveyMapPoint } from '../../services/map/surveyMapPoints';
-import { createStyles, haptics, useTheme } from '../../theme';
+import { createStyles, haptics, motion, useTheme } from '../../theme';
 import { useAuthState } from '../auth/AuthProvider';
 import { FloatingTabBar, TAB_META } from './FloatingTabBar';
-import { PROMINENT_CAPTURE, USE_NATIVE_TABS } from './tabBar';
+import { FocusFade, PROMINENT_CAPTURE, USE_NATIVE_TABS } from './tabBar';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -139,8 +139,9 @@ function FloatingTabs(): React.ReactElement {
       tabBar={renderFloatingTabBar}
       screenOptions={{
         headerShown: false,
-        // Tabs are peers: no slide (motion §frequency).
-        animation: 'none',
+        // Tabs are peers: a quick crossfade, never a slide (motion §frequency).
+        animation: 'fade',
+        transitionSpec: { animation: 'timing', config: { duration: motion.tab.duration } },
         lazy: true,
       }}
     >
@@ -178,9 +179,9 @@ function NativeTabs(): React.ReactElement {
       }}
       listeners={({ navigation }) => ({
         // Selection is off, so the press arrives here instead of switching tabs.
-        // Same light tap as the floating bar's capture disc (haptics §10).
+        // Same heavy impact as the floating bar's Capture tab (haptics §10).
         tabPress: () => {
-          haptics.light();
+          haptics.navigate();
           navigation.getParent<NavigationProp<AppStackParamList>>()?.navigate('Assessment');
         },
       })}
@@ -188,6 +189,12 @@ function NativeTabs(): React.ReactElement {
   );
   return (
     <NativeTab.Navigator
+      // Switching tabs is a navigation impact; Capture plays its own above.
+      screenListeners={({ route, navigation }) => ({
+        tabPress: () => {
+          if (route.name !== 'Capture' && !navigation.isFocused()) haptics.navigate();
+        },
+      })}
       screenOptions={{
         headerShown: false,
         lazy: true,
@@ -196,24 +203,24 @@ function NativeTabs(): React.ReactElement {
     >
       <NativeTab.Screen
         name="Home"
-        component={HomeTab}
+        component={NativeHomeTab}
         options={{ title: 'Home', lazy: false, tabBarIcon: ({ focused }) => ({ type: 'sfSymbol', name: focused ? 'house.fill' : 'house' }) }}
       />
       <NativeTab.Screen
         name="Map"
-        component={MapTab}
+        component={NativeMapTab}
         options={{ title: 'Map', tabBarIcon: ({ focused }) => ({ type: 'sfSymbol', name: focused ? 'map.fill' : 'map' }) }}
       />
       {/* In the middle of the bar on iOS 26; iOS 27 draws the prominent tab apart, at the end. */}
       {PROMINENT_CAPTURE ? null : capture}
       <NativeTab.Screen
         name="History"
-        component={HistoryTab}
+        component={NativeHistoryTab}
         options={{ title: 'History', tabBarIcon: { type: 'sfSymbol', name: 'clock.arrow.circlepath' } }}
       />
       <NativeTab.Screen
         name="Fish"
-        component={FishTab}
+        component={NativeFishTab}
         options={{ title: 'Fish', tabBarIcon: ({ focused }) => ({ type: 'sfSymbol', name: focused ? 'fish.fill' : 'fish' }) }}
       />
       {PROMINENT_CAPTURE ? capture : null}
@@ -222,6 +229,12 @@ function NativeTabs(): React.ReactElement {
 }
 
 const Tabs = USE_NATIVE_TABS ? NativeTabs : FloatingTabs;
+
+/* The system tab bar switches instantly, so each native tab fades itself in on focus. */
+const NativeHomeTab = () => <FocusFade><HomeTab /></FocusFade>;
+const NativeMapTab = () => <FocusFade><MapTab /></FocusFade>;
+const NativeHistoryTab = () => <FocusFade><HistoryTab /></FocusFade>;
+const NativeFishTab = () => <FocusFade><FishTab /></FocusFade>;
 
 /* ---------- Stack routes ---------- */
 

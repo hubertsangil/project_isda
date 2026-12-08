@@ -31,6 +31,7 @@ import {
   springConfig,
   touch,
   useTheme,
+  withTap,
 } from '../theme';
 
 export interface SheetHandle {
@@ -157,7 +158,7 @@ export const Sheet = forwardRef<SheetHandle, Props>(function SheetView(
       <Animated.View style={[s.fill, { backgroundColor: materials.dark, opacity: dim }]}>
         <Pressable
           style={s.fill}
-          onPress={onRequestClose}
+          onPress={withTap(onRequestClose)}
           accessibilityRole="button"
           accessibilityLabel="Close"
           importantForAccessibility="no"

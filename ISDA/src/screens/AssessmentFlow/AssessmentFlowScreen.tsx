@@ -13,6 +13,7 @@ import {
   Banner,
   Button,
   ResultsSkeleton,
+  SceneTransition,
   Text,
 } from '../../components';
 import { useAuthState } from '../../app/auth/AuthProvider';
@@ -118,109 +119,134 @@ export function AssessmentFlowScreen({
     }
   }, [state.phase, onClose]);
 
-  if (state.phase === 'acquisition' || state.phase === 'cancelled') {
-    return (
-      <CaptureScreen
-        onCancel={() => {
-          controller.cancel();
-        }}
-        onPhotoTips={onPhotoTips}
-        onCaptured={(capture, illumination) => {
-          controller.submitCapture(capture, illumination);
-        }}
-      />
-    );
-  }
-
-  if (state.phase === 'analyzing') {
-    return (
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text variant="largeTitle" accessibilityRole="header">
-            Checking water photo
-          </Text>
-          <Text variant="body" color="slate">
-            Checking glare, lighting, and water colour inside the framing circle.
-          </Text>
-          <ResultsSkeleton />
-        </ScrollView>
-        <ActionBar
-          primary={
-            <Button
-              label="Cancel"
-              variant="secondary"
-              onPress={() => {
-                controller.cancel();
-              }}
-            />
-          }
-        />
-      </SafeAreaView>
-    );
-  }
-
-  if (state.phase === 'rejected') {
-    const copy = opticalRejectionCopy(state.reason);
-    return (
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text variant="largeTitle" accessibilityRole="header">
-            Photo could not be used
-          </Text>
-          <Banner tone="error" title={copy.title} detail={copy.detail} />
-          <View style={styles.hintBlock}>
-            <Text variant="body" color="slate">
-              The rejected photo was removed from this phone. Retake with clear water filling the framing circle.
-            </Text>
-          </View>
-        </ScrollView>
-        <ActionBar
-          secondary={
-            <Button
-              label="Photo tips"
-              variant="secondary"
-              fit
-              onPress={onPhotoTips}
-            />
-          }
-          primary={
-            <Button
-              label="Retake photo"
-              onPress={() => {
-                controller.retake();
-              }}
-            />
-          }
-        />
-      </SafeAreaView>
-    );
-  }
-
-  if (state.phase === 'parameter_confirmation' || state.phase === 'scoring') {
-    return (
-      <ConditionsStep
-        optical={state.optical}
-        busy={state.phase === 'scoring'}
-        saveError={state.phase === 'parameter_confirmation' ? state.saveError : null}
-        onRetake={() => {
-          controller.retake();
-        }}
-        onSave={input => {
-          controller.saveAssessment(input);
-        }}
-      />
-    );
-  }
-
+  // Each phase is a scene; changing phase fades the new one in (motion §scene).
+  // The camera leaves at once: its native preview mustn't outlive the session.
+  const sceneKey = sceneKeyFor(state.phase);
   return (
-    <ResultsStep
-      assessment={state.assessment}
-      result={state.result}
-      recordState={recordState}
-      onNewAssessment={() => controller.startNew()}
-      onDone={onClose}
-    />
+    <SceneTransition sceneKey={sceneKey} exit={sceneKey !== 'camera'}>
+      {renderPhase()}
+    </SceneTransition>
   );
+
+  function renderPhase(): React.ReactElement {
+    if (state.phase === 'acquisition' || state.phase === 'cancelled') {
+      return (
+        <CaptureScreen
+          onCancel={() => {
+            controller.cancel();
+          }}
+          onPhotoTips={onPhotoTips}
+          onCaptured={(capture, illumination) => {
+            controller.submitCapture(capture, illumination);
+          }}
+        />
+      );
+    }
+
+    if (state.phase === 'analyzing') {
+      return (
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+          <ScrollView contentContainerStyle={styles.content}>
+            <Text variant="largeTitle" accessibilityRole="header">
+              Checking water photo
+            </Text>
+            <Text variant="body" color="slate">
+              Checking glare, lighting, and water colour inside the framing circle.
+            </Text>
+            <ResultsSkeleton />
+          </ScrollView>
+          <ActionBar
+            primary={
+              <Button
+                label="Cancel"
+                variant="secondary"
+                onPress={() => {
+                  controller.cancel();
+                }}
+              />
+            }
+          />
+        </SafeAreaView>
+      );
+    }
+
+    if (state.phase === 'rejected') {
+      const copy = opticalRejectionCopy(state.reason);
+      return (
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+          <ScrollView contentContainerStyle={styles.content}>
+            <Text variant="largeTitle" accessibilityRole="header">
+              Photo could not be used
+            </Text>
+            <Banner tone="error" title={copy.title} detail={copy.detail} />
+            <View style={styles.hintBlock}>
+              <Text variant="body" color="slate">
+                The rejected photo was removed from this phone. Retake with clear water filling the framing circle.
+              </Text>
+            </View>
+          </ScrollView>
+          <ActionBar
+            secondary={
+              <Button
+                label="Photo tips"
+                variant="secondary"
+                fit
+                onPress={onPhotoTips}
+              />
+            }
+            primary={
+              <Button
+                label="Retake photo"
+                onPress={() => {
+                  controller.retake();
+                }}
+              />
+            }
+          />
+        </SafeAreaView>
+      );
+    }
+
+    if (state.phase === 'parameter_confirmation' || state.phase === 'scoring') {
+      return (
+        <ConditionsStep
+          optical={state.optical}
+          busy={state.phase === 'scoring'}
+          saveError={state.phase === 'parameter_confirmation' ? state.saveError : null}
+          onRetake={() => {
+            controller.retake();
+          }}
+          onSave={input => {
+            controller.saveAssessment(input);
+          }}
+        />
+      );
+    }
+
+    return (
+      <ResultsStep
+        assessment={state.assessment}
+        result={state.result}
+        recordState={recordState}
+        onNewAssessment={() => controller.startNew()}
+        onDone={onClose}
+      />
+    );
+  }
+}
+
+/** Conditions and its saving state are one scene, so Save and score doesn't animate the screen. */
+function sceneKeyFor(phase: AssessmentFlowState['phase']): string {
+  switch (phase) {
+    case 'acquisition':
+    case 'cancelled':
+      return 'camera';
+    case 'parameter_confirmation':
+    case 'scoring':
+      return 'conditions';
+    default:
+      return phase;
+  }
 }
 
 const useStyles = createStyles(theme => ({

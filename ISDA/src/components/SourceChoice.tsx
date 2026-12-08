@@ -33,7 +33,7 @@ export function SourceChoice({ value, onChange, assumedValue, accessibilityLabel
             accessibilityState={{ checked: selected }}
             onPressIn={() => {
               if (!selected) {
-                haptics.selection();
+                haptics.tap();
                 onChange(v);
               }
             }}

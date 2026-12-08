@@ -19,6 +19,7 @@ import {
   Stepper,
   Text,
   TextField,
+  Stagger,
 } from '../../components';
 import {
   ASSUMED_SALINITY_PPT,
@@ -74,6 +75,7 @@ export function ConditionsStep({
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Stagger>
         <Text variant="largeTitle" accessibilityRole="header">
           Water conditions
         </Text>
@@ -167,6 +169,7 @@ export function ConditionsStep({
             />
           </View>
         </Card>
+        </Stagger>
       </ScrollView>
 
       <ActionBar

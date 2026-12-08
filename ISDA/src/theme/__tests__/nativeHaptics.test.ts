@@ -4,7 +4,9 @@ jest.mock('react-native-haptic-feedback', () => ({
   default: { trigger: jest.fn() },
   HapticFeedbackTypes: {
     selection: 'selection',
+    soft: 'soft',
     impactLight: 'impactLight',
+    impactHeavy: 'impactHeavy',
     notificationSuccess: 'notificationSuccess',
     notificationWarning: 'notificationWarning',
     notificationError: 'notificationError',
@@ -26,6 +28,8 @@ describe('installNativeHaptics', () => {
   afterAll(() => setHapticsImpl(() => {}));
 
   it.each([
+    ['tap', 'impactHeavy'],
+    ['navigate', 'impactHeavy'],
     ['selection', 'selection'],
     ['light', 'impactLight'],
     ['success', 'notificationSuccess'],

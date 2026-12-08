@@ -136,3 +136,6 @@ jest.mock('@react-native-community/netinfo', () =>
 
 // Use Node's UUID generator for the native app's ESM-only UUID dependency.
 jest.mock('uuid', () => ({ v4: require('node:crypto').randomUUID }));
+
+// Reanimated 4 under Jest (with the resolver in jest.config.js): animations run on fake timers' clock.
+require('react-native-reanimated').setUpTests();

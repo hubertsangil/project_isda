@@ -18,6 +18,7 @@ import {
   SpeciesRow,
   Text,
   type RecordState,
+  Stagger,
 } from '../../components';
 import type { CompletedAssessment } from '../../services/saveAssessmentV2';
 import type { SavedHsiResult } from '../../services/scoreAssessmentV2';
@@ -64,6 +65,7 @@ export function ResultsStep({
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
+        <Stagger>
         <Text variant="largeTitle" accessibilityRole="header">
           Assessment results
         </Text>
@@ -165,6 +167,7 @@ export function ResultsStep({
           notMeasured="Dissolved oxygen, ammonia, pH, contaminants, and disease were not measured."
           advice="Use as a field screening guide and confirm with your MAO or BFAR officer before stocking."
         />
+        </Stagger>
       </ScrollView>
 
       <ActionBar

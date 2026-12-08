@@ -34,7 +34,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
             accessibilityLabel={opt.label}
             onPressIn={() => {
               if (!selected) {
-                haptics.selection();
+                haptics.tap();
                 onChange(opt.value);
               }
             }}

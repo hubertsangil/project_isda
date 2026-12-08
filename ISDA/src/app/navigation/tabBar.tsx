@@ -6,13 +6,19 @@
  *   tab that never gets selected: tapping it opens the assessment. On iOS 27
  *   and later it lifts out of the bar as the prominent button.
  * - Android, and iOS before 26 (where the system bar is a flat strip): Linaw's
- *   own FloatingTabBar, a dark pill with the capture button in the middle.
+ *   own FloatingTabBar: the iOS 26 layout on a solid capsule, Capture in the middle.
  */
 
-import React from 'react';
-import { Platform, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createStyles, nav, space } from '../../theme';
+import React, { useEffect, useRef } from 'react';
+import { useNavigationState, useRoute } from '@react-navigation/native';
+import { Animated, Platform, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// Reads the tab screen's own native safe area, which includes the glass tab
+// bar. react-native-safe-area-context's SafeAreaView reads the app root's
+// provider instead, which only knows the home indicator, so controls sat
+// under the bar.
+import { SafeAreaView as ScreenSafeAreaView } from 'react-native-screens/experimental';
+import { createStyles, motion, nav, space, useTheme } from '../../theme';
 
 const IOS_MAJOR = Platform.OS === 'ios' ? parseInt(String(Platform.Version), 10) || 0 : 0;
 
@@ -75,11 +81,11 @@ export function AboveTabBar({ children, style }: { children: React.ReactNode; st
   const s = useStyles();
   const insets = useSafeAreaInsets();
   if (USE_NATIVE_TABS) {
-    // A view's native safe area at the bottom of a tab includes the glass tab bar.
+    // The tab screen's native safe area at the bottom includes the glass tab bar.
     return (
-      <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={[s.anchor, style]}>
+      <ScreenSafeAreaView edges={{ bottom: true }} pointerEvents="box-none" style={[s.anchor, s.nativeAnchor, style]}>
         {children}
-      </SafeAreaView>
+      </ScreenSafeAreaView>
     );
   }
   return (
@@ -89,6 +95,34 @@ export function AboveTabBar({ children, style }: { children: React.ReactNode; st
   );
 }
 
+/**
+ * A native tab's enter: it fades in when it gains focus. The system bar has
+ * no transition of its own, and tabs never slide. Hidden while another tab is
+ * selected, so coming back starts from clear. Under Reduce Motion it appears at once.
+ */
+export function FocusFade({ children }: { children: React.ReactNode }) {
+  const s = useStyles();
+  // The tab bar's selection, not screen focus: a screen pushed over the tabs
+  // unfocuses them, and they must stay visible under it (and on swipe back).
+  const routeKey = useRoute().key;
+  const focused = useNavigationState(state => state.routes[state.index]?.key === routeKey);
+  const { reduceMotion } = useTheme();
+  const opacity = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  useEffect(() => {
+    if (!focused || reduceMotion) {
+      opacity.setValue(focused ? 1 : 0);
+      return;
+    }
+    const anim = Animated.timing(opacity, { toValue: 1, duration: motion.tab.duration, useNativeDriver: true });
+    anim.start();
+    return () => anim.stop();
+  }, [focused, reduceMotion, opacity]);
+  return <Animated.View style={[s.fill, { opacity }]}>{children}</Animated.View>;
+}
+
 const useStyles = createStyles(() => ({
+  fill: { flex: 1 },
   anchor: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  // The screens SafeAreaView defaults to flex: 1; the anchor sizes to its content.
+  nativeAnchor: { flex: 0, paddingBottom: space[12] },
 }));

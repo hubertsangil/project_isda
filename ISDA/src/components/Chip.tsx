@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { createStyles, haptics, radius, shape, space, touch } from '../theme';
 import { Text } from './Text';
+import { PressableScale } from './PressableScale';
 import { Icon, type IconName } from './Icon';
 
 interface ChipProps {
@@ -21,12 +22,13 @@ export function Chip({ label, selected, onPress, icon, count }: ChipProps) {
   const s = useStyles();
   const fg = selected ? 'onPrimary' : 'ink';
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.95}
       accessibilityRole="button"
       accessibilityLabel={count == null ? label : `${label}, ${count}`}
       accessibilityState={{ selected }}
       onPress={() => {
-        if (!selected) haptics.selection();
+        haptics.tap();
         onPress();
       }}
       style={({ pressed }) => [s.chip, selected ? s.selected : s.unselected, pressed && !selected ? s.pressed : null]}
@@ -44,7 +46,7 @@ export function Chip({ label, selected, onPress, icon, count }: ChipProps) {
           {count}
         </Text>
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 

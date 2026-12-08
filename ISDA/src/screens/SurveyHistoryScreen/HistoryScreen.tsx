@@ -11,7 +11,7 @@
  */
 
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -26,8 +26,9 @@ import {
   StatusBarScrim,
   SuitabilityGlyph,
   Text,
+  PressableScale,
 } from '../../components';
-import { createStyles, elevation, inset, outline, radius, shape, space, touch } from '../../theme';
+import { createStyles, elevation, inset, outline, radius, shape, space, touch, withTap } from '../../theme';
 import { AboveTabBar, useTabScreenInsets } from '../../app/navigation/tabBar';
 import { speciesIdOf } from '../SpeciesScreen/speciesInfo';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
@@ -333,12 +334,13 @@ function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPr
   const cls = item.allUnsuitable ? 'unsuitable' : item.top?.suitability;
   const fish = item.top && !item.allUnsuitable ? speciesIdOf(item.top) : null;
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.98}
       accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
       accessibilityState={selected === undefined ? undefined : { checked: selected }}
       accessibilityLabel={`${title}, ${when}${showPhoto ? '' : ', photo not available'}. ${result}.`}
       accessibilityHint={selected === undefined ? 'Opens the survey' : 'Selects the survey for export'}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={({ pressed }) => [s.card, selected ? s.cardSelected : null, pressed ? s.pressed : null]}
     >
       {selected !== undefined ? (
@@ -377,7 +379,7 @@ function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPr
         </View>
         <RecordBadge state={recordState(item.syncState)} />
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 

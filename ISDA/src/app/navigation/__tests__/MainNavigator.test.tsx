@@ -102,7 +102,7 @@ test('the test platform takes the floating bar path', () => {
   expect(Platform.OS === 'android' || !USE_NATIVE_TABS).toBe(true);
 });
 
-test('opens on Home; the capture disc opens the assessment without leaving the tab', async () => {
+test('opens on Home; the Capture tab opens the assessment without leaving the tab', async () => {
   const tree = await renderApp();
   expect(textOf(tree)).toContain('Home screen');
   expect(textOf(tree)).not.toContain('Assessment screen');
@@ -111,7 +111,7 @@ test('opens on Home; the capture disc opens the assessment without leaving the t
   expect(textOf(tree)).toContain('Assessment screen');
   // The tab under the modal is still Home: Capture is never selected.
   const selected = tree.root
-    .findAll(n => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function')
+    .findAll(n => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function' && n.props.scaleTo === undefined)
     .filter(n => n.props.accessibilityState?.selected)
     .map(n => n.props.accessibilityLabel);
   expect(selected).toEqual(['Home']);

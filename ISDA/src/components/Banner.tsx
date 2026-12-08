@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { createStyles, inset, motion, radius, shape, space, touch, useTheme } from '../theme';
+import { createStyles, withTap, inset, motion, radius, shape, space, touch, useAnnouncement, useTheme } from '../theme';
 import { Text } from './Text';
 import { Icon } from './Icon';
 
@@ -22,6 +22,8 @@ export function Banner({ tone, title, detail, action }: Props) {
   const { reduceMotion } = useTheme();
   const t = useRef(new Animated.Value(0)).current;
   const fg = tone === 'warning' ? 'warningFg' : 'errorFg';
+  // VoiceOver hears the banner when it appears, not only when swiped onto.
+  useAnnouncement(detail ? `${title} ${detail}` : title);
 
   useEffect(() => {
     Animated.timing(t, {
@@ -45,7 +47,8 @@ export function Banner({ tone, title, detail, action }: Props) {
       ]}
     >
       <Icon name={tone === 'warning' ? 'warning' : 'info'} size={22} color={fg} strokeWidth={2} />
-      <View style={s.text}>
+      {/* Title and detail read as one sentence; the action stays its own button. */}
+      <View style={s.text} accessible>
         <Text variant="headline" color={fg}>
           {title}
         </Text>
@@ -59,7 +62,7 @@ export function Banner({ tone, title, detail, action }: Props) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={action.label}
-          onPress={action.onPress}
+          onPress={withTap(action.onPress)}
           hitSlop={space[8]}
           style={({ pressed }) => [s.action, pressed ? s.actionPressed : null]}
         >

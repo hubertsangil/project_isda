@@ -6,13 +6,14 @@
  * @format
  */
 import React, { useEffect, useMemo } from 'react';
-import { StatusBar, useColorScheme } from 'react-native';
+import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DarkTheme, DefaultTheme, NavigationContainer, type Theme as NavigationTheme } from '@react-navigation/native';
 import { ThemeProvider, useTheme } from './src/theme';
 import { AuthProvider } from './src/app/auth/AuthProvider';
 import { RootNavigator } from './src/app/navigation/RootNavigator';
 import { cleanUpCapturePhotos } from './src/services/capture/cleanUp';
+import { loadAppearancePreference } from './src/services/preferences/appearancePreference';
 
 /**
  * React Navigation paints scenes, cards and headers from its own theme, which
@@ -39,16 +40,23 @@ function Navigation({ children }: { children: React.ReactNode }) {
   return <NavigationContainer theme={theme}>{children}</NavigationContainer>;
 }
 
+/** Status bar text follows Linaw's scheme, which Settings → Appearance can pin. */
+function ThemedStatusBar() {
+  const { scheme } = useTheme();
+  return <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />;
+}
+
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-  // Remove photos left by an unsaved or interrupted capture (#90).
   useEffect(() => {
+    // Remove photos left by an unsaved or interrupted capture (#90).
     cleanUpCapturePhotos();
+    // Apply Settings → Appearance (Light, Dark or Match phone) as early as we can.
+    loadAppearancePreference();
   }, []);
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+        <ThemedStatusBar />
         <AuthProvider>
           <Navigation>
             <RootNavigator />
