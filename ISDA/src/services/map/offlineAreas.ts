@@ -84,6 +84,7 @@ export function createOfflineAreas(deps: OfflineAreasDeps): OfflineAreas {
   const listeners = new Map<string, Set<AreaListener>>();
   /** Why a pack stopped, known only for this app run; otherwise an incomplete pack is "paused". */
   const stopped = new Map<string, 'failed' | 'sizeLimit'>();
+  const pausing = new Map<string, Promise<void>>();
   const observed = new Set<string>();
 
   const toArea = (pack: OfflinePack, status: OfflinePackStatus | null): SavedArea => {
@@ -107,24 +108,32 @@ export function createOfflineAreas(deps: OfflineAreasDeps): OfflineAreas {
 
   const emit = (area: SavedArea) => listeners.get(area.id)?.forEach(l => l(area));
 
+  const stopPack = (
+    pack: OfflinePack,
+    reason: 'failed' | 'sizeLimit',
+  ) => {
+    stopped.set(pack.id, reason);
+    if (pausing.has(pack.id)) return;
+    const pause = pack.pause()
+      .then(() => pack.status())
+      .then(status => emit(toArea(pack, status)))
+      .catch(() => emit(toArea(pack, null)))
+      .finally(() => pausing.delete(pack.id));
+    pausing.set(pack.id, pause);
+  };
+
   const onProgress = (pack: OfflinePack, status: OfflinePackStatus) => {
-    if (status.state === 'active' && status.completedResourceSize > offlineTerms.maxBytes) {
-      // Over the provider's per-download cap: stop here and say so.
-      stopped.set(pack.id, 'sizeLimit');
-      pack.pause().catch(() => undefined);
-    } else if (status.state === 'active') {
-      stopped.delete(pack.id);
+    if (status.state === 'active' && status.completedResourceSize > offlineTerms.maxBytes &&
+      stopped.get(pack.id) !== 'sizeLimit') {
+      stopPack(pack, 'sizeLimit');
     }
     emit(toArea(pack, status));
   };
 
   const onError = (pack: OfflinePack, error: OfflinePackError) => {
+    if (stopped.has(pack.id)) return;
     console.warn('Map: offline download stopped', error.message);
-    if (stopped.get(pack.id) !== 'sizeLimit') stopped.set(pack.id, 'failed');
-    pack
-      .status()
-      .then(status => emit(toArea(pack, status)))
-      .catch(() => emit(toArea(pack, null)));
+    stopPack(pack, 'failed');
   };
 
   const observe = async (id: string) => {
@@ -194,6 +203,7 @@ export function createOfflineAreas(deps: OfflineAreasDeps): OfflineAreas {
       if (toArea(pack, status).state === 'sizeLimit') {
         throw new OfflineAreaError('tooLarge', 'This area is too big for one download. Remove it and save a smaller area.');
       }
+      await pausing.get(id);
       stopped.delete(id);
       await observe(id);
       configureMapRequests();

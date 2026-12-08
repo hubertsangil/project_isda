@@ -70,3 +70,9 @@ On one iPhone and one Android phone, using a release build:
 - [ ] Remove the area: its tiles are gone, and all surveys and photos remain.
 - [ ] Attribution is visible on the map in both online and offline modes.
 - [ ] Export three surveys, share the file to Files or Drive, and open it in QGIS: three points at the expected places.
+
+### Android local fixture results
+
+On a Redmi 12 5G running Android 15, an ARM64 debug build downloaded a local raster fixture. When the fixture server began returning HTTP 503, Linaw showed **Download stopped** at 24% and paused the native pack. The server recorded no additional requests during the observation interval. After the server recovered, **Resume download** finished the pack.
+
+With Wi-Fi off and airplane mode on, Linaw cold-started, rendered the cached fixture tiles inside the saved area, and showed the unsaved-area notice outside it. All three synthetic surveys remained visible in History. GeoJSON opened Android?s native share sheet in airplane mode. Removing the offline area left all three surveys in place. These checks used a local server and debug build. Production-provider checks, iOS, QGIS import, and release-build sign-off remain pending.
