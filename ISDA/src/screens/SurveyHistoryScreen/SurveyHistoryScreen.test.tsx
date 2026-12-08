@@ -199,6 +199,17 @@ describe('SurveyDetailScreen', () => {
     expect(text).toContain('never recalculated');
   });
 
+  test('the survey’s own readings come first, then the fish, with the caveat one tap away', async () => {
+    const tree = await render(<SurveyDetailScreen surveyId="s-1" source={fakeSource()} onClose={jest.fn()} />);
+    const text = textOf(tree);
+    expect(text.indexOf('Saved conditions')).toBeLessThan(text.indexOf('Saved recommendations'));
+    // The short lead shows; the rest waits behind it.
+    expect(text).toContain('A screening estimate, not a lab test.');
+    expect(text).not.toContain('Oxygen, pH and chemicals weren’t measured.');
+    await press(tree, 'A screening estimate, not a lab test.');
+    expect(textOf(tree)).toContain('Oxygen, pH and chemicals weren’t measured.');
+  });
+
   test('a restored survey shows the no-photo placeholder', async () => {
     const source = fakeSource({ detail: jest.fn(async () => detail({ photoUri: null, photoStatus: 'not_backed_up', restored: true })) });
     const tree = await render(<SurveyDetailScreen surveyId="s-1" source={source} onClose={jest.fn()} />);

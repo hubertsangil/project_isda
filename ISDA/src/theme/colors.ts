@@ -164,6 +164,11 @@ export const fixedColors = {
   brandRaised: 'rgba(255,255,255,0.14)',
   /** On the brand surface: the unfilled part of the onboarding progress. */
   brandTrack: 'rgba(255,255,255,0.30)',
+  /**
+   * The app icon's Lagoon field, the same in light and dark: the launch
+   * screen (native and its animated hand-off) matches the icon it opens from.
+   */
+  brandField: '#005A9C',
 } as const;
 
 /**

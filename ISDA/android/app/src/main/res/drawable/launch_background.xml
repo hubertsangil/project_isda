@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch window before Android 12: the icon's Lagoon field with the Linaw mark in the middle,
+     the picture the app's animated launch (src/components/LaunchSplash.tsx) starts from. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/brand_field" />
+    <item
+        android:drawable="@drawable/launch_mark"
+        android:gravity="center"
+        android:width="120dp"
+        android:height="120dp" />
+</layer-list>

@@ -12,8 +12,16 @@ import { FishIllustration } from './FishIllustration';
  */
 
 /** A band of water whose top edge is a gentle wave, from `top` down to `bottom`. */
-export function wavePath(width: number, top: number, bottom: number, amplitude: number, length: number, phase = 0): string {
-  let x = -phase;
+export function wavePath(
+  width: number,
+  top: number,
+  bottom: number,
+  amplitude: number,
+  length: number,
+  phase = 0,
+  x0 = 0,
+): string {
+  let x = x0 - phase;
   let d = `M${x} ${bottom} L${x} ${top}`;
   let up = true;
   while (x < width + length) {
@@ -23,6 +31,15 @@ export function wavePath(width: number, top: number, bottom: number, amplitude: 
     up = !up;
   }
   return `${d} L${x} ${bottom} Z`;
+}
+
+/** A rounded rectangle as path data, for clipping what's drawn on a screen to its corners. */
+export function roundedRectPath(x: number, y: number, w: number, h: number, r: number): string {
+  return (
+    `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} ` +
+    `A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} ` +
+    `A${r} ${r} 0 0 1 ${x + r} ${y} Z`
+  );
 }
 
 /** Short foam strokes on a wave crest. */
@@ -91,6 +108,8 @@ export function PhoneScene({ width, height, style }: { width: number; height: nu
   const sy = py + bezel;
   const sw = phoneW - bezel * 2;
   const sh = phoneH - bezel * 2;
+  const screenR = phoneW * 0.11;
+  const screen = roundedRectPath(sx, sy, sw, sh, screenR);
   // Reticle: four corner brackets in the middle of the screen.
   const r = sw * 0.62;
   const rx = sx + (sw - r) / 2;
@@ -114,13 +133,16 @@ export function PhoneScene({ width, height, style }: { width: number; height: nu
         <Path path={wavePath(width, height * 0.74, height, 7, 170, 0)} color={fixedColors.waterDeep} />
         <Group transform={[{ rotate: -0.12 }]} origin={{ x: width / 2, y: height / 2 }}>
           <RoundedRect x={px} y={py} width={phoneW} height={phoneH} r={phoneW * 0.16} color={fixedColors.ink} />
-          <RoundedRect x={sx} y={sy} width={sw} height={sh} r={phoneW * 0.11} color={fixedColors.waterMid} />
-          <Path path={wavePath(sx + sw, sy + sh * 0.18, sy + sh, 4, sw * 0.5, 0)} color={fixedColors.waterLight} opacity={0.5} />
-          {brackets.map(d => (
-            <Path key={d} path={d} style="stroke" strokeWidth={3} strokeCap="round" strokeJoin="round" color={fixedColors.white} />
-          ))}
-          <Circle cx={sx + sw / 2} cy={sy + sh * 0.86} r={sw * 0.13} color={colors.signal} />
-          <Circle cx={sx + sw / 2} cy={sy + sh * 0.86} r={sw * 0.13} style="stroke" strokeWidth={2} color={fixedColors.white} />
+          {/* Everything on the phone's screen stays inside the screen's corners, never over the bezel. */}
+          <Group clip={screen}>
+            <RoundedRect x={sx} y={sy} width={sw} height={sh} r={screenR} color={fixedColors.waterMid} />
+            <Path path={wavePath(sx + sw, sy + sh * 0.18, sy + sh, 4, sw * 0.5, 0, sx)} color={fixedColors.waterLight} opacity={0.5} />
+            {brackets.map(d => (
+              <Path key={d} path={d} style="stroke" strokeWidth={3} strokeCap="round" strokeJoin="round" color={fixedColors.white} />
+            ))}
+            <Circle cx={sx + sw / 2} cy={sy + sh * 0.86} r={sw * 0.13} color={colors.signal} />
+            <Circle cx={sx + sw / 2} cy={sy + sh * 0.86} r={sw * 0.13} style="stroke" strokeWidth={2} color={fixedColors.white} />
+          </Group>
         </Group>
       </Canvas>
     </View>

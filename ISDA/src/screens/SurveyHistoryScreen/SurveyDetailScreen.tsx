@@ -249,32 +249,6 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
         <RecordBadge state={recordState(survey.syncState)} />
       </View>
 
-      <Card padding="list">
-        <Text variant="headline" accessibilityRole="header" style={s.listHeading}>
-          Saved recommendations
-        </Text>
-        {allUnsuitable ? (
-          <Text variant="title2" style={s.allUnsuitable}>
-            None of the 5 species suit these conditions
-          </Text>
-        ) : null}
-        {survey.results.map((r, i) => (
-          <SpeciesRow
-            key={r.speciesId}
-            rank={r.rank}
-            name={r.name}
-            commonName={r.commonName !== r.name ? r.commonName : undefined}
-            score={r.score}
-            speciesId={r.speciesId}
-            limitingFactor={limitingFactor(r)}
-            bestMatch={r.rank === 1 && !allUnsuitable}
-            separator={i < survey.results.length - 1}
-          />
-        ))}
-      </Card>
-
-      <LimitationsNote tone="surface" />
-
       <Card>
         <Text variant="headline" accessibilityRole="header">
           Saved conditions
@@ -311,6 +285,34 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
           Scoring model {survey.hsiModelVersion} · Optical model {survey.opticsModelVersion} · Profiles {profileVersions}.
           Results are kept as they were saved and are never recalculated.
         </Text>
+      </Card>
+
+      <Card padding="list">
+        <Text variant="headline" accessibilityRole="header" style={s.listHeading}>
+          Saved recommendations
+        </Text>
+        {allUnsuitable ? (
+          <Text variant="title2" style={s.allUnsuitable}>
+            None of the 5 species suit these conditions
+          </Text>
+        ) : null}
+        {survey.results.map((r, i) => (
+          <SpeciesRow
+            key={r.speciesId}
+            rank={r.rank}
+            name={r.name}
+            commonName={r.commonName !== r.name ? r.commonName : undefined}
+            score={r.score}
+            speciesId={r.speciesId}
+            limitingFactor={limitingFactor(r)}
+            bestMatch={r.rank === 1 && !allUnsuitable}
+            separator={i < survey.results.length - 1}
+          />
+        ))}
+        {/* The caveat stays one tap away: the short lead shows, the rest opens in place. */}
+        <View style={s.caveat}>
+          <LimitationsNote tone="compact" />
+        </View>
       </Card>
 
       <Card>
@@ -373,6 +375,7 @@ const useStyles = createStyles(t => ({
   /** A list card's rows bring their own padding; its heading needs room above (6 + 12 = the 18 side inset). */
   listHeading: { paddingTop: space[12] },
   allUnsuitable: { paddingTop: space[8], paddingBottom: space[8] },
+  caveat: { paddingTop: space[4], paddingBottom: space[8] },
   notesBlock: { gap: space[12] },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
 }));

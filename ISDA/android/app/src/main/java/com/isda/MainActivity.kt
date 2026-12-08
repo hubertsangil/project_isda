@@ -27,6 +27,9 @@ class MainActivity : ReactActivity() {
    * would otherwise crash on screens that no longer exist.
    */
   override fun onCreate(savedInstanceState: Bundle?) {
+    // Leave the launch theme (Lagoon and the mark): from here React draws the
+    // same picture and animates it, then the paper ground shows behind screens.
+    setTheme(R.style.AppTheme)
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
     super.onCreate(savedInstanceState)
   }

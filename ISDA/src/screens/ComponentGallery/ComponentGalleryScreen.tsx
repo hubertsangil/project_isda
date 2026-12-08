@@ -38,6 +38,8 @@ import {
   StatTile,
   Stepper,
   SuitabilityGlyph,
+  PhotoPin,
+  PhotoStack,
   Text,
   TextField,
   WaterScene,
@@ -298,6 +300,21 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
               />
             ))}
           </Card>
+        </Section>
+
+        <Section title="Map pins">
+          <View style={s.inline}>
+            <PhotoPin photo={null} species={SPECIES_IDS.slice(0, 1)} cls="highly" accessibilityLabel="One suitable fish" />
+            <PhotoPin photo={null} species={SPECIES_IDS.slice(0, 2)} cls="moderately" selected accessibilityLabel="Two fish, selected" />
+            <PhotoPin photo={null} species={SPECIES_IDS.slice(0, 4)} cls="marginally" accessibilityLabel="Four fish" />
+            <PhotoPin photo={null} species={[]} cls="unsuitable" accessibilityLabel="None suit" />
+            <PhotoPin photo={null} species={[]} cls={null} accessibilityLabel="No result stored" />
+          </View>
+          <View style={s.inline}>
+            <PhotoStack photos={[null, null]} count={2} accessibilityLabel="2 surveys here" />
+            <PhotoStack photos={[null, null, null]} count={12} accessibilityLabel="12 surveys here" />
+            <PhotoStack photos={[null, null, null]} count={140} accessibilityLabel="140 surveys here" />
+          </View>
         </Section>
 
         <LimitationsNote />

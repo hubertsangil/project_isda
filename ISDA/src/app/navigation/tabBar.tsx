@@ -11,7 +11,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useNavigationState, useRoute } from '@react-navigation/native';
-import { Animated, Platform, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Platform, View, type ScrollViewProps, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Reads the tab screen's own native safe area, which includes the glass tab
 // bar. react-native-safe-area-context's SafeAreaView reads the app root's
@@ -96,6 +96,20 @@ export function AboveTabBar({ children, style }: { children: React.ReactNode; st
 }
 
 /**
+ * Room for the tab bar at the bottom of something that runs to the screen's
+ * bottom edge behind it (the Map's filter sheet): the glass bar's own safe
+ * area on iOS 26+, the floating bar and its gap elsewhere.
+ */
+export function TabBarSpacer({ onLayout }: { onLayout?: ViewProps['onLayout'] }) {
+  const s = useStyles();
+  const insets = useSafeAreaInsets();
+  if (USE_NATIVE_TABS) {
+    return <ScreenSafeAreaView edges={{ bottom: true }} pointerEvents="none" style={s.spacer} onLayout={onLayout} />;
+  }
+  return <View pointerEvents="none" style={{ height: floatingBarSpace(insets.bottom) }} onLayout={onLayout} />;
+}
+
+/**
  * A native tab's enter: it fades in when it gains focus. The system bar has
  * no transition of its own, and tabs never slide. Hidden while another tab is
  * selected, so coming back starts from clear. Under Reduce Motion it appears at once.
@@ -125,4 +139,5 @@ const useStyles = createStyles(() => ({
   anchor: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   // The screens SafeAreaView defaults to flex: 1; the anchor sizes to its content.
   nativeAnchor: { flex: 0, paddingBottom: space[12] },
+  spacer: { flex: 0 },
 }));

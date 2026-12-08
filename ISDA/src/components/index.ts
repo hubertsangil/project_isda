@@ -29,6 +29,8 @@ export { Banner } from './Banner';
 export { LimitationsNote } from './LimitationsNote';
 export { AssumedChip } from './AssumedChip';
 export { SuitabilityGlyph } from './SuitabilityGlyph';
+export { PhotoPin } from './PhotoPin';
+export { PhotoStack } from './PhotoStack';
 export { ScoreBar, ScoreValue } from './ScoreBar';
 export { SpeciesRow, type SpeciesResult } from './SpeciesRow';
 export { Material, ActionBar, type MaterialKind } from './Material';

@@ -17,9 +17,21 @@ export interface SurveyMapPoint {
   hasPhoto: boolean;
   photoUri: string | null;
   /** Rank 1 as saved. Null only for a row without results. */
-  top: { name: string; suitability: string; score: number } | null;
+  top: { speciesId: string; name: string; suitability: string; score: number } | null;
+  /**
+   * Every species saved as suitable (any class but unsuitable), best first.
+   * Drives the pin's fish bubbles, the species filter and the preview list.
+   */
+  suitable: SuitableSpecies[];
   /** Every species was saved as unsuitable: never shown as a recommendation. */
   allUnsuitable: boolean;
+}
+
+export interface SuitableSpecies {
+  speciesId: string;
+  name: string;
+  suitability: string;
+  score: number;
 }
 
 export async function listSurveyMapPoints(
@@ -30,7 +42,7 @@ export async function listSurveyMapPoints(
   const { rows } = await db.execute(
     `SELECT s.survey_id, s.captured_at, s.latitude, s.longitude, s.gps_accuracy_m,
             s.water_body_type, s.photo_status, s.photo_uri,
-            p.local_name, p.common_name, r.suitability_class, r.hsi_score,
+            r.species_id, p.local_name, p.common_name, r.suitability_class, r.hsi_score,
             (SELECT COUNT(*) FROM survey_recommendations AS u
               WHERE u.survey_id = s.survey_id AND u.suitability_class != 'unsuitable') AS suitable_count
      FROM surveys AS s
@@ -41,6 +53,30 @@ export async function listSurveyMapPoints(
      ORDER BY s.captured_at DESC, s.survey_id ASC`,
     [activeOwnerUid],
   );
+  // One query for every suitable result of this account, grouped below, so the
+  // map never asks per survey.
+  const ranked = await db.execute(
+    `SELECT r.survey_id, r.species_id, p.local_name, p.common_name, r.suitability_class, r.hsi_score
+     FROM survey_recommendations AS r
+     JOIN surveys AS s ON s.survey_id = r.survey_id
+     LEFT JOIN species_profiles AS p
+       ON p.species_id = r.species_id AND p.profile_version = r.profile_version
+     WHERE s.owner_uid = ? AND r.suitability_class != 'unsuitable'
+     ORDER BY r.survey_id ASC, r.rank ASC`,
+    [activeOwnerUid],
+  );
+  const suitableBySurvey = new Map<string, SuitableSpecies[]>();
+  for (const row of ranked.rows) {
+    const id = String(row.survey_id);
+    const list = suitableBySurvey.get(id) ?? [];
+    list.push({
+      speciesId: String(row.species_id),
+      name: String(row.local_name || row.common_name || row.species_id),
+      suitability: String(row.suitability_class),
+      score: Number(row.hsi_score),
+    });
+    suitableBySurvey.set(id, list);
+  }
   return rows
     .map(row => {
       const photoUri = typeof row.photo_uri === 'string' && row.photo_uri ? row.photo_uri : null;
@@ -57,10 +93,12 @@ export async function listSurveyMapPoints(
           row.suitability_class == null
             ? null
             : {
+                speciesId: String(row.species_id),
                 name: String(row.local_name || row.common_name),
                 suitability: String(row.suitability_class),
                 score: Number(row.hsi_score),
               },
+        suitable: suitableBySurvey.get(String(row.survey_id)) ?? [],
         allUnsuitable: row.suitability_class != null && Number(row.suitable_count) === 0,
       };
     })

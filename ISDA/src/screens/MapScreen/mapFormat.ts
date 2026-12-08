@@ -33,7 +33,49 @@ export function markerSubtitle(point: SurveyMapPoint, now?: Date): string {
   return `${formatCapturedAt(point.capturedAt, now)}${accuracy}`;
 }
 
-/** The marker's screen-reader label: place, time, result and photo availability. */
+/** "A, B and C" */
+function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * The other suitable fish after the best match, in words: "Also suits Bangus
+ * and Hito." The pin shows them as bubbles; this is what a screen reader hears.
+ */
+export function alsoSuits(point: SurveyMapPoint): string | null {
+  if (point.allUnsuitable) return null;
+  const rest = point.suitable.filter(sp => sp.speciesId !== point.top?.speciesId).map(sp => sp.name);
+  return rest.length > 0 ? `Also suits ${joinNames(rest)}` : null;
+}
+
+/** The pin's screen-reader label: place, time, result, the other suitable fish and photo availability. */
 export function markerLabel(point: SurveyMapPoint, now?: Date): string {
-  return `${markerTitle(point)}, ${markerSubtitle(point, now)}. ${markerResult(point)}.${point.hasPhoto ? '' : ' Photo not available.'}`;
+  const more = alsoSuits(point);
+  return `${markerTitle(point)}, ${markerSubtitle(point, now)}. ${markerResult(point)}.${more ? ` ${more}.` : ''}${
+    point.hasPhoto ? '' : ' Photo not available.'
+  }`;
+}
+
+/**
+ * A cluster's screen-reader label: how many surveys, then how many of each
+ * class in words, best first. "12 surveys here. 5 highly suitable,
+ * 3 marginally suitable, 4 none suit."
+ */
+export function clusterLabel(points: readonly SurveyMapPoint[]): string {
+  const order: (SuitabilityClass | null)[] = ['highly', 'moderately', 'marginally', 'unsuitable', null];
+  const counts = new Map<SuitabilityClass | null, number>();
+  for (const p of points) {
+    const cls = markerClass(p);
+    counts.set(cls, (counts.get(cls) ?? 0) + 1);
+  }
+  const parts = order
+    .filter(cls => counts.has(cls))
+    .map(cls => {
+      const n = counts.get(cls)!;
+      if (cls === 'unsuitable') return `${n} none suit`;
+      if (cls === null) return `${n} without a result`;
+      return `${n} ${suitability[cls].label.toLowerCase()}`;
+    });
+  return `${points.length} surveys here. ${parts.join(', ')}.`;
 }

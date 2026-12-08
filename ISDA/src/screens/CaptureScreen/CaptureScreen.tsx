@@ -89,7 +89,6 @@ const SKY_OPTIONS: ReadonlyArray<{ value: Illumination; label: string }> = [
   { value: 'overcast', label: 'Overcast' },
 ];
 
-const CAPTURE_TIPS = 'Sun behind you · Tilt phone down · Only water in the frame · Stand back from the edge';
 const NO_GEOMETRY: PreviewGeometry = { preview: { width: 0, height: 0 }, reticle: null };
 
 function locationProblemOf(access: LocationAccess, gps: GpsState): LocationProblem {
@@ -366,11 +365,12 @@ function CameraView({
     });
   };
 
+  // Only something to act on: the habits themselves are one tap away in Photo tips.
   const hint = captureFailed
     ? 'The photo didn’t save. Tap the shutter to take it again.'
     : problem
     ? CAMERA_HINTS[problem]
-    : CAPTURE_TIPS;
+    : null;
 
   return (
     <View style={cameraStyles.screen} onLayout={e => report('screen', e.nativeEvent.layout)}>
@@ -402,14 +402,22 @@ function CameraView({
         )}
       </View>
 
-      <View style={cameraStyles.hint}>
-        <CameraHint icon={captureFailed || problem ? 'warning' : 'info'}>{hint}</CameraHint>
-      </View>
+      {hint ? (
+        <View style={cameraStyles.hint}>
+          <CameraHint icon="warning">{hint}</CameraHint>
+        </View>
+      ) : null}
 
       <Material kind="dark" style={[cameraStyles.bottom, { paddingBottom: Math.max(insets.bottom, space[16]) }]}>
         <View style={cameraStyles.side}>
           {onPhotoTips ? (
-            <Button label="Photo tips" variant="plain" tone="onDark" icon="info" fit onPress={onPhotoTips} />
+            // A round control with a short caption, centred in its own column, clear of the shutter.
+            <View style={cameraStyles.sideControl}>
+              <CameraIconButton icon="info" accessibilityLabel="Photo tips" onPress={onPhotoTips} />
+              <Text variant="footnote" weight="600" tint={fixedColors.white} accessibilityElementsHidden importantForAccessibility="no">
+                Tips
+              </Text>
+            </View>
           ) : null}
         </View>
         <Shutter busy={capturing || !hasDevice} onPress={onShutter} />
@@ -437,7 +445,8 @@ const cameraStyles = StyleSheet.create({
     paddingTop: space[16],
     paddingHorizontal: space.gutter,
   },
-  side: { flex: 1, alignItems: 'flex-start' },
+  side: { flex: 1, alignItems: 'center' },
+  sideControl: { alignItems: 'center', gap: space[4] },
 });
 
 /* ------------------------------------------------------- permission state */

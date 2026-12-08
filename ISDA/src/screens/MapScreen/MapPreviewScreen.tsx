@@ -1,18 +1,18 @@
 /**
  * Map marker preview (#95, docs/screens 09 · Map "Preview card"), shown as a
  * Linaw sheet (components/Sheet). The saved result in words beside its glyph, the score only
- * for a positive match, whether the photo is on this phone, the coordinates, and
+ * for a positive match, every suitable fish (best first, each with its class in words), whether the photo is on this phone, the coordinates, and
  * View survey, which pushes Survey detail.
  */
 
 import React, { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, SuitabilityGlyph, Text } from '../../components';
-import { createStyles, radius, shape, space, touch } from '../../theme';
+import { Button, FishTile, Icon, SuitabilityGlyph, Text } from '../../components';
+import { createStyles, hairline, radius, shape, space, suitability, touch } from '../../theme';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
 import type { SurveyMapPoint } from '../../services/map/surveyMapPoints';
-import { formatCoordinate } from '../SurveyHistoryScreen/historyFormat';
+import { formatCoordinate, isSuitabilityClass } from '../SurveyHistoryScreen/historyFormat';
 import { markerClass, markerResult, markerScore, markerSubtitle, markerTitle } from './mapFormat';
 
 interface Props {
@@ -70,6 +70,31 @@ export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactEle
           </Text>
         </View>
       </View>
+      {point.suitable.length > 1 ? (
+        <View style={s.fish} accessibilityRole="list" accessibilityLabel="Suitable fish">
+          {point.suitable.map((sp, i) => (
+            <View
+              key={sp.speciesId}
+              style={[s.fishRow, i < point.suitable.length - 1 ? s.rule : null]}
+              accessible
+              accessibilityLabel={`${sp.name}, ${isSuitabilityClass(sp.suitability) ? suitability[sp.suitability].label : sp.suitability}`}
+            >
+              <FishTile species={sp.speciesId} size={40} />
+              <Text variant="headline" style={s.flex}>
+                {sp.name}
+              </Text>
+              {isSuitabilityClass(sp.suitability) ? (
+                <>
+                  <SuitabilityGlyph cls={sp.suitability} size={24} />
+                  <Text variant="subhead" weight="400" color="slate">
+                    {suitability[sp.suitability].label}
+                  </Text>
+                </>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
       <Button label="View survey" variant="secondary" onPress={onViewSurvey} />
     </View>
   );
@@ -92,4 +117,7 @@ const useStyles = createStyles(t => ({
   text: { flex: 1, gap: space[4] },
   result: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingTop: space[4] },
   flex: { flex: 1 },
+  fish: { borderRadius: radius.card, ...shape.continuous, backgroundColor: t.colors.card, paddingHorizontal: space[12] },
+  fishRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: touch.primary, paddingVertical: space[8] },
+  rule: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
 }));

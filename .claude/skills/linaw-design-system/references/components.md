@@ -11,6 +11,8 @@ Every component lives in `ISDA/src/components/` and is exported from `src/compon
 - FieldGroup, SegmentedControl, SourceChoice, Stepper, TextField
 - GpsChip, Camera chrome
 - RecordBadge, Banner, LimitationsNote, AssumedChip
+- PhotoPin (map)
+- PhotoStack (map)
 - SuitabilityGlyph, ScoreBar, SpeciesRow
 - Material / ActionBar, EmptyState, Skeleton, Icon
 - Composing screens
@@ -55,9 +57,11 @@ A round button with only an icon. `accessibilityLabel` is required.
 - Home's header uses `help` (How Linaw works) and `user` (Settings). A fish's page pins a `chevronLeft` Back.
 
 ## Chip / ChipRow
-A filter chip. In the kit for filtering lists (planned first use: History by water body); no screen uses it yet.
+A filter chip. First used by the Map's filter card (in a `ChipRow` under the card's pill tabs); History by water body is planned.
 - Pill, min height 44, padding 16, gap 8, `callout`. Unselected: white (`card`), weight 500, optional 18 icon. Selected: ink fill (`primary`), a check icon, weight 600, so it never rests on colour. Optional `count` in tabular 400 (slate, or `onPrimary` when selected).
 - Selecting fires `haptics.selection()`. Pressed (unselected): `pressed` fill.
+- `leading`: a picture that stays beside the label selected or not (the Map's filters: a suitability glyph, a fish circle). Decorative; the label carries the meaning.
+- In dark mode an unselected chip has a hairline edge, since sheets use the card colour there too.
 - `ChipRow` scrolls sideways with the 20 gutter inside it, gap 8.
 
 ## Card
@@ -162,8 +166,9 @@ Pill, 32 tall (not interactive), padding 10, gap 6, a 16 icon, `subhead`. Each s
 - Radius 16, padding 16, gap 10. Fades in with an 8 pt rise over 200 ms (fade only under Reduce Motion). `accessibilityRole="alert"`, live region.
 
 ## LimitationsNote
-- Inline under every result list; never collapsed or behind a link. An info icon, then `body` ink text with the not-measured clause in 600.
-- `tone="plain"`: on the page, padding 20/20/24. `tone="surface"`: a sunken card, radius 24, padding 20 (Fish tab, a fish's page, Survey detail).
+- Inline under every fresh result list (Results, the Fish tab, a fish's page); never collapsed there. An info icon, then `body` ink text with the not-measured clause in 600.
+- `tone="plain"`: on the page, padding 20/20/24. `tone="surface"`: a sunken card, radius 24, padding 20 (Fish tab, a fish's page).
+- `tone="compact"`: a saved survey, where the readings lead. An ⓘ and the short lead ("A screening estimate, not a lab test.") in `subhead` slate on a 44-tall button with a chevron; a tap opens the rest in place (`expanded` state). It sits at the end of Survey detail's recommendations card.
 
 ## AssumedChip
 An ink 1.5 outline, radius 8, 32 tall, padding 10, gap 6: "ASSUMED" in `caption` + the value in `subhead` 500 tabular. An outline, never a fill: it's a label, not a button.
@@ -179,6 +184,14 @@ Fixed lanes so columns line up across all five rows: rank 12 · lead · content 
 - **Compact** (ranks 3–5): title in `headline`, then "Marginally suitable · cloudiness"; the score lane at the right.
 - Rows sit in a `Card padding="list"`, with hairlines between rows only: pass `separator` on every row but the last. Pressable rows highlight with `pressed`; they don't scale. One accessibility element per row: rank, species, class, score, limiting factor.
 
+## PhotoPin
+The Map's survey pin (09 · Map, after `docs/brand/inspo/`). `<PhotoPin photo species cls selected? tip? accessibilityLabel accessibilityHint? onAccessibilityTap?>` inside a MapLibre `Marker` with `anchor="bottom"`; geometry is the `pin` token group in `layout.ts`. The frame and tip are one Skia shape with one shadow (`PinShape`/`PinSilhouette` in `pinParts.tsx`, outline from `pinShape.ts`); the photo sits on it unframed. Never draw a pin's frame and tip as separate shapes. `silhouette={false}` keeps the room but draws no frame: a fanned-out pin (`screens/MapScreen/FannedPin`) draws frame and tail itself (`pinTailPath`): the tail leaves from the middle of the side facing the spot, never a corner, and curves to a hub on the spot (`pin.stemBase`, `pin.stemNeck`, `pin.hub`, `pin.spot`).
+- A 56 card-coloured square (radius 16, 4 frame) holding the photo at radius 12, or a camera icon on `surface`; a pointed tip (16 × 10, Skia) under it. The pin is laid out symmetrically, so the tip is the anchor.
+- Fish bubbles: 28 `FishTile` circles with a 2 card ring on the top edge, best first, overlapping by 10; past `pin.maxBubbles` (2), a "+N" disc in `primary`. Decorative: the label names the fish.
+- The class glyph in a 28 card disc on the bottom-left corner; `info` when no result is stored. Never colour alone.
+- `selected`: Lagoon frame and tip.
+- One accessible element: "Pond, Today 9:41 AM · ±9 m. Tilapia · Highly suitable. Also suits Bangus and Carp." (`markerLabel` in `MapScreen/mapFormat.ts`).
+
 ## Material / ActionBar
 - `<Material kind="bar|float|dark" bottomInset? edge?>`: the theme's material fill. `bar` is 94% paper (action bars), `float` is 94% white, or `card` in dark (map chrome, History's export bar), and `dark` is the camera material. No blur is installed. Under Reduce Transparency, or with `edge` (Increase Contrast, which also draws a 1 pt ink top edge), every kind is solid: `bg`, `card`, or the solid dark material.
 - `ActionBar`: `Material kind="bar"` with padding 12 top and 20 sides plus the bottom safe area; an optional `fit` secondary and the one primary, gap 10; optional status `above` the buttons.
@@ -191,7 +204,7 @@ Optional icon (44, Lagoon) in a 96 `accentSoft` circle; `title2` title; `body` s
 
 ## Icon
 `<Icon name size color|tint strokeWidth?>`: stroked 24-grid paths drawn with Skia, round caps and joins, default stroke 1.8.
-Names: `check`, `checkCircle`, `close`, `plus`, `minus`, `chevronLeft`, `chevronRight`, `chevronDown`, `arrowLeft`, `arrowRight`, `info`, `warning`, `help`, `phone`, `clock`, `history`, `calendar`, `cloud`, `cloudCheck`, `cloudOff`, `wifiOff`, `location`, `locate`, `map`, `layers`, `legend`, `camera`, `cameraWater`, `image`, `frame`, `tilt`, `standBack`, `sun`, `notMeasured`, `species`, `fish`, `home`, `user`, `settings`, `sliders`, `search`, `folder`, `download`, `share`, `thermometer`, `droplet`, `waves`, `ruler`, `scale`, `name`, `note`, `pencil`, `trash`, `refresh`, `book`, `shield`, `lock`, `signOut`.
+Names: `star` (the Map's default area), `check`, `checkCircle`, `close`, `plus`, `minus`, `chevronLeft`, `chevronRight`, `chevronDown`, `arrowLeft`, `arrowRight`, `info`, `warning`, `help`, `phone`, `clock`, `history`, `calendar`, `cloud`, `cloudCheck`, `cloudOff`, `wifiOff`, `location`, `locate`, `map`, `layers`, `legend`, `camera`, `cameraWater`, `image`, `frame`, `tilt`, `standBack`, `sun`, `notMeasured`, `species`, `fish`, `home`, `user`, `settings`, `sliders`, `search`, `folder`, `download`, `share`, `thermometer`, `droplet`, `waves`, `ruler`, `scale`, `name`, `note`, `pencil`, `trash`, `refresh`, `book`, `shield`, `lock`, `signOut`.
 New icons go on the 24 grid with stroke 1.8 and round joins. No emoji in chrome, ever.
 
 ## Composing screens
@@ -202,3 +215,17 @@ New icons go on the 24 grid with stroke 1.8 and round joins. No emoji in chrome,
 - **Bottom actions:** `ActionBar` with one primary. On a tab screen, pin floating controls with `AboveTabBar` instead.
 - **The Results order** (as built) is fixed: `largeTitle` "Assessment results", the record badge, the all-unsuitable banner or the tie note, the species list in a card, "Conditions and provenance" (Assumed where relevant), the limitations note, then the action bar (New survey · **Done**). The survey is already saved by then: **Save and score** on Conditions does both.
 - **All unsuitable:** a warning banner "No suitable species" replaces the ranking emphasis, and no row is Best match. Survey detail and the map word the same case "None of the 5 species suit these conditions".
+
+## PhotoStack
+The Map's cluster (09 · Map): pins that would overlap at this zoom. `<PhotoStack photos count accessibilityLabel accessibilityHint? onAccessibilityTap?>` inside a MapLibre `Marker` with `anchor="bottom"`. Shares the frame, photo and tip with PhotoPin (`pinParts.tsx`), so a stack and a pin line up on the map.
+- Up to `pin.stackPhotos` (3) photos, newest in front; the two behind shift `pin.stackOffset` and tilt `pin.stackTilt` degrees either way.
+- The count sits in an ink (`primary`) disc with a card ring on the top corner, tabular, "99+" past 99. No glyph or fish: the label (`clusterLabel`) says the count and the classes in words.
+- Tapping zooms in until every pin in it stands alone (`clusterZoom`); pins at the same spot fan out instead (`fanOffsets`).
+
+## Map filter sheet
+`screens/MapScreen/MapFilterCard.tsx`. Always up, full width, from the bottom edge behind the tab bar (`TabBarSpacer` from `app/navigation/tabBar` pads its content above the bar), `float` material, `radius.hero` on top, `elevation.sheet`.
+- Head: a 32×4 grabber, **Filters** in `title2` weight 700 with the summary ("12 of 30 surveys" / "All surveys") in `subhead` slate, and **Clear filters** when any are on.
+- Three detents in the `mapFilters.ts` store (`useFilterCard().detent`, `stepDetent`): `closed` (head), `peek` (plus Suitability, the legend; the default), `open` (Suitability, Suits this fish, Water body). Chips wrap (`flexWrap`, gap 8); no `ChipRow`, no tabs. Past 75% of the screen the body scrolls.
+- Drag the head (PanResponder capture on vertical moves, so taps still reach the title and Clear), or tap it: closed→peek→open→peek. Release picks the detent from `projectRelease`, springs with `motion.sheetRelease`, fires `haptics.selection()`. Reduce Motion: a short timing.
+- Groups below the current height fade with the drag and are hidden from VoiceOver and touch. The head button carries `expand`/`collapse` accessibility actions ("Show more filters", "Show fewer filters").
+- `above`: content riding on the sheet's top edge (the map's attribution, a banner). `onRestHeight` gives the map its framing padding.

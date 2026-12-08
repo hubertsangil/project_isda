@@ -38,6 +38,14 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
    
   }
 
+  /// Between the launch screen and React's first frame, show the launch
+  /// screen's Lagoon field, not systemBackground (black in dark mode). The
+  /// app's animated launch (LaunchSplash) draws over it from the first frame.
+  override func customize(_ rootView: RCTRootView) {
+    super.customize(rootView)
+    rootView.backgroundColor = UIColor(red: 0, green: 90 / 255, blue: 156 / 255, alpha: 1)
+  }
+
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     RCTLinkingManager.scene(scene, openURLContexts: URLContexts)
   }
