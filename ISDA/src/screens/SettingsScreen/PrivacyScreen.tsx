@@ -1,5 +1,5 @@
 /**
- * PrivacyScreen - Settings → About → "Your data and privacy", as a form sheet
+ * PrivacyScreen - Settings → About → "Your data and privacy", as a Linaw sheet
  * (#97). What Linaw collects, where it is kept, what it can't measure, and
  * what it can't do for a lost phone. Copy is DATA_POLICY §6.1, §6.4 and §6.7
  * (draft, pending team review P-3). Reachable whether or not backup is on.
@@ -57,7 +57,7 @@ export const PrivacyScreen = ({ onDone }: { onDone: () => void }): React.ReactEl
   const s = useStyles();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={s.sheet} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space[16] }]}>
+    <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space[16] }]}>
       <View style={s.section}>
         <Text variant="title2" accessibilityRole="header">
           Your data and privacy
@@ -96,8 +96,7 @@ export const PrivacyScreen = ({ onDone }: { onDone: () => void }): React.ReactEl
   );
 };
 
-const useStyles = createStyles(t => ({
-  sheet: { backgroundColor: t.colors.bg },
+const useStyles = createStyles(() => ({
   content: { gap: space[24], paddingHorizontal: space[24], paddingTop: space[24] },
   section: { gap: space[8] },
 }));

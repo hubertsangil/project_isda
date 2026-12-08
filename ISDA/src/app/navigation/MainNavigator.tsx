@@ -8,10 +8,11 @@
  *
  * Settings, a fish's page and a survey push over the tabs; the guide and the
  * assessment are full-screen modals; Photo tips, What Linaw can't measure,
- * Your data and privacy and the map preview are form sheets.
+ * Your data and privacy and the map preview are Linaw's own edge-to-edge
+ * sheets (components/Sheet), shown as transparent modals.
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
@@ -20,6 +21,7 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { useNavigation, type NavigationProp, type NavigatorScreenParams } from '@react-navigation/native';
+import { Sheet, type SheetHandle } from '../../components';
 import { AssessmentFlowScreen } from '../../screens/AssessmentFlow/AssessmentFlowScreen';
 import { SpeciesScreen } from '../../screens/SpeciesScreen/SpeciesScreen';
 import { FishDetailScreen } from '../../screens/SpeciesScreen/FishDetailScreen';
@@ -37,7 +39,7 @@ import { MapPreviewScreen } from '../../screens/MapScreen/MapPreviewScreen';
 import { OfflineAreasScreen } from '../../screens/MapScreen/OfflineAreasScreen';
 import { useSavedAreasSummary } from '../../screens/MapScreen/useSavedAreasSummary';
 import type { SurveyMapPoint } from '../../services/map/surveyMapPoints';
-import { createStyles, haptics, radius, useTheme } from '../../theme';
+import { createStyles, haptics, useTheme } from '../../theme';
 import { useAuthState } from '../auth/AuthProvider';
 import { FloatingTabBar, TAB_META } from './FloatingTabBar';
 import { PROMINENT_CAPTURE, USE_NATIVE_TABS } from './tabBar';
@@ -248,16 +250,70 @@ const GuideRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'G
   <OnboardingScreen mode="guide" onDone={() => navigation.goBack()} />
 );
 
+/**
+ * A route shown in Linaw's Sheet. However the route goes (Done, backdrop,
+ * fling, Back), the sheet slides away first and the route goes after.
+ * `close(then)` does the same and runs `then` once the sheet is gone, for a
+ * sheet that leads somewhere else.
+ */
+function SheetRoute({
+  navigation,
+  label,
+  children,
+}: {
+  navigation: NavigationProp<AppStackParamList>;
+  label: string;
+  children: (close: (then?: () => void) => void) => React.ReactNode;
+}) {
+  const sheet = useRef<SheetHandle>(null);
+  const leaving = useRef(false);
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', e => {
+        if (leaving.current || !sheet.current) return;
+        e.preventDefault();
+        leaving.current = true;
+        sheet.current.close(() => navigation.dispatch(e.data.action));
+      }),
+    [navigation],
+  );
+  const close = (then?: () => void) => {
+    if (!then) {
+      navigation.goBack();
+      return;
+    }
+    if (leaving.current) return;
+    leaving.current = true;
+    const leave = () => {
+      navigation.goBack();
+      then();
+    };
+    if (sheet.current) sheet.current.close(leave);
+    else leave();
+  };
+  return (
+    <Sheet ref={sheet} onRequestClose={() => close()} accessibilityLabel={label}>
+      {children(close)}
+    </Sheet>
+  );
+}
+
 const PhotoTipsRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'PhotoTips'>) => (
-  <PhotoTipsScreen onDone={() => navigation.goBack()} />
+  <SheetRoute navigation={navigation} label="Photo tips">
+    {close => <PhotoTipsScreen onDone={() => close()} />}
+  </SheetRoute>
 );
 
 const CantMeasureRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'CantMeasure'>) => (
-  <CantMeasureScreen onDone={() => navigation.goBack()} />
+  <SheetRoute navigation={navigation} label="What Linaw can’t measure">
+    {close => <CantMeasureScreen onDone={() => close()} />}
+  </SheetRoute>
 );
 
 const PrivacyRoute = ({ navigation }: NativeStackScreenProps<AppStackParamList, 'Privacy'>) => (
-  <PrivacyScreen onDone={() => navigation.goBack()} />
+  <SheetRoute navigation={navigation} label="Your data and privacy">
+    {close => <PrivacyScreen onDone={() => close()} />}
+  </SheetRoute>
 );
 
 const SurveyDetailRoute = ({ navigation, route }: NativeStackScreenProps<AppStackParamList, 'SurveyDetail'>) => (
@@ -265,14 +321,15 @@ const SurveyDetailRoute = ({ navigation, route }: NativeStackScreenProps<AppStac
 );
 
 const MapPreviewRoute = ({ navigation, route }: NativeStackScreenProps<AppStackParamList, 'MapPreview'>) => (
-  <MapPreviewScreen
-    point={route.params.point}
-    onViewSurvey={() => {
-      // The sheet closes first, then Survey detail pushes over the tabs.
-      navigation.goBack();
-      navigation.navigate('SurveyDetail', { surveyId: route.params.point.id });
-    }}
-  />
+  <SheetRoute navigation={navigation} label="Survey">
+    {close => (
+      <MapPreviewScreen
+        point={route.params.point}
+        // The sheet closes first, then Survey detail pushes over the tabs.
+        onViewSurvey={() => close(() => navigation.navigate('SurveyDetail', { surveyId: route.params.point.id }))}
+      />
+    )}
+  </SheetRoute>
 );
 
 const SavedAreasRoute = () => <OfflineAreasScreen />;
@@ -284,11 +341,12 @@ const SignInAgainRoute = ({ navigation }: NativeStackScreenProps<AppStackParamLi
   return <AuthScreen reauthEmail={email} onDone={() => navigation.goBack()} />;
 };
 
+/** Sheets draw their own backdrop and slide; the route only stacks them transparently. */
 const SHEET = {
-  presentation: 'formSheet',
-  sheetAllowedDetents: 'fitToContents',
-  sheetGrabberVisible: true,
-  sheetCornerRadius: radius.hero,
+  presentation: 'transparentModal',
+  animation: 'none',
+  gestureEnabled: false,
+  contentStyle: { backgroundColor: 'transparent' },
 } as const;
 
 export const MainNavigator = (): React.ReactElement => {

@@ -1,12 +1,13 @@
 /**
  * Map marker preview (#95, docs/screens 09 · Map "Preview card"), shown as a
- * native form sheet. The saved result in words beside its glyph, the score only
+ * Linaw sheet (components/Sheet). The saved result in words beside its glyph, the score only
  * for a positive match, whether the photo is on this phone, the coordinates, and
  * View survey, which pushes Survey detail.
  */
 
 import React, { useState } from 'react';
 import { Image, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, SuitabilityGlyph, Text } from '../../components';
 import { createStyles, radius, shape, space, touch } from '../../theme';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
@@ -21,12 +22,14 @@ interface Props {
 
 export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactElement {
   const s = useStyles();
+  // The sheet runs to the screen's bottom edge; keep View survey above the home indicator.
+  const { bottom } = useSafeAreaInsets();
   const [photoFailed, setPhotoFailed] = useState(false);
   const showPhoto = point.hasPhoto && point.photoUri !== null && !photoFailed;
   const cls = markerClass(point);
   const score = markerScore(point);
   return (
-    <View style={s.sheet}>
+    <View style={[s.sheet, { paddingBottom: bottom + space[16] }]}>
       <View style={s.row}>
         <View style={s.thumb}>
           {showPhoto ? (
@@ -73,7 +76,7 @@ export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactEle
 }
 
 const useStyles = createStyles(t => ({
-  sheet: { gap: space[16], paddingHorizontal: space.gutter, paddingTop: space[24], paddingBottom: space[32], backgroundColor: t.colors.bg },
+  sheet: { gap: space[16], paddingHorizontal: space.gutter, paddingTop: space[24] },
   row: { flexDirection: 'row', gap: space[12] },
   thumb: {
     width: touch.primary,
