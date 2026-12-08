@@ -11,5 +11,8 @@ import 'react-native-url-polyfill/auto';
 import { AppRegistry } from 'react-native';
 import App from './App';
 import { name as appName } from './app.json';
+import { installNativeHaptics } from './src/theme/nativeHaptics';
+
+installNativeHaptics();
 
 AppRegistry.registerComponent(appName, () => App);
