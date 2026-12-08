@@ -98,7 +98,8 @@ test('exports three selected surveys as an RFC 7946 FeatureCollection in longitu
   const source = createSurveyHistorySource(await getDatabase(), A);
 
   const file = await writeSurveyExport(source, FIXTURES.map(f => surveyId(f.n)), new Date(2026, 11, 7, 9, 41));
-  expect(file).toEqual({ path: `${EXPORT_DIR}/linaw-surveys-2026-12-07-0941.geojson`, name: 'linaw-surveys-2026-12-07-0941.geojson', count: 3 });
+  expect(file.name).toMatch(/^linaw-surveys-2026-12-07-0941-[0-9a-f-]{36}\.geojson$/);
+  expect(file).toMatchObject({ path: `${EXPORT_DIR}/${file.name}`, count: 3 });
 
   const raw = fs.__files.get(file.path)!.content;
   const json = JSON.parse(raw);
@@ -158,4 +159,15 @@ test('a cancelled share keeps the file and every survey', async () => {
   );
   expect(fs.__files.has(file.path)).toBe(true);
   expect(await listSurveyMapPoints(await getDatabase(), A)).toHaveLength(3);
+});
+
+test('exports made in the same minute keep independent files', async () => {
+  for (const f of FIXTURES) await save(A, f);
+  const source = createSurveyHistorySource(await getDatabase(), A);
+  const time = new Date(2026, 11, 7, 9, 41);
+  const first = await writeSurveyExport(source, [surveyId(1)], time);
+  const second = await writeSurveyExport(source, [surveyId(2)], time);
+  expect(first.path).not.toBe(second.path);
+  expect(JSON.parse(fs.__files.get(first.path)!.content).features[0].id).toBe(surveyId(1));
+  expect(JSON.parse(fs.__files.get(second.path)!.content).features[0].id).toBe(surveyId(2));
 });

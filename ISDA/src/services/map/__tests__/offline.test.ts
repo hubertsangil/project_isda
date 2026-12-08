@@ -157,6 +157,20 @@ describe('saved areas', () => {
     await expect(areas.resume('p1')).rejects.toMatchObject({ reason: 'tooLarge' });
   });
 
+  test('an oversized pack stays blocked after restarting the app', async () => {
+    const { areas, manager, pack, progress } = setup();
+    await areas.download(plan(), 'Taal');
+    progress({ state: 'inactive', completedResourceSize: offlineTerms.maxBytes + 1 });
+    const reopened = createOfflineAreas({
+      manager: manager as never,
+      isOnline: async () => true,
+      freeSpace: async () => 10 * 1024 ** 3,
+    });
+    expect(await reopened.list()).toMatchObject([{ state: 'sizeLimit' }]);
+    await expect(reopened.resume('p1')).rejects.toMatchObject({ reason: 'tooLarge' });
+    expect(pack.resume).not.toHaveBeenCalled();
+  });
+
   test('an unreachable provider stops the download; resume picks it up again', async () => {
     const { areas, pack, progress, fail } = setup();
     const seen: SavedArea[] = [];

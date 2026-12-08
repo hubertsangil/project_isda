@@ -8,6 +8,7 @@
  * credential-like. It's an interchange file, not a backup: no photos, no app state.
  */
 
+import { v4 as uuidV4 } from 'uuid';
 import type { SurveyHistoryDetail } from '../surveyHistoryV2';
 
 export interface SurveyFeatureProperties {
@@ -107,8 +108,8 @@ export function buildFeatureCollection(details: SurveyHistoryDetail[]): SurveyFe
   return { type: 'FeatureCollection', features: details.map(surveyToFeature) };
 }
 
-/** "linaw-surveys-2026-12-07-0941.geojson" in the phone's local time. */
+/** Local timestamp plus a unique suffix so each share keeps its own file. */
 export function exportFileName(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `linaw-surveys-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.geojson`;
+  return `linaw-surveys-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}-${uuidV4()}.geojson`;
 }
