@@ -1,4 +1,6 @@
 <resources>
     <!-- Lagoon accent (src/theme/colors.ts `accent`, dark). -->
     <color name="accent">#5AAEEA</color>
+    <!-- Paper ground (src/theme/colors.ts `bg`, dark). The window shows it before React draws and between screens. -->
+    <color name="bg">#0A1312</color>
 </resources>

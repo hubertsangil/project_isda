@@ -1,4 +1,6 @@
 <resources>
     <!-- Lagoon accent (src/theme/colors.ts `accent`, light). Native spinners, cursors and selection handles. -->
     <color name="accent">#00548F</color>
+    <!-- Paper ground (src/theme/colors.ts `bg`, light). The window shows it before React draws and between screens. -->
+    <color name="bg">#F4F3EE</color>
 </resources>
