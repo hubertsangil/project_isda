@@ -90,9 +90,9 @@ export function createOfflineAreas(deps: OfflineAreasDeps): OfflineAreas {
     const meta = metaOf(pack);
     const bytes = status?.completedResourceSize ?? 0;
     const complete = status?.state === 'complete';
-    const state: SavedAreaState = complete
-      ? 'complete'
-      : stopped.get(pack.id) ?? (status?.state === 'active' ? 'downloading' : 'paused');
+    const state: SavedAreaState = bytes > offlineTerms.maxBytes || stopped.get(pack.id) === 'sizeLimit'
+      ? 'sizeLimit'
+      : complete ? 'complete' : stopped.get(pack.id) ?? (status?.state === 'active' ? 'downloading' : 'paused');
     return {
       id: pack.id,
       name: meta.name,
@@ -190,7 +190,8 @@ export function createOfflineAreas(deps: OfflineAreasDeps): OfflineAreas {
       if (!(await deps.isOnline())) {
         throw new OfflineAreaError('offline', 'Connect to the internet to finish this download.');
       }
-      if (stopped.get(id) === 'sizeLimit') {
+      const status = await pack.status();
+      if (toArea(pack, status).state === 'sizeLimit') {
         throw new OfflineAreaError('tooLarge', 'This area is too big for one download. Remove it and save a smaller area.');
       }
       stopped.delete(id);

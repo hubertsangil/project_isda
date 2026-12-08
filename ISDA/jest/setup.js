@@ -133,3 +133,6 @@ jest.mock('react-native-share', () => ({
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock.js'),
 );
+
+// Use Node's UUID generator for the native app's ESM-only UUID dependency.
+jest.mock('uuid', () => ({ v4: require('node:crypto').randomUUID }));
