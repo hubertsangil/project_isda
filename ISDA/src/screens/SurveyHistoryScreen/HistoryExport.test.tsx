@@ -29,6 +29,11 @@ import { EXPORT_DISCLOSURE, ExportError } from '../../services/export/exportSurv
 jest.setTimeout(20000);
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+// Unmounted after each test so FlatList's deferred render timer can't log once Jest is done.
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+afterEach(() => {
+  ReactTestRenderer.act(() => mounted.splice(0).forEach(t => t.unmount()));
+});
 async function render(node: React.ReactElement) {
   let tree!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
@@ -38,6 +43,7 @@ async function render(node: React.ReactElement) {
       </SafeAreaProvider>,
     );
   });
+  mounted.push(tree);
   return tree;
 }
 const textOf = (tree: ReactTestRenderer.ReactTestRenderer) =>
