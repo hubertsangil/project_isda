@@ -26,12 +26,17 @@ import {
 } from '../../services/assessment/assessmentFlow';
 import { analyzeHandoffPhoto } from '../../services/assessment/opticalProvider';
 import { buildCaptureMetadata } from '../../services/capture/captureMetadata';
-import { commitCapture, discardPending, toUri } from '../../services/capture/photoStore';
+import {
+  commitCapture,
+  discardPending,
+  toUri,
+} from '../../services/capture/photoStore';
 import { getDatabase } from '../../services/database';
 import { scoreAndSaveAssessmentV2 } from '../../services/scoreAssessmentV2';
-import { createStyles, space } from '../../theme';
+import { createStyles, haptics, space } from '../../theme';
 import { CaptureScreen } from '../CaptureScreen/CaptureScreen';
 import { ConditionsStep } from './ConditionsStep';
+import { outcomeHaptic } from './outcomeHaptic';
 import { ResultsStep } from './ResultsStep';
 
 interface Props {
@@ -68,7 +73,10 @@ export function AssessmentFlowScreen({
             photo: capture.photo,
             geometry: capture.geometry,
           });
-          const committedPath = await commitCapture(capture.pendingPath, metadata);
+          const committedPath = await commitCapture(
+            capture.pendingPath,
+            metadata,
+          );
           return { photoUri: toUri(committedPath) };
         }),
       discardPhoto:
@@ -82,12 +90,15 @@ export function AssessmentFlowScreen({
           const db = await getDatabase();
           return scoreAndSaveAssessmentV2(db, uid, assessment, uuidv4);
         }),
-      getActiveOwnerUid: overrides?.getActiveOwnerUid ?? (() => ownerRef.current),
+      getActiveOwnerUid:
+        overrides?.getActiveOwnerUid ?? (() => ownerRef.current),
     };
     return new AssessmentFlowController(resolved);
   }, [overrides]);
 
-  const [state, setState] = useState<AssessmentFlowState>(() => controller.getState());
+  const [state, setState] = useState<AssessmentFlowState>(() =>
+    controller.getState(),
+  );
 
   useEffect(() => {
     setState(controller.getState());
@@ -102,6 +113,14 @@ export function AssessmentFlowScreen({
     },
     [controller],
   );
+
+  // Survey saved → success, photo rejected → warning, save failed → error.
+  const prevState = useRef(state);
+  useEffect(() => {
+    const event = outcomeHaptic(prevState.current, state);
+    prevState.current = state;
+    if (event) haptics[event]();
+  }, [state]);
 
   useEffect(() => {
     if (state.phase === 'cancelled') {
@@ -131,7 +150,8 @@ export function AssessmentFlowScreen({
             Checking water photo
           </Text>
           <Text variant="body" color="slate">
-            Checking glare, lighting, and water colour inside the framing circle.
+            Checking glare, lighting, and water colour inside the framing
+            circle.
           </Text>
           <ResultsSkeleton />
         </ScrollView>
@@ -161,7 +181,8 @@ export function AssessmentFlowScreen({
           <Banner tone="error" title={copy.title} detail={copy.detail} />
           <View style={styles.hintBlock}>
             <Text variant="body" color="slate">
-              The rejected photo was removed from this phone. Retake with clear water filling the framing circle.
+              The rejected photo was removed from this phone. Retake with clear
+              water filling the framing circle.
             </Text>
           </View>
         </ScrollView>
@@ -192,7 +213,9 @@ export function AssessmentFlowScreen({
       <ConditionsStep
         optical={state.optical}
         busy={state.phase === 'scoring'}
-        saveError={state.phase === 'parameter_confirmation' ? state.saveError : null}
+        saveError={
+          state.phase === 'parameter_confirmation' ? state.saveError : null
+        }
         onRetake={() => {
           controller.retake();
         }}
