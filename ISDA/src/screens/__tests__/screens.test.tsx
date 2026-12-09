@@ -375,11 +375,11 @@ function layOutCamera(tree: ReactTestRenderer.ReactTestRenderer) {
   });
 }
 
-/** Feeds one frame every 400 ms for `ms`, letting each verdict reach the screen. */
+/** Feeds one frame every 200 ms for `ms`, letting each verdict reach the screen. */
 async function feedFrames(rgb: readonly number[], ms: number) {
   const frame = fakeFrame(rgb);
-  for (let elapsed = 0; elapsed <= ms; elapsed += 400) {
-    jest.setSystemTime(Date.now() + 400);
+  for (let elapsed = 0; elapsed <= ms; elapsed += 200) {
+    jest.setSystemTime(Date.now() + 200);
     await ReactTestRenderer.act(async () => {
       mockFrameOutput.onFrame?.(frame);
     });
@@ -393,9 +393,9 @@ test('capture: a frame that isn’t water shows an advisory hint that clears ove
   try {
     const tree = await renderSettled(<CaptureScreen />);
     layOutCamera(tree);
-    await feedFrames([150, 150, 145], 800); // concrete, briefly: no hint yet
+    await feedFrames([150, 150, 145], 400); // concrete, briefly: no hint yet
     expect(textOf(tree)).not.toContain(NOT_WATER_HINT);
-    await feedFrames([150, 150, 145], 1600);
+    await feedFrames([150, 150, 145], 400);
     expect(textOf(tree)).toContain(NOT_WATER_HINT);
     // Advisory only: the shutter stays armed.
     const shutter = tree.root.find(n => n.props.accessibilityLabel === 'Take photo' && n.props.accessibilityState);

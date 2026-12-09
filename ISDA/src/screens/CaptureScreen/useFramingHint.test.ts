@@ -18,7 +18,7 @@ test('a problem shows only once it has lasted long enough', () => {
 });
 
 test('a brief pan across the bank never shows the hint', () => {
-  expect(run([[0, 'not_water'], [900, 'water'], [1200, 'not_water'], [2000, 'not_water']]).problem).toBeNull();
+  expect(run([[0, 'not_water'], [450, 'water'], [600, 'not_water'], [1000, 'not_water']]).problem).toBeNull();
 });
 
 test('the hint clears after water holds for a moment', () => {

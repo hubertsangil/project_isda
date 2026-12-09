@@ -332,7 +332,7 @@ const FRAMING_HINTS: Record<FramingProblem, string> = {
 };
 
 /** How often the preview is checked. Each check reads at most 64 small tiles. */
-const FRAMING_INTERVAL_MS = 300;
+const FRAMING_INTERVAL_MS = 150;
 /** The live sky setting isn't chosen until review; sunny is the photo analysis default. */
 const LIVE_RULES = framingRules('sunny');
 
@@ -528,13 +528,14 @@ function CameraView({
             Starting camera…
           </Text>
         )}
+        {/* Overlaid, not stacked: a hint must never move the reticle the photo is cropped from. */}
+        {hint ? (
+          <View style={cameraStyles.hint} pointerEvents="box-none">
+            <CameraHint icon="warning">{hint}</CameraHint>
+          </View>
+        ) : null}
       </View>
 
-      {hint ? (
-        <View style={cameraStyles.hint}>
-          <CameraHint icon="warning">{hint}</CameraHint>
-        </View>
-      ) : null}
 
       <Material kind="dark" style={[cameraStyles.bottom, { paddingBottom: Math.max(insets.bottom, space[16]) }]}>
         <View style={cameraStyles.side}>
@@ -566,7 +567,7 @@ const cameraStyles = StyleSheet.create({
   },
   chip: { flex: 1 },
   viewfinder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hint: { paddingHorizontal: space[24], paddingBottom: space.gutter },
+  hint: { position: 'absolute', left: space[24], right: space[24], bottom: space.gutter, alignItems: 'center' },
   bottom: {
     flexDirection: 'row',
     alignItems: 'center',

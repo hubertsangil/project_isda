@@ -5,9 +5,9 @@ import type { FramingVerdict } from '../../services/liveFraming';
 export type FramingProblem = Exclude<FramingVerdict, 'water'>;
 
 /** A problem must persist this long before the hint shows, so a pan across the bank doesn't flash it. */
-export const FRAMING_SHOW_AFTER_MS = 1500;
+export const FRAMING_SHOW_AFTER_MS = 600;
 /** Water must persist this long before the hint clears. */
-export const FRAMING_CLEAR_AFTER_MS = 500;
+export const FRAMING_CLEAR_AFTER_MS = 400;
 
 export interface FramingState {
   problem: FramingProblem | null;
