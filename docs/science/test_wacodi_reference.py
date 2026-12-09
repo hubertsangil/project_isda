@@ -18,6 +18,7 @@ the reference dataset (docs/SCIENCE_MODEL.md section 2).
 The TypeScript implementation (#91) must pass the same expectations.
 """
 
+import random
 import unittest
 
 from wacodi_reference import (
@@ -175,6 +176,56 @@ class FullPipeline(unittest.TestCase):
     def test_unknown_illumination_is_an_error(self):
         with self.assertRaises(ValueError):
             analyse_roi(synthetic_roi((90, 130, 80)), "cloudy")
+
+
+def textured_roi(rgb, amp, size=64, seed=1):
+    """A size x size ROI of one colour with +/- amp % shading per pixel plus
+    small per-channel noise: a rough stand-in for grass or gravel texture."""
+    rng = random.Random(seed)
+    rows = []
+    for _ in range(size):
+        row = []
+        for _ in range(size):
+            s = rng.uniform(1 - amp / 100, 1 + amp / 100)
+            row.append(tuple(
+                min(254, max(1, round(c * s + rng.randint(-(amp // 4), amp // 4))))
+                for c in rgb))
+        rows.append(row)
+    return rows
+
+
+class NonWaterSurfaces(unittest.TestCase):
+    """Pins a known limit (SCIENCE_MODEL.md section 1.2, O-6): the tile rules
+    reject non-water only by colour and texture, so smooth green or straw
+    surfaces are accepted. The colours are typical values, not measurements.
+    A change to these results is a change to the model's behaviour."""
+
+    GREEN = (86, 125, 70)
+    STRAW = (170, 160, 100)
+    REJECTED = {
+        "soil": (120, 90, 60), "mud": (95, 80, 60), "concrete": (150, 150, 145),
+        "asphalt": (70, 70, 72), "blue tarp": (40, 90, 170),
+        "green wall": (90, 140, 110), "sand": (200, 180, 140),
+        "dark leaves": (40, 70, 35),
+    }
+
+    def test_smooth_green_and_straw_surfaces_are_accepted(self):
+        for rgb, fu in ((self.GREEN, 9), (self.STRAW, 14)):
+            for roi in (synthetic_roi(rgb, jitter=2), textured_roi(rgb, 10)):
+                r = analyse_roi(roi)
+                self.assertTrue(r.ok, rgb)
+                self.assertEqual(r.fu_index, fu)
+
+    def test_strong_texture_fails_the_spread_rule(self):
+        for rgb in (self.GREEN, self.STRAW):
+            r = analyse_roi(textured_roi(rgb, 25))
+            self.assertEqual(r.reason, "no_valid_water", rgb)
+
+    def test_other_surfaces_are_rejected(self):
+        for name, rgb in self.REJECTED.items():
+            for roi in (synthetic_roi(rgb, jitter=2), textured_roi(rgb, 10),
+                        textured_roi(rgb, 25)):
+                self.assertEqual(analyse_roi(roi).reason, "no_valid_water", name)
 
 
 if __name__ == "__main__":
