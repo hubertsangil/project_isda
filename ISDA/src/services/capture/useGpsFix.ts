@@ -7,9 +7,10 @@
  * position: until a precise, fresh fix arrives, there is no location.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
 import {
+  GEO_ERROR,
   isSearching,
   onError,
   onFix,
@@ -54,12 +55,28 @@ export function useGpsFix(enabled: boolean) {
           setState(s => ({ ...s, status: 'denied' }));
           return;
         }
+        if (Platform.OS === 'android') {
+          Geolocation.setRNConfiguration({
+            locationProvider: 'playServices',
+            skipPermissionRequests: true,
+          });
+        }
         watchId = Geolocation.watchPosition(
           (p: RawPosition) => {
             const fix = readFix(p);
             if (fix) setState(s => onFix(s, fix, Date.now()));
           },
-          error => setState(s => onError(s, error?.code ?? 0)),
+          error => {
+            if (
+              Platform.OS === 'android' &&
+              error.code === GEO_ERROR.POSITION_UNAVAILABLE &&
+              error.message === 'Location not available (FusedLocationProvider).'
+            ) {
+              // Fused availability can change while the same request is active.
+              return;
+            }
+            setState(s => onError(s, error?.code ?? 0));
+          },
           // distanceFilter 0: a phone held still must keep getting fresh fixes.
           { enableHighAccuracy: true, distanceFilter: 0, interval: 1000, fastestInterval: 500, maximumAge: 0 },
         );
