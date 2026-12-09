@@ -1,22 +1,31 @@
 /**
  * Saved areas (#95): the map areas kept on this phone for offline use. Each
  * shows its state and size; an unfinished download can be resumed or paused,
- * and any area removed after a confirmation. Removing an area frees map tiles
+ * and any area removed after a confirmation. A finished area can be made the
+ * Map's default: the Map opens framed on it. Removing an area frees map tiles
  * only: surveys and photos are in the app database and photo folder, untouched.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, ScrollView, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Banner, Button, Card, EmptyState, SkeletonBlock, Text } from '../../components';
+import { Banner, Button, Card, EmptyState, Icon, SkeletonBlock, Text } from '../../components';
 import { createStyles, radius, space } from '../../theme';
 import { mapProvider } from '../../services/map/mapProvider';
 import { formatBytes } from '../../services/map/offlineRegion';
 import { getOfflineAreas, OfflineAreaError, type OfflineAreas, type SavedArea } from '../../services/map/offlineAreas';
+import {
+  ALL_SURVEYS,
+  loadDefaultMapArea,
+  resolveDefaultArea,
+  saveDefaultMapArea,
+} from '../../services/preferences/mapAreaPreference';
 
 interface Props {
   /** Injected in tests. */
   areas?: OfflineAreas;
+  loadDefaultArea?: () => Promise<string>;
+  saveDefaultArea?: (id: string) => Promise<boolean>;
 }
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; areas: SavedArea[] };
@@ -61,11 +70,33 @@ export function stateLine(area: SavedArea): string {
   }
 }
 
-export function OfflineAreasScreen({ areas: injected }: Props): React.ReactElement {
+export function OfflineAreasScreen({
+  areas: injected,
+  loadDefaultArea = loadDefaultMapArea,
+  saveDefaultArea = saveDefaultMapArea,
+}: Props): React.ReactElement {
   const s = useStyles();
+  const [storedDefault, setStoredDefault] = useState<string>(ALL_SURVEYS);
+  useEffect(() => {
+    let live = true;
+    loadDefaultArea()
+      .then(id => live && setStoredDefault(id))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [loadDefaultArea]);
   const areas = useMemo(() => injected ?? getOfflineAreas(), [injected]);
   const [state, setState] = useState<State>({ status: 'loading' });
   const [error, setError] = useState<string | null>(null);
+  const makeDefault = async (id: string) => {
+    setStoredDefault(id);
+    if (!(await saveDefaultArea(id))) setError('Couldn’t save the default area. It applies until Linaw restarts.');
+  };
+  const defaultId = resolveDefaultArea(
+    storedDefault,
+    state.status === 'ready' ? state.areas.map(a => a.id) : [],
+  );
   const [busy, setBusy] = useState<string | null>(null);
   const watchers = useRef(new Map<string, () => void>());
 
@@ -150,15 +181,29 @@ export function OfflineAreasScreen({ areas: injected }: Props): React.ReactEleme
         <EmptyState
           icon="map"
           title="No saved areas"
-          message="On the Map, move to the area you work in and tap Save this area. It then works without internet."
+          message="On the Map, open the area list at the top and choose New area. It then works without internet."
         />
       ) : (
         state.areas.map(area => (
-          <Card key={area.id} style={s.card} accessibilityLabel={`${area.name}. ${stateLine(area)}.`}>
-            <Text variant="headline">{area.name}</Text>
-            <Text variant="callout" color="slate" tabular>
-              {stateLine(area)}
-            </Text>
+          <Card key={area.id} style={s.card}>
+            {/* Name, state and whether it's the default read as one element. */}
+            <View
+              accessible
+              accessibilityLabel={`${area.name}. ${stateLine(area)}.${defaultId === area.id ? ' Default map area.' : ''}`}
+            >
+              <Text variant="headline">{area.name}</Text>
+              <Text variant="callout" color="slate" tabular>
+                {stateLine(area)}
+              </Text>
+              {defaultId === area.id ? (
+                <View style={s.defaultRow}>
+                  <Icon name="star" size={18} color="accent" strokeWidth={2.2} />
+                  <Text variant="callout" color="accent" weight="600">
+                    Default map area
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             {area.state === 'downloading' || area.state === 'paused' || area.state === 'failed' ? (
               <View
                 style={s.track}
@@ -183,6 +228,9 @@ export function OfflineAreasScreen({ areas: injected }: Props): React.ReactEleme
               {area.state === 'downloading' ? (
                 <Button label="Pause download" variant="plain" fit onPress={() => run(area.id, () => areas.pause(area.id))} />
               ) : null}
+              {area.state === 'complete' && defaultId !== area.id ? (
+                <Button label="Set as default map" variant="plain" fit onPress={() => makeDefault(area.id)} />
+              ) : null}
               <Button label="Remove area" variant="destructive" fit onPress={() => remove(area)} />
             </View>
           </Card>
@@ -200,6 +248,7 @@ const useStyles = createStyles(t => ({
   center: { justifyContent: 'center', paddingHorizontal: space[16] },
   content: { padding: space.gutter, gap: space[16] },
   card: { gap: space[8] },
+  defaultRow: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingTop: space[4] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   track: { height: space[8], borderRadius: radius.full, backgroundColor: t.colors.bg, overflow: 'hidden' },
   fill: { height: space[8], borderRadius: radius.full, backgroundColor: t.colors.accent },

@@ -9,8 +9,10 @@ import {
   lanes,
   space,
   suitability,
+  withTap,
 } from '../theme';
 import { Text } from './Text';
+import { FishTile } from './FishIllustration';
 import { SuitabilityGlyph } from './SuitabilityGlyph';
 import { ScoreBar, ScoreValue } from './ScoreBar';
 
@@ -22,6 +24,8 @@ export interface SpeciesResult {
   score: number;
   /** e.g. "cloudiness", "temperature", "salinity too low". null = no factor limiting. */
   limitingFactor: string | null;
+  /** Draws the fish on its tint in the lead lane (v1.0); the glyph moves beside the class label. */
+  speciesId?: string;
 }
 
 interface Props extends SpeciesResult {
@@ -29,13 +33,18 @@ interface Props extends SpeciesResult {
   detailed?: boolean;
   /** Rank 1 only, and never when everything is unsuitable. */
   bestMatch?: boolean;
-  /** Last row also gets a bottom hairline. */
-  last?: boolean;
+  /**
+   * Hairline under the row. Rows sit in a `Card padding="list"`, so set it on
+   * every row but the last: rules go between rows, never against the card's edge.
+   */
+  separator?: boolean;
   onPress?: () => void;
 }
 
 /**
- * Fixed lanes: rank 12 · glyph 28 · content flex · score 36.
+ * Fixed lanes: rank 12 · glyph 28 · content flex · score 36. With a species id
+ * (v1.0): rank 12 · fish 56 (44 compact) · content flex · score 36, and the
+ * glyph leads the class label, so the data encoding stays beside its words.
  * Press highlights the background (rows never scale).
  */
 export function SpeciesRow({
@@ -44,9 +53,10 @@ export function SpeciesRow({
   commonName,
   score,
   limitingFactor,
+  speciesId,
   detailed = rank <= 2,
   bestMatch = false,
-  last = false,
+  separator = false,
   onPress,
 }: Props) {
   const s = useStyles();
@@ -74,7 +84,7 @@ export function SpeciesRow({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withTap(onPress)}
       disabled={!onPress}
       accessible
       accessibilityRole={onPress ? 'button' : 'text'}
@@ -82,7 +92,7 @@ export function SpeciesRow({
       style={({ pressed }) => [
         s.row,
         detailed ? s.detailed : s.compact,
-        last ? s.last : null,
+        separator ? s.separator : null,
         pressed ? s.pressed : null,
       ]}
     >
@@ -95,15 +105,22 @@ export function SpeciesRow({
       >
         {rank}
       </Text>
-      <SuitabilityGlyph cls={cls} size={detailed ? 26 : 24} />
+      {speciesId ? (
+        <FishTile species={speciesId} size={detailed ? lanes.fish : FISH_COMPACT} />
+      ) : (
+        <SuitabilityGlyph cls={cls} size={detailed ? 26 : 24} />
+      )}
       {detailed ? (
         <View style={s.contentDetailed}>
           <View>
             {title}
-            <Text variant="callout" weight="500">
-              {label}
-              {bestMatch ? ' · Best match' : ''}
-            </Text>
+            <View style={s.classLine}>
+              {speciesId ? <SuitabilityGlyph cls={cls} size={24} /> : null}
+              <Text variant="callout" weight="500" style={s.flex}>
+                {label}
+                {bestMatch ? ' · Best match' : ''}
+              </Text>
+            </View>
           </View>
           <ScoreBar score={score} />
           {limitingFactor ? (
@@ -123,9 +140,12 @@ export function SpeciesRow({
         <>
           <View style={s.contentCompact}>
             {title}
-            <Text variant="subhead" weight="400" color="slate">
-              {limitingFactor ? `${label} · ${limitingFactor}` : label}
-            </Text>
+            <View style={s.classLine}>
+              {speciesId ? <SuitabilityGlyph cls={cls} size={24} /> : null}
+              <Text variant="subhead" weight="400" color="slate" style={s.flex}>
+                {limitingFactor ? `${label} · ${limitingFactor}` : label}
+              </Text>
+            </View>
           </View>
           <ScoreValue score={score} />
         </>
@@ -135,19 +155,19 @@ export function SpeciesRow({
 }
 
 const useStyles = createStyles(t => ({
-  row: {
-    flexDirection: 'row',
-    gap: space[12],
-    borderTopWidth: hairline,
-    borderTopColor: t.colors.hairline,
-  },
+  row: { flexDirection: 'row', gap: space[12] },
   detailed: { paddingVertical: space[16], alignItems: 'flex-start' },
   compact: { paddingVertical: inset.rowCompact, alignItems: 'center' },
-  last: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
+  separator: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
   pressed: { backgroundColor: t.colors.pressed },
   rank: { width: lanes.rank, flexShrink: 0 },
   /** Align the rank with the 28 pt title line. */
   rankDetailed: { lineHeight: lanes.glyph },
   contentDetailed: { flex: 1, gap: space[8] },
   contentCompact: { flex: 1 },
+  classLine: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  flex: { flex: 1 },
 }));
+
+/** Fish tile in a compact (rank 3–5) row. */
+const FISH_COMPACT = 44;

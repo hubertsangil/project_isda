@@ -7,10 +7,14 @@ jest.mock('@shopify/react-native-skia', () => {
     React.createElement(name, props, props.children);
   return {
     Canvas: primitive('SkiaCanvas'),
-    Group: primitive('SkiaGroup'),
+    // A group's `layer` is a Paint element: render it as a child, not a prop, so trees still serialise.
+    Group: ({ layer, children, ...props }) =>
+      React.createElement('SkiaGroup', props, layer, children),
     Path: primitive('SkiaPath'),
     Circle: primitive('SkiaCircle'),
     RoundedRect: primitive('SkiaRoundedRect'),
+    Paint: primitive('SkiaPaint'),
+    Shadow: primitive('SkiaShadow'),
   };
 });
 
@@ -99,16 +103,20 @@ jest.mock('react-native-fs', () => {
 // elements, and the offline manager is an in-memory stand-in.
 jest.mock('@maplibre/maplibre-react-native', () => {
   const React = require('react');
+  // One shared handle, so tests can read the camera moves the map asked for.
+  const handle = {
+    getBounds: async () => [120.9, 13.9, 121.1, 14.1],
+    fitBounds: jest.fn(),
+    flyTo: jest.fn(),
+    jumpTo: jest.fn(),
+  };
   const host = name =>
     React.forwardRef((props, ref) => {
-      React.useImperativeHandle(ref, () => ({
-        getBounds: async () => [120.9, 13.9, 121.1, 14.1],
-        fitBounds: jest.fn(),
-        flyTo: jest.fn(),
-      }));
+      React.useImperativeHandle(ref, () => handle);
       return React.createElement(name, props, props.children);
     });
   return {
+    __camera: handle,
     Map: host('MLMap'),
     Camera: host('MLCamera'),
     Marker: host('MLMarker'),
@@ -136,3 +144,6 @@ jest.mock('@react-native-community/netinfo', () =>
 
 // Use Node's UUID generator for the native app's ESM-only UUID dependency.
 jest.mock('uuid', () => ({ v4: require('node:crypto').randomUUID }));
+
+// Reanimated 4 under Jest (with the resolver in jest.config.js): animations run on fake timers' clock.
+require('react-native-reanimated').setUpTests();

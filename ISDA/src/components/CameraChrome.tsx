@@ -3,10 +3,11 @@
  * White marks, the dark material, text weight 500+ (vibrancy rule).
  */
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { camera, fixedColors, inset, motion, radius, space, touch, useTheme } from '../theme';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { withTap, camera, fixedColors, inset, motion, radius, space, touch, useTheme } from '../theme';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
+import { PressableScale } from './PressableScale';
 
 /** 44 pt round icon button on the dark material (Cancel). */
 export function CameraIconButton({
@@ -20,10 +21,11 @@ export function CameraIconButton({
 }) {
   const { materials } = useTheme();
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.9}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={({ pressed }) => [
         styles.iconButton,
         { backgroundColor: materials.dark },
@@ -31,7 +33,7 @@ export function CameraIconButton({
       ]}
     >
       <Icon name={icon} size={22} tint={fixedColors.white} strokeWidth={2.2} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -44,12 +46,13 @@ export const CameraIconSlot = () => <View style={styles.iconSlot} />;
  */
 export function Shutter({ busy, onPress }: { busy: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.9}
       accessibilityRole="button"
       accessibilityLabel="Take photo"
       accessibilityState={{ busy, disabled: busy }}
       disabled={busy}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={styles.shutter}
     >
       {({ pressed }) =>
@@ -59,7 +62,7 @@ export function Shutter({ busy, onPress }: { busy: boolean; onPress: () => void 
           <View style={[styles.shutterDisc, pressed ? styles.shutterDiscPressed : null]} />
         )
       }
-    </Pressable>
+    </PressableScale>
   );
 }
 

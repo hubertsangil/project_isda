@@ -13,7 +13,7 @@ export const CantMeasureScreen = ({ onDone }: { onDone: () => void }): React.Rea
   const s = useStyles();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={s.sheet} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space[16] }]}>
+    <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space[16] }]}>
       <View style={s.heading}>
         <Text variant="title2" accessibilityRole="header">
           What Linaw can’t measure
@@ -28,8 +28,7 @@ export const CantMeasureScreen = ({ onDone }: { onDone: () => void }): React.Rea
   );
 };
 
-const useStyles = createStyles(t => ({
-  sheet: { backgroundColor: t.colors.bg },
+const useStyles = createStyles(() => ({
   content: { gap: space[24], paddingHorizontal: space[24], paddingTop: space[24] },
   heading: { gap: space[8] },
 }));

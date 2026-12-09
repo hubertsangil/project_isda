@@ -77,6 +77,19 @@ test('three owned surveys become three points at their saved coordinates; anothe
   await expect(listSurveyMapPoints(db, ' ')).rejects.toThrow('active account');
 });
 
+test('each point lists its suitable species best first, and none when nothing suits', async () => {
+  for (const f of FIXTURES) await save(A, f);
+  const db = await getDatabase();
+  const points = await listSurveyMapPoints(db, A);
+  const taal = points.find(x => x.id === surveyId(1))!;
+  expect(taal.suitable.length).toBeGreaterThan(0);
+  expect(taal.suitable[0].speciesId).toBe(taal.top!.speciesId);
+  expect(taal.suitable.every(sp => sp.suitability !== 'unsuitable')).toBe(true);
+  const scores = taal.suitable.map(sp => sp.score);
+  expect([...scores].sort((a, b) => b - a)).toEqual(scores);
+  expect(points.find(x => x.id === surveyId(3))!.suitable).toEqual([]);
+});
+
 test('a deleted survey leaves the map', async () => {
   for (const f of FIXTURES) await save(A, f);
   const db = await getDatabase();

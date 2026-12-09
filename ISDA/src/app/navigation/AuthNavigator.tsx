@@ -1,6 +1,7 @@
 /**
  * AuthNavigator - signed-out flow (states-navigation: first run is a stack):
- * Welcome → Create account / Sign in → Forgot password.
+ * Welcome (the "How Linaw works" onboarding) → Create account / Sign in →
+ * Forgot password.
  */
 
 import React, { useEffect } from 'react';
@@ -10,7 +11,7 @@ import {
 } from '@react-navigation/native-stack';
 import { AuthScreen } from '../../screens/AuthScreen/AuthScreen';
 import { ForgotPasswordScreen } from '../../screens/AuthScreen/ForgotPasswordScreen';
-import { WelcomeScreen } from '../../screens/WelcomeScreen/WelcomeScreen';
+import { OnboardingScreen } from '../../screens/OnboardingScreen/OnboardingScreen';
 import { useAuthState } from '../auth/AuthProvider';
 
 export type AuthStackParamList = {
@@ -31,8 +32,9 @@ const WelcomeRoute = ({
     if (hasNotice) navigation.navigate('Auth', { signUp: false });
   }, [hasNotice, navigation]);
   return (
-    <WelcomeScreen
-      onGetStarted={() => navigation.navigate('Auth', { signUp: true })}
+    <OnboardingScreen
+      mode="welcome"
+      onCreateAccount={() => navigation.navigate('Auth', { signUp: true })}
       onSignIn={() => navigation.navigate('Auth', { signUp: false })}
     />
   );

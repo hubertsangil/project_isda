@@ -13,9 +13,14 @@ import {
   Button,
   Card,
   CantMeasureCard,
+  Chip,
+  ChipRow,
   EmptyState,
   FieldGroup,
+  FishIllustration,
+  FishTile,
   GpsChip,
+  IconButton,
   LimitationsNote,
   ListGroup,
   ListRow,
@@ -23,19 +28,25 @@ import {
   RecordBadge,
   Reticle,
   ResultsSkeleton,
+  SectionHeader,
   SectionLabel,
   SegmentedControl,
   Shutter,
   SourceChoice,
   SpeciesRow,
+  StatGrid,
+  StatTile,
   Stepper,
   SuitabilityGlyph,
+  PhotoPin,
+  PhotoStack,
   Text,
   TextField,
+  WaterScene,
   type Source,
   type SpeciesResult,
 } from '../../components';
-import { ThemeProvider, createStyles, fixedColors, radius, space, type ColorScheme } from '../../theme';
+import { SPECIES_IDS, ThemeProvider, createStyles, fixedColors, forelUleScale, radius, space, type ColorScheme } from '../../theme';
 
 type WaterBody = 'pond' | 'river' | 'lake' | 'coastal';
 const WATER_BODIES = [
@@ -71,6 +82,7 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
   const [busy, setBusy] = useState(false);
   const [gps, setGps] = useState<number | null>(34);
   const [email, setEmail] = useState('');
+  const [filter, setFilter] = useState<WaterBody | 'all'>('all');
 
   return (
     <View style={s.screen}>
@@ -89,6 +101,8 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
         />
 
         <Section title="Type ramp">
+          <Text variant="display">Display · 40</Text>
+          <Text variant="largeTitle">Large Title · 34</Text>
           <Text variant="title1">Title 1 · 28</Text>
           <Text variant="title2">Title 2 · 22</Text>
           <Text variant="title3">Title 3 · 20</Text>
@@ -100,11 +114,16 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
           <Text variant="subhead" color="slate">
             Subhead · 15
           </Text>
+          <Text variant="footnote" color="slate">
+            Footnote · 14 — small print only
+          </Text>
           <Text variant="caption">Caption · 13</Text>
+          <Text variant="label">Label · 13 — tab labels</Text>
         </Section>
 
         <Section title="Buttons">
-          <Button label="Start assessment" onPress={() => {}} />
+          <Button label="Start assessment" variant="signal" icon="camera" onPress={() => {}} />
+          <Button label="Create account" onPress={() => {}} />
           <Button
             label="Save survey"
             busy={busy}
@@ -116,6 +135,62 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
           <Button label="View survey" variant="secondary" onPress={() => {}} />
           <Button label="Photo tips" variant="plain" onPress={() => {}} />
           <Button label="Delete survey" variant="destructive" onPress={() => {}} />
+          <View style={s.inline}>
+            <Button label="Select" variant="plain" size="compact" fit onPress={() => {}} />
+            <Button label="Photo tips" variant="secondary" size="compact" icon="sun" fit onPress={() => {}} />
+          </View>
+        </Section>
+
+        <Section title="Header actions">
+          <SectionHeader
+            title="The five fish"
+            subtitle="What each one needs from the water"
+            action={{ label: 'See all', onPress: () => {} }}
+          />
+          <View style={s.inline}>
+            <IconButton icon="help" accessibilityLabel="How Linaw works" onPress={() => {}} />
+            <IconButton icon="user" tone="surface" accessibilityLabel="Settings" onPress={() => {}} />
+            <IconButton icon="camera" tone="signal" size={56} accessibilityLabel="Start assessment" onPress={() => {}} />
+          </View>
+          <View style={[s.inline, s.brandStage]}>
+            <IconButton icon="chevronLeft" tone="onBrand" accessibilityLabel="Back" onPress={() => {}} />
+            <IconButton icon="close" tone="glass" accessibilityLabel="Close" onPress={() => {}} />
+            <Button label="Skip" variant="plain" tone="onBrand" size="compact" fit onPress={() => {}} />
+          </View>
+        </Section>
+
+        <Section title="Fish">
+          <View style={s.inline}>
+            {SPECIES_IDS.map(id => (
+              <FishTile key={id} species={id} />
+            ))}
+          </View>
+          <FishIllustration species="milkfish" width={280} accessibilityLabel="Illustration of a milkfish" />
+          <View style={s.brandArt}>
+            <WaterScene width={GALLERY_ART} height={180} fish="tilapia_nile" waterline={0.5} />
+          </View>
+        </Section>
+
+        <Section title="Readings">
+          <Card>
+            <StatGrid>
+              <StatTile icon="thermometer" label="Temperature" value="28 °C">
+                <AssumedChip />
+              </StatTile>
+              <StatTile icon="droplet" label="Salinity" value="12 ppt" />
+              <StatTile icon="droplet" swatch={forelUleScale[6]} label="Water colour" value="Forel-Ule 7 · hue 61°" />
+              <StatTile icon="location" label="Location" value="13.94512, 120.99381 ±14 m" selectable />
+            </StatGrid>
+          </Card>
+        </Section>
+
+        <Section title="Filter chips">
+          <ChipRow accessibilityLabel="Water body">
+            <Chip label="All" selected={filter === 'all'} onPress={() => setFilter('all')} count={9} />
+            {WATER_BODIES.map(w => (
+              <Chip key={w.value} label={w.label} selected={filter === w.value} onPress={() => setFilter(w.value)} />
+            ))}
+          </ChipRow>
         </Section>
 
         <Section title="Confirm conditions">
@@ -214,16 +289,31 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
             <SuitabilityGlyph cls="marginally" />
             <SuitabilityGlyph cls="unsuitable" />
           </View>
-          <View>
+          <Card padding="list">
             {SAMPLE_RESULTS.map((r, i) => (
               <SpeciesRow
                 key={r.rank}
                 {...r}
                 bestMatch={r.rank === 1}
-                last={i === SAMPLE_RESULTS.length - 1}
+                separator={i < SAMPLE_RESULTS.length - 1}
                 onPress={() => {}}
               />
             ))}
+          </Card>
+        </Section>
+
+        <Section title="Map pins">
+          <View style={s.inline}>
+            <PhotoPin photo={null} species={SPECIES_IDS.slice(0, 1)} cls="highly" accessibilityLabel="One suitable fish" />
+            <PhotoPin photo={null} species={SPECIES_IDS.slice(0, 2)} cls="moderately" selected accessibilityLabel="Two fish, selected" />
+            <PhotoPin photo={null} species={SPECIES_IDS.slice(0, 4)} cls="marginally" accessibilityLabel="Four fish" />
+            <PhotoPin photo={null} species={[]} cls="unsuitable" accessibilityLabel="None suit" />
+            <PhotoPin photo={null} species={[]} cls={null} accessibilityLabel="No result stored" />
+          </View>
+          <View style={s.inline}>
+            <PhotoStack photos={[null, null]} count={2} accessibilityLabel="2 surveys here" />
+            <PhotoStack photos={[null, null, null]} count={12} accessibilityLabel="12 surveys here" />
+            <PhotoStack photos={[null, null, null]} count={140} accessibilityLabel="140 surveys here" />
           </View>
         </Section>
 
@@ -275,6 +365,9 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
   );
 }
 
+/** Width of the brand illustration sample (fits a 360 pt phone inside the gutters). */
+const GALLERY_ART = 320;
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: space[12] }}>
@@ -301,4 +394,6 @@ const useStyles = createStyles(t => ({
   },
   flex: { flex: 1 },
   cardRow: { paddingVertical: space[12] },
+  brandStage: { padding: space[16], backgroundColor: t.colors.brand, borderRadius: radius.card },
+  brandArt: { alignSelf: 'flex-start', backgroundColor: t.colors.brand, borderRadius: radius.hero, overflow: 'hidden' },
 }));

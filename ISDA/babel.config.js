@@ -2,7 +2,8 @@ module.exports = api => {
   const isTest = api.env('test');
   return {
     presets: ['module:@react-native/babel-preset'],
-    plugins: isTest
+    plugins: [
+      ...(isTest
       ? [] // Jest maps '@env' to jest/env.js so tests never read a developer's .env.
       : [
           [
@@ -15,6 +16,9 @@ module.exports = api => {
               allowUndefined: true,
             },
           ],
-        ],
+        ]),
+      // Reanimated 4's worklets; must stay last.
+      'react-native-worklets/plugin',
+    ],
   };
 };

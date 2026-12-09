@@ -2,6 +2,7 @@ import React, { createContext, useContext, useMemo } from 'react';
 import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 import { colorsFor, materials, type ColorRoles, type ColorScheme } from './colors';
 import { useReduceMotionFlag, useReduceTransparencyFlag } from './accessibility';
+import { useAppearancePreference } from './appearance';
 
 export interface Theme {
   scheme: ColorScheme;
@@ -14,17 +15,22 @@ export interface Theme {
 const ThemeContext = createContext<Theme | null>(null);
 
 interface Props {
-  /** Force a scheme (gallery, tests). Defaults to the system setting. */
+  /**
+   * Force a scheme (gallery, tests). Otherwise Settings → Appearance decides:
+   * the phone's setting, or the Light or Dark the person picked.
+   */
   scheme?: ColorScheme;
   children: React.ReactNode;
 }
 
 export function ThemeProvider({ scheme: forced, children }: Props) {
   const system = useColorScheme();
+  const preference = useAppearancePreference();
   const parent = useContext(ThemeContext);
   const reduceMotion = useReduceMotionFlag();
   const reduceTransparency = useReduceTransparencyFlag();
-  const scheme: ColorScheme = forced ?? (system === 'dark' ? 'dark' : 'light');
+  const scheme: ColorScheme =
+    forced ?? (preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference);
 
   const value = useMemo<Theme>(
     () => ({
