@@ -6,7 +6,7 @@
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "lint": "eslint .",
-    "postinstall": "node scripts/limit-maplibre-android-requests.cjs",
+    "postinstall": "node scripts/limit-maplibre-android-requests.cjs && node scripts/patch-geolocation-ios-authorization.cjs",
     "start": "react-native start",
     "test": "jest",
     "typecheck": "tsc --noEmit"

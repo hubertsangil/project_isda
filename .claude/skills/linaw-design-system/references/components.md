@@ -140,7 +140,7 @@ The header of an input group on Confirm conditions: label in `headline` ink, opt
 - `secure` adds a "Show"/"Hide" text toggle (44 target).
 
 ## GpsChip
-- Searching: `location` icon, "Finding location…" (`subhead` 600), "±34 m" (tabular), then a 4-tall Lagoon progress bar animating `scaleX` only, and "Need ±20 m to save". Ready: `checkCircle` + "Location ready ±14 m", no bar.
+- Searching: `location` icon, "Finding location…" (`subhead` 600), "±34 m · 12 s" (tabular; pass `searchingSince` and the seconds count live, left out of the spoken label), then a 4-tall Lagoon progress bar animating `scaleX` only, and "Need ±20 m to save". Ready: `checkCircle` + "Location ready ±14 m", no bar.
 - Radius 16, min height 44. Light screens: `surface` fill, `hairline` track. On the camera (`on="dark"`): dark material, white text, #E5E5EA secondary, `materialDarkTrack`.
 - `haptics.light()` once when accuracy first reaches 20 m. GPS never blocks the shutter. Photo review waits for ±20 m before **Continue** hands the photo to the flow.
 
