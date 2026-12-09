@@ -25,6 +25,7 @@ jest.mock('react-native-vision-camera', () => {
   };
 });
 jest.mock('@react-native-community/geolocation', () => ({
+  setRNConfiguration: jest.fn(),
   requestAuthorization: jest.fn(),
   getCurrentPosition: jest.fn(),
   watchPosition: jest.fn(() => 1),
