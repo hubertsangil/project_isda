@@ -1,5 +1,6 @@
 import {
   checkFraming,
+  checkFramingFrame,
   framingRegion,
   framingRegionFromFramePoints,
   framingRules,
@@ -156,4 +157,30 @@ describe('framingRegionFromFramePoints', () => {
     expect(framingRegionFromFramePoints([{x: NaN, y: 0}, {x: 10, y: 10}], buffer)).toBeNull();
     expect(framingRegionFromFramePoints([], buffer)).toBeNull();
   });
+});
+
+test('reads the packed Android RGB plane even when the HardwareBuffer path fails', () => {
+  const rgb = frame([150, 150, 145], {width: 32, height: 32, padding: 16});
+  const plane = {
+    bytesPerRow: rgb.bytesPerRow,
+    getPixelBuffer: () => rgb.pixels.buffer as ArrayBuffer,
+  };
+  const getPixelBuffer = jest.fn(() => {
+    throw new Error('ArrayBuffer(HardwareBuffer) requires minSdk >= 26');
+  });
+  const verdict = checkFramingFrame(
+    {
+      width: rgb.width,
+      height: rgb.height,
+      pixelFormat: 'rgb-rgba-8-bit',
+      bytesPerRow: 0,
+      getPixelBuffer,
+      getPlanes: () => [plane],
+    },
+    {x: 0, y: 0, width: rgb.width, height: rgb.height},
+    framingRules('sunny'),
+    true,
+  );
+  expect(verdict).toBe('not_water');
+  expect(getPixelBuffer).not.toHaveBeenCalled();
 });

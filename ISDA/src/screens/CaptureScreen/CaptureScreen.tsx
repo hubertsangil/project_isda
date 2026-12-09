@@ -73,7 +73,7 @@ import {
 import { type CaptureMetadata, type PreviewGeometry, type Rect } from '../../services/capture/captureMetadata';
 import type { Illumination } from '../../services/opticalAnalysis';
 import {
-  checkFraming,
+  checkFramingFrame,
   framingRegion,
   framingRegionFromFramePoints,
   framingRules,
@@ -446,8 +446,6 @@ function CapturePreview({
         const now = Date.now();
         if (reticle === null || now - lastCheck.getDirty() < FRAMING_INTERVAL_MS) return;
         lastCheck.setBlocking(now);
-        const format = frame.pixelFormat;
-        if (format !== 'rgb-bgra-8-bit' && format !== 'rgb-rgba-8-bit') return;
         const size = { width: frame.width, height: frame.height };
         let region: Rect | null = null;
         if (MAP_THROUGH_CAMERA) {
@@ -461,16 +459,7 @@ function CapturePreview({
         // The square can't be placed in this frame: say nothing rather than judge other pixels.
         const verdict = region === null
           ? null
-          : checkFraming(
-              {
-                pixels: new Uint8Array(frame.getPixelBuffer()),
-                ...size,
-                bytesPerRow: frame.bytesPerRow,
-                order: format === 'rgb-bgra-8-bit' ? 'bgra' : 'rgba',
-              },
-              region,
-              LIVE_RULES,
-            );
+          : checkFramingFrame(frame, region, LIVE_RULES, MAP_THROUGH_CAMERA);
         scheduleOnRN(onVerdict, verdict);
       } catch {
         // Advisory only: a frame we can't read gives no hint, and clears an old one.

@@ -1,3 +1,4 @@
+import type {Frame} from 'react-native-vision-camera';
 import type {Rect, Size} from './capture/captureMetadata';
 import {
   acceptedTileHue,
@@ -173,4 +174,35 @@ export function checkFraming(
     if (!Number.isNaN(hue)) return 'water';
   }
   return 'not_water';
+}
+
+type FramePixels = Pick<Frame, 'bytesPerRow' | 'getPixelBuffer'>;
+type FramingFrame = Pick<Frame, 'width' | 'height' | 'pixelFormat'> & FramePixels & {
+  getPlanes(): readonly FramePixels[];
+};
+
+export function checkFramingFrame(
+  frame: FramingFrame,
+  region: Rect,
+  rules: FramingRules,
+  android: boolean,
+): FramingVerdict | null {
+  'worklet';
+  const format = frame.pixelFormat;
+  if (format !== 'rgb-bgra-8-bit' && format !== 'rgb-rgba-8-bit') return null;
+  // CameraX exposes packed RGB as one CPU plane. Reading it directly avoids
+  // Nitro's HardwareBuffer path, which requires a build-time minSdk of 26.
+  const pixelSource = android ? frame.getPlanes()[0] : frame;
+  if (pixelSource === undefined) return null;
+  return checkFraming(
+    {
+      pixels: new Uint8Array(pixelSource.getPixelBuffer()),
+      width: frame.width,
+      height: frame.height,
+      bytesPerRow: pixelSource.bytesPerRow,
+      order: format === 'rgb-bgra-8-bit' ? 'bgra' : 'rgba',
+    },
+    region,
+    rules,
+  );
 }
