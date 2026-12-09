@@ -1,4 +1,11 @@
-import { checkFraming, framingRegion, framingRules, LIVE_TILE_PX, type FrameBuffer } from './liveFraming';
+import {
+  checkFraming,
+  framingRegion,
+  framingRegionFromFramePoints,
+  framingRules,
+  LIVE_TILE_PX,
+  type FrameBuffer,
+} from './liveFraming';
 import { analyseRgba } from './opticalAnalysis';
 import { opticalReferenceFixtures } from './opticalReferenceFixtures';
 
@@ -98,22 +105,55 @@ describe('framingRegion', () => {
   const reticle = {x: 10, y: 20, width: 50, height: 50};
   const upright = {x: 48, y: 96, width: 240, height: 240};
 
+  // The preview stream is reported in its own (sensor) axes; only its shape matters.
+  const stream = {width: 2000, height: 1000};
+
   test('up maps through the cover crop', () => {
-    expect(framingRegion(preview, reticle, {width: 480, height: 960}, 'up')).toEqual(upright);
+    expect(framingRegion(preview, reticle, {width: 480, height: 960}, 'up', stream)).toEqual(upright);
+    expect(framingRegion(preview, reticle, {width: 480, height: 960}, 'up', {width: 1000, height: 2000}))
+      .toEqual(upright);
+  });
+
+  test('a preview stream of another shape gives no region', () => {
+    // 4:3 preview, 2:1 frame: the two show different crops, so the square can't be placed.
+    expect(framingRegion(preview, reticle, {width: 480, height: 960}, 'up', {width: 1440, height: 1080}))
+      .toBeNull();
   });
 
   test('down mirrors both axes', () => {
-    expect(framingRegion(preview, reticle, {width: 480, height: 960}, 'down'))
+    expect(framingRegion(preview, reticle, {width: 480, height: 960}, 'down', stream))
       .toEqual({x: 480 - 48 - 240, y: 960 - 96 - 240, width: 240, height: 240});
   });
 
   test('right puts the upright top on the buffer’s right edge', () => {
-    expect(framingRegion(preview, reticle, {width: 960, height: 480}, 'right'))
+    expect(framingRegion(preview, reticle, {width: 960, height: 480}, 'right', stream))
       .toEqual({x: 960 - 96 - 240, y: 48, width: 240, height: 240});
   });
 
   test('left puts the upright top on the buffer’s left edge', () => {
-    expect(framingRegion(preview, reticle, {width: 960, height: 480}, 'left'))
+    expect(framingRegion(preview, reticle, {width: 960, height: 480}, 'left', stream))
       .toEqual({x: 96, y: 480 - 48 - 240, width: 240, height: 240});
+  });
+});
+
+describe('framingRegionFromFramePoints', () => {
+  const buffer = {width: 640, height: 480};
+
+  test('bounds the mapped corners, in any order', () => {
+    const corners = [{x: 400.4, y: 100.2}, {x: 200.6, y: 100.2}, {x: 400.4, y: 300.7}, {x: 200.6, y: 300.7}];
+    expect(framingRegionFromFramePoints(corners, buffer)).toEqual({x: 200, y: 100, width: 201, height: 201});
+  });
+
+  test('clamps corners a rounding error outside the frame', () => {
+    const corners = [{x: -3, y: -2}, {x: 643, y: 482}];
+    expect(framingRegionFromFramePoints(corners, buffer)).toEqual({x: 0, y: 0, width: 640, height: 480});
+  });
+
+  test('gives no region when the frame does not contain the square', () => {
+    // The frame stream is cropped tighter than the preview: part of the square isn't in it.
+    expect(framingRegionFromFramePoints([{x: -80, y: 100}, {x: 300, y: 300}], buffer)).toBeNull();
+    expect(framingRegionFromFramePoints([{x: 100, y: 100}, {x: 300, y: 560}], buffer)).toBeNull();
+    expect(framingRegionFromFramePoints([{x: NaN, y: 0}, {x: 10, y: 10}], buffer)).toBeNull();
+    expect(framingRegionFromFramePoints([], buffer)).toBeNull();
   });
 });
