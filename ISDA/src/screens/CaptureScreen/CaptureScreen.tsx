@@ -15,10 +15,20 @@
  * captures/photos with its metadata). See services/capture/photoStore.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions, type LayoutRectangle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NativePreviewView, useCamera, useCameraDevice, usePhotoOutput, usePreviewOutput } from 'react-native-vision-camera';
+import {
+  CommonResolutions,
+  NativePreviewView,
+  useCamera,
+  useCameraDevice,
+  useFrameOutput,
+  usePhotoOutput,
+  usePreviewOutput,
+  type Frame,
+} from 'react-native-vision-camera';
+import { createSynchronizable, scheduleOnRN } from 'react-native-worklets';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ActionBar,
@@ -60,6 +70,8 @@ import {
 } from '../../services/capture/permissions';
 import { type CaptureMetadata, type PreviewGeometry } from '../../services/capture/captureMetadata';
 import type { Illumination } from '../../services/opticalAnalysis';
+import { checkFraming, framingRegion, framingRules, type FramingVerdict } from '../../services/liveFraming';
+import { useFramingHint, type FramingProblem } from './useFramingHint';
 import { adoptCapture, discardPending, toUri } from '../../services/capture/photoStore';
 import { type CapturedPhotoHandoff } from '../../services/assessment/assessmentFlow';
 
@@ -291,6 +303,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
       gpsAccuracy={chipAccuracy(gps)}
       searchingSince={gps.searchStartedAt}
       problem={problem}
+      framingActive={phase === 'camera' && cameraReady && !capturing}
       capturing={capturing}
       captureFailed={captureFailed}
       onShutter={takePhoto}
@@ -311,12 +324,26 @@ const CAMERA_HINTS: Record<Exclude<LocationProblem, null>, string> = {
   slow: 'Still finding your location. Move away from trees and roofs. You can take the photo now.',
 };
 
+/** Live framing hints: advisory only, the shutter stays usable. The photo analysis has the last word. */
+const FRAMING_HINTS: Record<FramingProblem, string> = {
+  not_water: 'Point the camera at open water. Keep banks and sky out of the square.',
+  glare: 'Too much glare. Put the sun behind you and tilt the phone down.',
+  dark: 'Too dark to read the water colour. Move into clearer daylight.',
+};
+
+/** How often the preview is checked. Each check reads at most 64 small tiles. */
+const FRAMING_INTERVAL_MS = 300;
+/** The live sky setting isn't chosen until review; sunny is the photo analysis default. */
+const LIVE_RULES = framingRules('sunny');
+
 interface CameraOutputs {
   photoOutput: ReturnType<typeof usePhotoOutput>;
   previewOutput: ReturnType<typeof usePreviewOutput>;
 }
 
 const logCameraError = (error: Error) => console.warn('Camera error:', error);
+/** The framing check only needs a few frames a second; dropped frames are expected. */
+const ignoreDroppedFrame = () => {};
 
 /**
  * One camera session and its own outputs: each mount (first open, every Retake)
@@ -324,16 +351,67 @@ const logCameraError = (error: Error) => console.warn('Camera error:', error);
  * the outputs are handed up only while it is running (onStarted), and taken back
  * when it stops or unmounts: a quick tap after Retake can't reach an unready session.
  */
-function CapturePreview({ active, onOutputs }: { active: boolean; onOutputs: (outputs: CameraOutputs | null) => void }) {
+function CapturePreview({
+  active,
+  onOutputs,
+  geometry,
+  onVerdict,
+}: {
+  active: boolean;
+  onOutputs: (outputs: CameraOutputs | null) => void;
+  geometry: PreviewGeometry;
+  onVerdict: (verdict: FramingVerdict | null) => void;
+}) {
   const photoOutput = usePhotoOutput({ quality: 1 });
   const previewOutput = usePreviewOutput();
+  // Same session rule as the other outputs: created per mount, never re-attached.
+  // 4:3 like the photo, so the cover mapping from screen to frame matches the preview's.
+  const lastCheck = useMemo(() => createSynchronizable(0), []);
+  const { preview, reticle } = geometry;
+  const onFrame = useCallback(
+    (frame: Frame) => {
+      'worklet';
+      try {
+        const now = Date.now();
+        if (reticle === null || now - lastCheck.getDirty() < FRAMING_INTERVAL_MS) return;
+        lastCheck.setBlocking(now);
+        const format = frame.pixelFormat;
+        if (format !== 'rgb-bgra-8-bit' && format !== 'rgb-rgba-8-bit') return;
+        const size = { width: frame.width, height: frame.height };
+        const region = framingRegion(preview, reticle, size, frame.orientation);
+        const verdict = checkFraming(
+          {
+            pixels: new Uint8Array(frame.getPixelBuffer()),
+            ...size,
+            bytesPerRow: frame.bytesPerRow,
+            order: format === 'rgb-bgra-8-bit' ? 'bgra' : 'rgba',
+          },
+          region,
+          LIVE_RULES,
+        );
+        scheduleOnRN(onVerdict, verdict);
+      } catch {
+        // Advisory only: a frame we can't read just gives no hint.
+      } finally {
+        frame.dispose();
+      }
+    },
+    [lastCheck, preview, reticle, onVerdict],
+  );
+  const frameOutput = useFrameOutput({
+    targetResolution: CommonResolutions.VGA_4_3,
+    pixelFormat: 'rgb',
+    dropFramesWhileBusy: true,
+    onFrame,
+    onFrameDropped: ignoreDroppedFrame,
+  });
   const [running, setRunning] = useState(false);
   const onStarted = useCallback(() => setRunning(true), []);
   const onStopped = useCallback(() => setRunning(false), []);
   useCamera({
     device: 'back',
     isActive: active,
-    outputs: [previewOutput, photoOutput],
+    outputs: [previewOutput, photoOutput, frameOutput],
     orientationSource: 'interface',
     onError: logCameraError,
     onStarted,
@@ -354,6 +432,7 @@ function CameraView({
   gpsAccuracy,
   searchingSince,
   problem,
+  framingActive,
   capturing,
   captureFailed,
   onShutter,
@@ -369,6 +448,7 @@ function CameraView({
   gpsAccuracy: number | null;
   searchingSince: number;
   problem: LocationProblem;
+  framingActive: boolean;
   capturing: boolean;
   captureFailed: boolean;
   onShutter: () => void;
@@ -378,6 +458,9 @@ function CameraView({
   onPhotoTips?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const framing = useFramingHint(framingActive);
+  // The live check reads the same geometry the photo is cropped with.
+  const [geometry, setGeometry] = useState<PreviewGeometry>(NO_GEOMETRY);
 
   // Preview geometry, in the screen's own points: the preview fills the screen.
   const layout = useRef<{ screen?: LayoutRectangle; viewfinder?: LayoutRectangle; reticle?: LayoutRectangle }>({});
@@ -385,7 +468,7 @@ function CameraView({
     layout.current[key] = rect;
     const { screen, viewfinder, reticle } = layout.current;
     if (!screen) return;
-    onGeometry({
+    const next: PreviewGeometry = {
       preview: { width: screen.width, height: screen.height },
       reticle:
         viewfinder && reticle
@@ -396,12 +479,18 @@ function CameraView({
               height: reticle.height,
             }
           : null,
-    });
+    };
+    onGeometry(next);
+    setGeometry(next);
   };
 
   // Only something to act on: the habits themselves are one tap away in Photo tips.
+  // Framing comes before location: it's what matters while aiming, and GPS still
+  // gates Continue in review.
   const hint = captureFailed
     ? 'The photo didn’t save. Tap the shutter to take it again.'
+    : framing.problem
+    ? FRAMING_HINTS[framing.problem]
     : problem
     ? CAMERA_HINTS[problem]
     : null;
@@ -409,7 +498,7 @@ function CameraView({
   return (
     <View style={cameraStyles.screen} onLayout={e => report('screen', e.nativeEvent.layout)}>
       {hasDevice ? (
-        <CapturePreview active={active} onOutputs={onOutputs} />
+        <CapturePreview active={active} onOutputs={onOutputs} geometry={geometry} onVerdict={framing.onVerdict} />
       ) : null}
 
       <View style={[cameraStyles.top, { paddingTop: insets.top + space[4] }]}>

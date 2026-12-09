@@ -147,3 +147,22 @@ jest.mock('uuid', () => ({ v4: require('node:crypto').randomUUID }));
 
 // Reanimated 4 under Jest (with the resolver in jest.config.js): animations run on fake timers' clock.
 require('react-native-reanimated').setUpTests();
+
+// Synchronizables need the native worklets runtime. In Jest a plain holder with
+// the same read and write calls is enough for code that only throttles with one.
+jest.mock('react-native-worklets', () => {
+  const actual = jest.requireActual('react-native-worklets');
+  return {
+    ...actual,
+    createSynchronizable: initial => {
+      let value = initial;
+      return {
+        getDirty: () => value,
+        getBlocking: () => value,
+        setBlocking: next => {
+          value = typeof next === 'function' ? next(value) : next;
+        },
+      };
+    },
+  };
+});

@@ -248,7 +248,7 @@ Screens draw edge to edge with no navigation bar, so a scrolled row would run un
 | Material / ActionBar | §4 Materials. ActionBar holds one primary and an optional `fit` secondary, gap 10, with the bottom safe area |
 | EmptyState | An optional 96 `accentSoft` circle with a 44 Lagoon icon, `title2`, `body` slate, then the primary action |
 | Skeleton | Surface blocks, no shimmer, matching the real layout |
-| Camera chrome | 44 dark-material buttons, the 290 reticle (bracket corners radius 16), the 80 shutter. Left of the shutter, centred in its own column: **Photo tips** as a 44 round ⓘ button with a "Tips" footnote under it. The hint pill shows only when there's something to act on (a camera problem, a photo that didn't save); the habits live in Photo tips, not over the camera |
+| Camera chrome | 44 dark-material buttons, the 290 reticle (bracket corners radius 16), the 80 shutter. Left of the shutter, centred in its own column: **Photo tips** as a 44 round ⓘ button with a "Tips" footnote under it. The hint pill shows only when there's something to act on (a photo that didn't save, a frame that doesn't look like readable water, a location problem, in that order); the habits live in Photo tips, not over the camera. The framing hint waits until the problem has lasted 1.5 s and never disables the shutter |
 
 **One label per intent:**
 
