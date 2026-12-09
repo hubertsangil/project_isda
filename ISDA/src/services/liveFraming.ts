@@ -47,18 +47,26 @@ export function framingRules(illumination: Illumination): FramingRules {
 /**
  * Maps the on-screen framing square into the unrotated frame buffer.
  * `preview` and `reticle` are in screen points; the preview is drawn with
- * resizeMode "cover" from a stream with the frame's aspect ratio.
+ * resizeMode "cover" from `previewStream`. The mapping holds only when the
+ * preview and frame streams show the same crop of the sensor, so a stream of
+ * another shape gives null (no hint) instead of judging the wrong pixels.
  */
 export function framingRegion(
   preview: Size,
   reticle: Rect,
   buffer: Size,
   orientation: BufferOrientation,
-): Rect {
+  previewStream: Size,
+): Rect | null {
   'worklet';
   const sideways = orientation === 'left' || orientation === 'right';
   const upright = sideways ? {width: buffer.height, height: buffer.width} : buffer;
-  const r = reticleRegionForCover(preview, upright, upright, reticle);
+  // The preview stream's own axes don't follow the screen: line them up with the upright frame.
+  const stream = (upright.width > upright.height) === (previewStream.width > previewStream.height)
+    ? previewStream
+    : {width: previewStream.height, height: previewStream.width};
+  if (stream.width * upright.height !== stream.height * upright.width) return null;
+  const r = reticleRegionForCover(preview, stream, upright, reticle);
   if (orientation === 'down') {
     return {x: upright.width - r.x - r.width, y: upright.height - r.y - r.height, width: r.width, height: r.height};
   }
@@ -70,6 +78,44 @@ export function framingRegion(
     return {x: r.y, y: upright.width - r.x - r.width, width: r.height, height: r.width};
   }
   return r;
+}
+
+/** How far (as a share of the buffer side) a mapped corner may fall outside the frame: rounding only. */
+const EDGE_TOLERANCE = 0.02;
+
+/**
+ * The framing square from its corners already mapped into the frame buffer
+ * (view → camera → frame, through VisionCamera's own transforms, which know each
+ * stream's crop and rotation). Null when the frame doesn't contain the whole
+ * square, since the hint would then judge only part of what the user sees.
+ */
+export function framingRegionFromFramePoints(
+  corners: ReadonlyArray<{x: number; y: number}>,
+  buffer: Size,
+): Rect | null {
+  'worklet';
+  if (corners.length === 0) return null;
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const {x, y} of corners) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  const slackX = buffer.width * EDGE_TOLERANCE;
+  const slackY = buffer.height * EDGE_TOLERANCE;
+  if (left < -slackX || top < -slackY || right > buffer.width + slackX || bottom > buffer.height + slackY) {
+    return null;
+  }
+  const x = Math.max(0, Math.floor(left));
+  const y = Math.max(0, Math.floor(top));
+  const width = Math.min(buffer.width, Math.ceil(right)) - x;
+  const height = Math.min(buffer.height, Math.ceil(bottom)) - y;
+  return width > 0 && height > 0 ? {x, y, width, height} : null;
 }
 
 /** Returns null when the region is too small to judge. */

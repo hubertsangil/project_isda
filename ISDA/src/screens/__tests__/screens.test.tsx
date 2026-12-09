@@ -9,20 +9,30 @@ import { ThemeProvider } from '../../theme';
 let mockCameraStatus = 'authorized';
 /** Whether the mocked native session reports onStarted after mounting. */
 let mockCameraStarts = true;
+/** Whether the mocked phone fails to configure preview + photo + frame outputs together. */
+let mockFramesUnsupported = false;
+/** The outputs of each session the Capture screen configured, in order. */
+const mockSessions: unknown[][] = [];
 /** The latest frame callback the Capture screen handed its frame output. */
 const mockFrameOutput: { onFrame: ((frame: unknown) => void) | null } = { onFrame: null };
 
 jest.mock('react-native-vision-camera', () => {
   const mockReact = require('react');
   // Stable, like the real hooks (useMemo): the session reports its outputs once per mount.
-  const previewOutput = {};
+  // Reported in sensor axes, 4:3 like the photo and the frame stream.
+  const previewOutput = { currentResolution: { width: 1440, height: 1080 } };
   const photoOutput = { capturePhotoToFile: jest.fn() };
   const frameOutput = {};
   return {
     NativePreviewView: (props: object) => mockReact.createElement('Camera', props),
-    useCamera: (props: { onStarted?: () => void }) => {
+    useCamera: (props: { outputs: unknown[]; onStarted?: () => void; onError?: (error: Error) => void }) => {
       mockReact.useEffect(() => {
-        if (mockCameraStarts) props.onStarted?.();
+        mockSessions.push(props.outputs);
+        if (mockFramesUnsupported && props.outputs.includes(frameOutput)) {
+          props.onError?.(new Error('No supported surface combination'));
+        } else if (mockCameraStarts) {
+          props.onStarted?.();
+        }
       }, []);
     },
     usePreviewOutput: () => previewOutput,
@@ -295,6 +305,23 @@ test('capture: the shutter waits for the native camera session to start', async 
   mockCameraStarts = true;
 });
 
+test('capture: a phone that can’t stream the framing check still takes photos', async () => {
+  mockFramesUnsupported = true;
+  mockSessions.length = 0;
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const tree = await renderSettled(<CaptureScreen />);
+    // The first session asked for preview, photo and frames, and failed to configure;
+    // a fresh session without the frame stream starts and arms the shutter.
+    expect(mockSessions.map(outputs => outputs.length)).toEqual([3, 2]);
+    const shutter = tree.root.find(n => n.props.accessibilityLabel === 'Take photo' && n.props.accessibilityState);
+    expect(shutter.props.accessibilityState.busy).toBe(false);
+  } finally {
+    warn.mockRestore();
+    mockFramesUnsupported = false;
+  }
+});
+
 test('capture: GPS stops once the photo’s location window closes, and Retake restarts it', async () => {
   jest.useFakeTimers();
   try {
@@ -403,6 +430,23 @@ test('capture: a frame that isn’t water shows an advisory hint that clears ove
     await feedFrames([68, 119, 70], 800); // FU 8 water
     expect(textOf(tree)).not.toContain(NOT_WATER_HINT);
   } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('capture: no framing hint when the preview and frame streams differ in shape', async () => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] });
+  const previewOutput = require('react-native-vision-camera').usePreviewOutput();
+  const resolution = previewOutput.currentResolution;
+  // 16:9 preview over a 3:4 frame: they show different crops, so the square can't be placed.
+  previewOutput.currentResolution = { width: 1920, height: 1080 };
+  try {
+    const tree = await renderSettled(<CaptureScreen />);
+    layOutCamera(tree);
+    await feedFrames([150, 150, 145], 2000);
+    expect(textOf(tree)).not.toContain(NOT_WATER_HINT);
+  } finally {
+    previewOutput.currentResolution = resolution;
     jest.useRealTimers();
   }
 });

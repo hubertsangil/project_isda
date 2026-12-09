@@ -166,3 +166,7 @@ jest.mock('react-native-worklets', () => {
     },
   };
 });
+
+// Nitro's runtime is native-only. Its `callback` just marks a JS function as one a
+// Nitro view may call (hybridRef, view events), so under Jest it is the function itself.
+jest.mock('react-native-nitro-modules', () => ({ callback: fn => fn }));
