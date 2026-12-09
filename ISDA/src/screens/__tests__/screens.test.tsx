@@ -9,12 +9,15 @@ import { ThemeProvider } from '../../theme';
 let mockCameraStatus = 'authorized';
 /** Whether the mocked native session reports onStarted after mounting. */
 let mockCameraStarts = true;
+/** The latest frame callback the Capture screen handed its frame output. */
+const mockFrameOutput: { onFrame: ((frame: unknown) => void) | null } = { onFrame: null };
 
 jest.mock('react-native-vision-camera', () => {
   const mockReact = require('react');
   // Stable, like the real hooks (useMemo): the session reports its outputs once per mount.
   const previewOutput = {};
   const photoOutput = { capturePhotoToFile: jest.fn() };
+  const frameOutput = {};
   return {
     NativePreviewView: (props: object) => mockReact.createElement('Camera', props),
     useCamera: (props: { onStarted?: () => void }) => {
@@ -25,6 +28,12 @@ jest.mock('react-native-vision-camera', () => {
     usePreviewOutput: () => previewOutput,
     useCameraDevice: () => ({ id: 'back' }),
     usePhotoOutput: () => photoOutput,
+    // The live framing check: tests feed frames to the latest onFrame by hand.
+    useFrameOutput: (props: { onFrame: (frame: unknown) => void }) => {
+      mockFrameOutput.onFrame = props.onFrame;
+      return frameOutput;
+    },
+    CommonResolutions: { VGA_4_3: { width: 480, height: 640 } },
     VisionCamera: {
       get cameraPermissionStatus() {
         return mockCameraStatus;
@@ -327,6 +336,95 @@ test('capture: GPS stops once the photo’s location window closes, and Retake r
     jest.mocked(Geolocation.requestAuthorization).mockReset();
     jest.mocked(Geolocation.watchPosition).mockClear();
     jest.mocked(Geolocation.clearWatch).mockClear();
+    jest.useRealTimers();
+  }
+});
+
+/** A small 3:4 upright BGRA frame of one colour with +/-1 jitter, as VisionCamera hands it over. */
+function fakeFrame(rgb: readonly number[]) {
+  const width = 120;
+  const height = 160;
+  const pixels = new Uint8Array(width * height * 4);
+  let state = 13;
+  for (let offset = 0; offset < pixels.length; offset += 4) {
+    for (const [channel, index] of [[0, 2], [1, 1], [2, 0]]) {
+      state = (state * 48271) % 2147483647;
+      pixels[offset + index] = Math.max(1, Math.min(254, rgb[channel] + (state % 3) - 1));
+    }
+    pixels[offset + 3] = 255;
+  }
+  return {
+    pixelFormat: 'rgb-bgra-8-bit',
+    width,
+    height,
+    bytesPerRow: width * 4,
+    orientation: 'up',
+    getPixelBuffer: () => pixels.buffer,
+    dispose: jest.fn(),
+  };
+}
+
+/** Lays out the camera screen (the test renderer has no layout pass): a 300 x 400 preview, 3:4 like the frame. */
+function layOutCamera(tree: ReactTestRenderer.ReactTestRenderer) {
+  const withLayout = tree.root.findAll(n => typeof n.props.onLayout === 'function' && typeof n.type === 'string');
+  const event = (x: number, y: number, width: number, height: number) => ({ nativeEvent: { layout: { x, y, width, height } } });
+  ReactTestRenderer.act(() => {
+    withLayout[0].props.onLayout(event(0, 0, 300, 400)); // screen
+    withLayout[1].props.onLayout(event(0, 60, 300, 240)); // viewfinder
+    withLayout[2].props.onLayout(event(50, 20, 200, 200)); // reticle
+  });
+}
+
+/** Feeds one frame every 400 ms for `ms`, letting each verdict reach the screen. */
+async function feedFrames(rgb: readonly number[], ms: number) {
+  const frame = fakeFrame(rgb);
+  for (let elapsed = 0; elapsed <= ms; elapsed += 400) {
+    jest.setSystemTime(Date.now() + 400);
+    await ReactTestRenderer.act(async () => {
+      mockFrameOutput.onFrame?.(frame);
+    });
+  }
+}
+
+const NOT_WATER_HINT = 'Point the camera at open water. Keep banks and sky out of the square.';
+
+test('capture: a frame that isn’t water shows an advisory hint that clears over water', async () => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] });
+  try {
+    const tree = await renderSettled(<CaptureScreen />);
+    layOutCamera(tree);
+    await feedFrames([150, 150, 145], 800); // concrete, briefly: no hint yet
+    expect(textOf(tree)).not.toContain(NOT_WATER_HINT);
+    await feedFrames([150, 150, 145], 1600);
+    expect(textOf(tree)).toContain(NOT_WATER_HINT);
+    // Advisory only: the shutter stays armed.
+    const shutter = tree.root.find(n => n.props.accessibilityLabel === 'Take photo' && n.props.accessibilityState);
+    expect(shutter.props.accessibilityState.busy).toBe(false);
+    await feedFrames([68, 119, 70], 800); // FU 8 water
+    expect(textOf(tree)).not.toContain(NOT_WATER_HINT);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('capture: a failed save outranks the framing hint', async () => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] });
+  const capture = jest.mocked(usePhotoOutput().capturePhotoToFile);
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    capture.mockRejectedValueOnce(new Error('no space'));
+    const tree = await renderSettled(<CaptureScreen />);
+    layOutCamera(tree);
+    await feedFrames([150, 150, 145], 2000);
+    expect(textOf(tree)).toContain(NOT_WATER_HINT);
+    await ReactTestRenderer.act(async () => {
+      await pressable(tree, 'Take photo').props.onPress();
+    });
+    expect(textOf(tree)).toContain('The photo didn’t save. Tap the shutter to take it again.');
+    expect(textOf(tree)).not.toContain(NOT_WATER_HINT);
+  } finally {
+    error.mockRestore();
+    capture.mockReset();
     jest.useRealTimers();
   }
 });

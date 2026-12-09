@@ -4,6 +4,7 @@ const layoutTolerance = 0.001;
 
 /** Map a cover preview into the orientation-corrected photo. Both streams must have the same aspect ratio. */
 export function reticleRegionForCover(preview: Size, previewStream: Size, photo: Size, reticle: Rect): Rect {
+  'worklet';
   if (
     ![preview.width, preview.height, previewStream.width, previewStream.height,
       photo.width, photo.height, reticle.width, reticle.height]

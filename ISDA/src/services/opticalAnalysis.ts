@@ -2,7 +2,7 @@ export const OPTICS_MODEL_VERSION = 'optics-wacodi-1';
 export type Illumination = 'sunny' | 'overcast';
 
 type Vector = readonly [number, number, number];
-type Matrix = readonly [Vector, Vector, Vector];
+export type Matrix = readonly [Vector, Vector, Vector];
 
 const srgbToXyz: Matrix = [
   [0.4124, 0.3576, 0.1805],
@@ -72,10 +72,83 @@ const channelToLinear = Array.from({length: 256}, (_, channel) => {
 });
 
 function percentile(sorted: Float64Array, fraction: number): number {
+  'worklet';
   const rank = fraction * (sorted.length - 1);
   const lower = Math.floor(rank);
   const upper = Math.min(lower + 1, sorted.length - 1);
   return sorted[lower] + (sorted[upper] - sorted[lower]) * (rank - lower);
+}
+
+/** Where a tile's samples sit in a byte buffer: one sample every `sampleBytes`, one row every `rowBytes`. */
+export interface PixelLayout {
+  rowBytes: number;
+  sampleBytes: number;
+  /** Byte offsets of each channel inside a pixel (RGBA: 0, 1, 2; BGRA: 2, 1, 0). */
+  red: number;
+  green: number;
+  blue: number;
+}
+
+/** The adapted sRGB-to-XYZ matrix for one illumination, as plain arrays a worklet can capture. */
+export function adaptedMatrix(illumination: Illumination): Matrix {
+  return adaptedRgb[illumination];
+}
+
+export const linearChannel: readonly number[] = channelToLinear;
+
+/**
+ * Applies the optics-wacodi-1 tile rules to one tileSize x tileSize block of
+ * samples starting at byte `origin`. Returns the tile's median hue if it
+ * passes, otherwise NaN. `hues` and `saturations` are scratch buffers of at
+ * least tileSize^2 entries. Shared by the photo analysis and the live
+ * framing check so both apply the same rules.
+ */
+export function acceptedTileHue(
+  pixels: Uint8Array,
+  layout: PixelLayout,
+  origin: number,
+  tileSize: number,
+  matrix: Matrix,
+  linear: readonly number[],
+  hues: Float64Array,
+  saturations: Float64Array,
+): number {
+  'worklet';
+  const [[xr, xg, xb], [yr, yg, yb], [zr, zg, zb]] = matrix;
+  const {rowBytes, sampleBytes} = layout;
+  let valid = 0;
+  for (let row = 0; row < tileSize; row += 1) {
+    let offset = origin + row * rowBytes;
+    for (let column = 0; column < tileSize; column += 1, offset += sampleBytes) {
+      const red = pixels[offset + layout.red];
+      const green = pixels[offset + layout.green];
+      const blue = pixels[offset + layout.blue];
+      if (Math.max(red, green, blue) === 255 || Math.min(red, green, blue) === 0) continue;
+      const r = linear[red];
+      const g = linear[green];
+      const b = linear[blue];
+      const adaptedX = xr * r + xg * g + xb * b;
+      const adaptedY = yr * r + yg * g + yb * b;
+      const adaptedZ = zr * r + zg * g + zb * b;
+      const total = adaptedX + adaptedY + adaptedZ;
+      if (total <= 0) continue;
+      const dx = adaptedX / total - 1 / 3;
+      const dy = adaptedY / total - 1 / 3;
+      const hue = Math.atan2(dy, dx) * 180 / Math.PI;
+      hues[valid] = hue < 0 ? hue + 360 : hue;
+      saturations[valid] = Math.hypot(dx, dy);
+      valid += 1;
+    }
+  }
+  if (valid < tileSize * tileSize / 2) return NaN;
+  const tileHues = hues.subarray(0, valid).sort();
+  const spread = percentile(tileHues, 0.9) - percentile(tileHues, 0.1);
+  // The reference rejects both overly uniform and heterogeneous tiles.
+  if (percentile(tileHues, 0.05) <= 21 || percentile(tileHues, 0.95) >= 230 ||
+    spread <= 0.8 || spread >= 4) return NaN;
+  const tileSaturations = saturations.subarray(0, valid).sort();
+  if (percentile(tileSaturations, 0.5) <= 0.02) return NaN;
+  return percentile(tileHues, 0.5);
 }
 
 interface OpticalMetrics {
@@ -128,47 +201,18 @@ export function analyseRgba(
   if (metrics.glareRatio > 0.4) return {...metrics, ok: false, reason: 'glare'};
   if (metrics.darkRatio > 0.4) return {...metrics, ok: false, reason: 'dark'};
 
-  const [[xr, xg, xb], [yr, yg, yb], [zr, zg, zb]] = adaptedRgb[illumination];
-  const tilePixels = tileSize * tileSize;
-  const hues = new Float64Array(tilePixels);
-  const saturations = new Float64Array(tilePixels);
+  const matrix = adaptedRgb[illumination];
+  const layout: PixelLayout = {rowBytes: width * 4, sampleBytes: 4, red: 0, green: 1, blue: 2};
+  const hues = new Float64Array(tileSize * tileSize);
+  const saturations = new Float64Array(tileSize * tileSize);
   let selectedHue = Infinity;
   for (let top = 0; top + tileSize <= height; top += tileSize) {
     for (let left = 0; left + tileSize <= width; left += tileSize) {
-      let valid = 0;
-      for (let y = top; y < top + tileSize; y += 1) {
-        for (let x = left; x < left + tileSize; x += 1) {
-          const offset = (y * width + x) * 4;
-          const red = pixels[offset];
-          const green = pixels[offset + 1];
-          const blue = pixels[offset + 2];
-          if (Math.max(red, green, blue) === 255 || Math.min(red, green, blue) === 0) continue;
-          const r = channelToLinear[red];
-          const g = channelToLinear[green];
-          const b = channelToLinear[blue];
-          const adaptedX = xr * r + xg * g + xb * b;
-          const adaptedY = yr * r + yg * g + yb * b;
-          const adaptedZ = zr * r + zg * g + zb * b;
-          const total = adaptedX + adaptedY + adaptedZ;
-          if (total <= 0) continue;
-          const dx = adaptedX / total - 1 / 3;
-          const dy = adaptedY / total - 1 / 3;
-          const hue = Math.atan2(dy, dx) * 180 / Math.PI;
-          hues[valid] = hue < 0 ? hue + 360 : hue;
-          saturations[valid] = Math.hypot(dx, dy);
-          valid += 1;
-        }
-      }
-      if (valid < tilePixels / 2) continue;
-      const tileHues = hues.subarray(0, valid).sort();
-      const spread = percentile(tileHues, 0.9) - percentile(tileHues, 0.1);
-      // The reference rejects both overly uniform and heterogeneous tiles.
-      if (percentile(tileHues, 0.05) <= 21 || percentile(tileHues, 0.95) >= 230 ||
-        spread <= 0.8 || spread >= 4) continue;
-      const tileSaturations = saturations.subarray(0, valid).sort();
-      if (percentile(tileSaturations, 0.5) <= 0.02) continue;
+      const hue = acceptedTileHue(
+        pixels, layout, (top * width + left) * 4, tileSize, matrix, channelToLinear, hues, saturations,
+      );
       // WACODI uses the lowest accepted tile median to reduce blue sky reflection.
-      selectedHue = Math.min(selectedHue, percentile(tileHues, 0.5));
+      if (!Number.isNaN(hue)) selectedHue = Math.min(selectedHue, hue);
     }
   }
   if (!Number.isFinite(selectedHue)) return {...metrics, ok: false, reason: 'no_valid_water'};
