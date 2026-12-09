@@ -11,11 +11,26 @@
  */
 
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { ActionBar, Banner, Button, EmptyState, Icon, RecordBadge, SkeletonBlock, SuitabilityGlyph, Text } from '../../components';
-import { createStyles, hairline, outline, radius, shape, space, touch } from '../../theme';
+import {
+  Banner,
+  Button,
+  EmptyState,
+  FishTile,
+  Icon,
+  Material,
+  RecordBadge,
+  SkeletonBlock,
+  StatusBarScrim,
+  SuitabilityGlyph,
+  Text,
+  PressableScale,
+} from '../../components';
+import { createStyles, elevation, inset, outline, radius, shape, space, touch, withTap } from '../../theme';
+import { AboveTabBar, useTabScreenInsets } from '../../app/navigation/tabBar';
+import { speciesIdOf } from '../SpeciesScreen/speciesInfo';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
 import type { SurveyHistoryCursor, SurveyHistoryItem, SurveyHistorySource } from '../../services/surveyHistoryV2';
 import { formatCapturedAt, isSuitabilityClass, recordState, resultLine, waterBodyLabel } from './historyFormat';
@@ -49,6 +64,7 @@ type State =
 export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: Props): React.ReactElement {
   const s = useStyles();
   const insets = useSafeAreaInsets();
+  const tab = useTabScreenInsets();
   const source = useHistorySource(injected);
   const [state, setState] = useState<State>({ status: 'loading' });
   const request = useRef(0);
@@ -213,14 +229,9 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
     return (
       <View style={[s.screen, { paddingTop: insets.top + space[8] }]} accessible accessibilityRole="progressbar" accessibilityLabel="Loading surveys">
         {header}
-        {[0, 1, 2, 3].map(i => (
-          <View key={i} style={[s.row, s.separator]}>
-            <SkeletonBlock width={touch.primary} height={touch.primary} shape="chip" />
-            <View style={s.rowText}>
-              <SkeletonBlock width="60%" height={22} shape="chip" />
-              <SkeletonBlock width="40%" height={18} shape="chip" />
-              <SkeletonBlock width="70%" height={18} shape="chip" />
-            </View>
+        {[0, 1, 2].map(i => (
+          <View key={i} style={s.skeletonCard}>
+            <SkeletonBlock height={THUMB + inset.card * 2 + space[24]} />
           </View>
         ))}
       </View>
@@ -256,9 +267,10 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
   }
 
   return (
-    <View style={[s.screen, { paddingTop: insets.top + space[8] }]}>
+    <View style={s.screen}>
       <FlatList
         testID="history-list"
+        {...tab.scroll}
         data={state.items}
         keyExtractor={item => item.id}
         ListHeaderComponent={header}
@@ -292,11 +304,12 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
             </View>
           ) : undefined
         }
-        contentContainerStyle={s.listContent}
+        contentContainerStyle={[s.listContent, { paddingTop: tab.top, paddingBottom: tab.bottom + (selected ? EXPORT_BAR : 0) }]}
       />
+      <StatusBarScrim />
       {selected ? (
-        <ActionBar
-          primary={
+        <AboveTabBar style={s.exportWrap}>
+          <Material kind="float" style={s.exportBar}>
             <Button
               label="Export GeoJSON"
               icon="share"
@@ -304,8 +317,8 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
               busyLabel="Exporting…"
               onPress={confirmExport}
             />
-          }
-        />
+          </Material>
+        </AboveTabBar>
       ) : null}
     </View>
   );
@@ -319,14 +332,16 @@ function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPr
   const title = waterBodyLabel(item.waterBodyType);
   const result = resultLine(item);
   const cls = item.allUnsuitable ? 'unsuitable' : item.top?.suitability;
+  const fish = item.top && !item.allUnsuitable ? speciesIdOf(item.top) : null;
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.98}
       accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
       accessibilityState={selected === undefined ? undefined : { checked: selected }}
       accessibilityLabel={`${title}, ${when}${showPhoto ? '' : ', photo not available'}. ${result}.`}
       accessibilityHint={selected === undefined ? 'Opens the survey' : 'Selects the survey for export'}
-      onPress={onPress}
-      style={({ pressed }) => [s.row, s.separator, pressed ? s.pressed : null]}
+      onPress={withTap(onPress)}
+      style={({ pressed }) => [s.card, selected ? s.cardSelected : null, pressed ? s.pressed : null]}
     >
       {selected !== undefined ? (
         <View style={[s.check, selected ? s.checkOn : null]}>
@@ -347,10 +362,15 @@ function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPr
         )}
       </View>
       <View style={s.rowText}>
-        <Text variant="headline">{title}</Text>
-        <Text variant="subhead" weight="400" color="slate" tabular>
-          {showPhoto ? when : `${when} · photo not available`}
-        </Text>
+        <View style={s.titleLine}>
+          <View style={s.flex}>
+            <Text variant="headline">{title}</Text>
+            <Text variant="subhead" weight="400" color="slate" tabular>
+              {showPhoto ? when : `${when} · photo not available`}
+            </Text>
+          </View>
+          {fish ? <FishTile species={fish} size={FISH} /> : null}
+        </View>
         <View style={s.result}>
           {cls && isSuitabilityClass(cls) ? <SuitabilityGlyph cls={cls} size={24} /> : null}
           <Text variant="subhead" style={s.flex}>
@@ -359,10 +379,15 @@ function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPr
         </View>
         <RecordBadge state={recordState(item.syncState)} />
       </View>
-      {selected === undefined ? <Icon name="chevronRight" size={20} color="slate" /> : null}
-    </Pressable>
+    </PressableScale>
   );
 }
+
+/** Photo thumbnail and best-match fish in a survey card. */
+const THUMB = 64;
+const FISH = 48;
+/** Room the floating export bar takes under the list while selecting. */
+const EXPORT_BAR = touch.primary + space[24];
 
 const useStyles = createStyles(t => ({
   screen: { flex: 1, backgroundColor: t.colors.bg },
@@ -379,30 +404,37 @@ const useStyles = createStyles(t => ({
   },
   checkOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   center: { flex: 1, justifyContent: 'center', paddingHorizontal: space[16] },
-  listContent: { paddingBottom: space[32] },
-  row: {
+  listContent: { gap: space[12] },
+  skeletonCard: { paddingHorizontal: space.gutter, paddingTop: space[12] },
+  card: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[12],
-    minHeight: touch.primary,
-    paddingVertical: space[12],
-    paddingHorizontal: space.gutter,
+    alignItems: 'flex-start',
+    gap: inset.rowCompact,
+    marginHorizontal: space.gutter,
+    padding: inset.card,
+    borderRadius: radius.card,
+    backgroundColor: t.colors.card,
+    ...shape.continuous,
+    ...(t.scheme === 'light' ? elevation.card : null),
   },
-  separator: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
+  cardSelected: { borderWidth: outline, borderColor: t.colors.accent },
   pressed: { backgroundColor: t.colors.pressed },
   thumb: {
-    width: touch.primary,
-    height: touch.primary,
-    borderRadius: radius.chip,
+    width: THUMB,
+    height: THUMB,
+    borderRadius: radius.thumb,
     ...shape.continuous,
     backgroundColor: t.colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  thumbImage: { width: touch.primary, height: touch.primary },
-  rowText: { flex: 1, gap: space[4] },
+  thumbImage: { width: THUMB, height: THUMB },
+  rowText: { flex: 1, gap: space[8] },
+  titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
   result: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   flex: { flex: 1 },
   footer: { padding: space[16], alignItems: 'stretch' },
+  exportWrap: { paddingHorizontal: space.gutter },
+  exportBar: { padding: space[8], borderRadius: radius.full, ...shape.continuous, ...elevation.floatControl },
 }));

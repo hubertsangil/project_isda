@@ -98,6 +98,7 @@ import { AuthScreen } from '../AuthScreen/AuthScreen';
 import { CaptureScreen } from '../CaptureScreen/CaptureScreen';
 import { BUNDLED_PROFILE_VERSION, bundledSpeciesProfiles } from '../../services/seedProfilesV2';
 import { SpeciesScreen, type StoredSpeciesProfile } from '../SpeciesScreen/SpeciesScreen';
+import { FishDetailScreen } from '../SpeciesScreen/FishDetailScreen';
 import { ForgotPasswordScreen } from '../AuthScreen/ForgotPasswordScreen';
 import { SetNewPasswordScreen } from '../AuthScreen/SetNewPasswordScreen';
 import { SettingsScreen } from '../SettingsScreen/SettingsScreen';
@@ -137,27 +138,22 @@ const storedTestProfiles: StoredSpeciesProfile[] = bundledSpeciesProfiles.map(p 
   publishedAt: '2026-12-06T00:00:00+08:00',
 }));
 
-test('species: displays all five offline profiles from v2 store, ranges, and error retry', async () => {
+test('fish catalog: five offline profiles from the v2 store, local name first, best ranges, opens a fish', async () => {
   const loader = jest.fn(async () => storedTestProfiles);
-  const tree = render(<SpeciesScreen loadProfiles={loader} />);
+  const onOpen = jest.fn();
+  const tree = render(<SpeciesScreen loadProfiles={loader} onOpen={onOpen} />);
   await ReactTestRenderer.act(async () => {
     await Promise.resolve();
   });
 
-  for (const label of ['Nile Tilapia, Tilapia', 'Milkfish, Bangus', 'African Catfish, Hito', 'Striped Snakehead, Dalag', 'Common Carp, Carpa']) {
-    expect(pressable(tree, label).props.accessibilityState.expanded).toBe(false);
+  for (const label of ['Tilapia, Nile Tilapia', 'Bangus, Milkfish', 'Hito, African Catfish', 'Dalag, Striped Snakehead', 'Carpa, Common Carp']) {
+    expect(pressable(tree, label)).toBeTruthy();
   }
-  ReactTestRenderer.act(() => pressable(tree, 'Milkfish, Bangus').props.onPress());
-  expect(pressable(tree, 'Milkfish, Bangus').props.accessibilityState.expanded).toBe(true);
-  expect(textOf(tree)).toContain('Profile version');
+  // Best salinity for milkfish, read from its curve; the fish is drawn on each card.
   expect(textOf(tree)).toContain('10–32 ppt');
-  expect(textOf(tree)).toContain('At 0 ppt, suitability is 0.5');
-  expect(textOf(tree)).toContain('https://www.seafdec.org.ph/milkfish/');
-  expect(textOf(tree)).toContain('°C');
-  ReactTestRenderer.act(() => pressable(tree, 'Striped Snakehead, Dalag').props.onPress());
-  expect(pressable(tree, 'Milkfish, Bangus').props.accessibilityState.expanded).toBe(false);
-  expect(textOf(tree)).toContain('0–6 ppt');
-  expect(textOf(tree)).toContain('https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/49');
+  expect(tree.root.findAll(n => n.type === ('SkiaCanvas' as never)).length).toBeGreaterThanOrEqual(5);
+  ReactTestRenderer.act(() => pressable(tree, 'Bangus, Milkfish').props.onPress());
+  expect(onOpen).toHaveBeenCalledWith('milkfish');
   ReactTestRenderer.act(() => tree.unmount());
 
   // Error + real retry state
@@ -177,6 +173,35 @@ test('species: displays all five offline profiles from v2 store, ranges, and err
   expect(failingLoader).toHaveBeenCalledTimes(2);
   expect(textOf(errorTree)).toContain('Nile Tilapia');
   ReactTestRenderer.act(() => errorTree.unmount());
+});
+
+test('fish page: ranges, endpoint notes, sources and version for one fish; back returns', async () => {
+  const onBack = jest.fn();
+  const tree = render(<FishDetailScreen speciesId="milkfish" onBack={onBack} loadProfiles={async () => storedTestProfiles} />);
+  await ReactTestRenderer.act(async () => {
+    await Promise.resolve();
+  });
+  const text = textOf(tree);
+  expect(text).toContain('Bangus');
+  expect(text).toContain('Milkfish');
+  expect(text).toContain('Chanos chanos');
+  expect(text).toContain('Profile version');
+  expect(text).toContain('10–32 ppt');
+  expect(text).toContain('At 0 ppt, suitability is 0.5');
+  expect(text).toContain('https://www.seafdec.org.ph/milkfish/');
+  expect(text).toContain('°C');
+  expect(text).toContain('Water appearance');
+  ReactTestRenderer.act(() => pressable(tree, 'Back').props.onPress());
+  expect(onBack).toHaveBeenCalled();
+  ReactTestRenderer.act(() => tree.unmount());
+
+  const snakehead = render(<FishDetailScreen speciesId="snakehead_striped" onBack={onBack} loadProfiles={async () => storedTestProfiles} />);
+  await ReactTestRenderer.act(async () => {
+    await Promise.resolve();
+  });
+  expect(textOf(snakehead)).toContain('0–6 ppt');
+  expect(textOf(snakehead)).toContain('https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/49');
+  ReactTestRenderer.act(() => snakehead.unmount());
 });
 
 test('auth: labelled fields, one primary, plain-language errors', async () => {
@@ -216,12 +241,13 @@ const renderSettled = async (node: React.ReactElement) => {
   return tree;
 };
 
-test('capture: camera chrome with GPS chip and capture tips', async () => {
+test('capture: camera chrome with GPS chip and a Photo tips control', async () => {
   const tree = await renderSettled(<CaptureScreen onCancel={() => {}} onPhotoTips={() => {}} />);
   const t = textOf(tree);
   expect(t).toContain('Finding location…');
   expect(t).toContain('Need ±20 m to save · keep framing');
-  expect(t).toContain('Only water in the frame');
+  // The habits live in Photo tips, not in a card over the camera.
+  expect(t).not.toContain('Only water in the frame');
   expect(t).toContain('Photo tips');
   expect(tree.root.findAll(n => n.props.accessibilityLabel === 'Take photo').length).toBeGreaterThan(0);
   // The preview is cropped to fill, which the saved preview geometry assumes.
@@ -374,6 +400,17 @@ test('sign in again: prefilled, sign-in only, returns when done', async () => {
   expect(onDone).toHaveBeenCalled();
 });
 
+/** A settings toggle row: the row is the labelled switch; the native Switch inside holds the value. */
+function switchRow(tree: ReactTestRenderer.ReactTestRenderer, title: string) {
+  return tree.root.findAll(
+    n => n.props.accessibilityRole === 'switch' && n.props.accessibilityLabel === title && typeof n.type !== 'string',
+  )[0];
+}
+function switchIn(tree: ReactTestRenderer.ReactTestRenderer, title: string) {
+  const { Switch } = require('react-native');
+  return switchRow(tree, title).findByType(Switch);
+}
+
 test('settings: backup is off until the user confirms the opt-in, and clearing confirms first', async () => {
   mockAuthState = {
     status: 'signedIn',
@@ -381,7 +418,7 @@ test('settings: backup is off until the user confirms the opt-in, and clearing c
   };
   const { Alert, ActionSheetIOS } = require('react-native');
   const backupSwitch = (tree: ReactTestRenderer.ReactTestRenderer) =>
-    tree.root.find(n => n.props.accessibilityLabel === 'Back up survey records' && 'onValueChange' in n.props);
+    switchIn(tree, 'Back up survey records');
   const tree = render(<SettingsScreen />);
   await ReactTestRenderer.act(async () => {});
 
@@ -624,4 +661,70 @@ test('settings: if backup settings can’t be removed, the user stays signed in 
   forget.mockRestore();
   sheet.mockRestore();
   mockAuthState = { status: 'signedOut' };
+});
+
+test('settings: the haptics switch is on by default and remembers being turned off', async () => {
+  const { secureStore } = require('../../services/auth/secureStore');
+  const prefs = require('../../services/preferences/hapticsPreference');
+  prefs.resetHapticsPreferenceForTests();
+  const hapticsSwitch = (tree: ReactTestRenderer.ReactTestRenderer) =>
+    switchIn(tree, 'Vibrate on taps and results');
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+
+  expect(hapticsSwitch(tree).props.value).toBe(true);
+  expect(textOf(tree)).toContain('Everything they signal is also on screen.');
+
+  await ReactTestRenderer.act(async () => {
+    await hapticsSwitch(tree).props.onValueChange(false);
+  });
+  expect(hapticsSwitch(tree).props.value).toBe(false);
+  expect(await secureStore.getItem(prefs.HAPTICS_PREFERENCE_KEY)).toBe('off');
+
+  // The whole row flips it too, and says so to screen readers.
+  expect(switchRow(tree, 'Vibrate on taps and results').props.accessibilityState).toMatchObject({ checked: false });
+  await ReactTestRenderer.act(async () => {
+    await switchRow(tree, 'Vibrate on taps and results').props.onPress();
+  });
+  expect(hapticsSwitch(tree).props.value).toBe(true);
+  await ReactTestRenderer.act(async () => {
+    await switchRow(tree, 'Vibrate on taps and results').props.onPress();
+  });
+
+  // Opening Settings again reads the stored choice.
+  prefs.resetHapticsPreferenceForTests();
+  const again = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+  expect(hapticsSwitch(again).props.value).toBe(false);
+  await prefs.saveHapticsPreference(true);
+});
+
+test('settings: Appearance offers Match phone, Light and Dark, and remembers the pick', async () => {
+  const { secureStore } = require('../../services/auth/secureStore');
+  const { APPEARANCE_PREFERENCE_KEY } = require('../../services/preferences/appearancePreference');
+  const theme = require('../../theme');
+  theme.resetAppearancePreferenceForTests();
+  const radio = (tree: ReactTestRenderer.ReactTestRenderer, title: string) =>
+    tree.root.findAll(
+      n => n.props.accessibilityRole === 'radio' && n.props.accessibilityLabel === title && typeof n.type !== 'string',
+    )[0];
+  const tree = render(<SettingsScreen />);
+  await ReactTestRenderer.act(async () => {});
+
+  expect(textOf(tree)).toContain('Light reads best in bright sun');
+  expect(radio(tree, 'Match phone').props.accessibilityState).toEqual({ checked: true });
+  expect(radio(tree, 'Dark').props.accessibilityState).toEqual({ checked: false });
+
+  await ReactTestRenderer.act(async () => {
+    await radio(tree, 'Dark').props.onPress();
+  });
+  expect(theme.getAppearancePreference()).toBe('dark');
+  expect(radio(tree, 'Dark').props.accessibilityState).toEqual({ checked: true });
+  expect(radio(tree, 'Match phone').props.accessibilityState).toEqual({ checked: false });
+  expect(await secureStore.getItem(APPEARANCE_PREFERENCE_KEY)).toBe('dark');
+
+  await ReactTestRenderer.act(async () => {
+    await radio(tree, 'Match phone').props.onPress();
+  });
+  expect(theme.getAppearancePreference()).toBe('system');
 });

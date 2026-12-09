@@ -1,0 +1,8 @@
+<resources>
+    <!-- Lagoon accent (src/theme/colors.ts `accent`, light). Native spinners, cursors and selection handles. -->
+    <color name="accent">#00548F</color>
+    <!-- Paper ground (src/theme/colors.ts `bg`, light). The window shows it before React draws and between screens. -->
+    <color name="bg">#F4F3EE</color>
+    <!-- The app icon's Lagoon field (src/theme/colors.ts `fixedColors.brandField`): the launch screen, light and dark. -->
+    <color name="brand_field">#005A9C</color>
+</resources>

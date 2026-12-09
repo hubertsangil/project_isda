@@ -1,0 +1,8 @@
+<resources>
+    <!-- Android 12+: the system splash, the icon's Lagoon field with the Linaw mark (120 dp disc). -->
+    <style name="Theme.App.Starting" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/brand_field</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_splash_icon</item>
+    </style>
+</resources>

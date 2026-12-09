@@ -27,6 +27,11 @@ const style = (
 });
 
 export const typography = {
+  /**
+   * Hero headline: Home and onboarding only, one per screen (v1.0). Capped at
+   * 150% font scale (DISPLAY_FONT_SCALE) so it never pushes the action off screen.
+   */
+  display: style(40, 44, '700', -0.03),
   largeTitle: style(34, 40, '700', -0.022),
   title1: style(28, 34, '700', -0.02),
   title2: style(22, 28, '600', -0.017),
@@ -52,3 +57,5 @@ export const tabularNums: TextStyle = { fontVariant: ['tabular-nums'] };
 
 /** Dynamic Type / font scale ceiling (WCAG 1.4.4: 200%). */
 export const MAX_FONT_SCALE = 2;
+/** The display variant stops growing at 150%; the body copy under it still scales to 200%. */
+export const DISPLAY_FONT_SCALE = 1.5;

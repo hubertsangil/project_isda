@@ -1,17 +1,18 @@
 /**
  * Map marker preview (#95, docs/screens 09 · Map "Preview card"), shown as a
- * native form sheet. The saved result in words beside its glyph, the score only
- * for a positive match, whether the photo is on this phone, the coordinates, and
+ * Linaw sheet (components/Sheet). The saved result in words beside its glyph, the score only
+ * for a positive match, every suitable fish (best first, each with its class in words), whether the photo is on this phone, the coordinates, and
  * View survey, which pushes Survey detail.
  */
 
 import React, { useState } from 'react';
 import { Image, View } from 'react-native';
-import { Button, Icon, SuitabilityGlyph, Text } from '../../components';
-import { createStyles, radius, shape, space, touch } from '../../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, FishTile, Icon, SuitabilityGlyph, Text } from '../../components';
+import { createStyles, hairline, radius, shape, space, suitability, touch } from '../../theme';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
 import type { SurveyMapPoint } from '../../services/map/surveyMapPoints';
-import { formatCoordinate } from '../SurveyHistoryScreen/historyFormat';
+import { formatCoordinate, isSuitabilityClass } from '../SurveyHistoryScreen/historyFormat';
 import { markerClass, markerResult, markerScore, markerSubtitle, markerTitle } from './mapFormat';
 
 interface Props {
@@ -21,12 +22,14 @@ interface Props {
 
 export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactElement {
   const s = useStyles();
+  // The sheet runs to the screen's bottom edge; keep View survey above the home indicator.
+  const { bottom } = useSafeAreaInsets();
   const [photoFailed, setPhotoFailed] = useState(false);
   const showPhoto = point.hasPhoto && point.photoUri !== null && !photoFailed;
   const cls = markerClass(point);
   const score = markerScore(point);
   return (
-    <View style={s.sheet}>
+    <View style={[s.sheet, { paddingBottom: bottom + space[16] }]}>
       <View style={s.row}>
         <View style={s.thumb}>
           {showPhoto ? (
@@ -67,13 +70,38 @@ export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactEle
           </Text>
         </View>
       </View>
+      {point.suitable.length > 1 ? (
+        <View style={s.fish} accessibilityRole="list" accessibilityLabel="Suitable fish">
+          {point.suitable.map((sp, i) => (
+            <View
+              key={sp.speciesId}
+              style={[s.fishRow, i < point.suitable.length - 1 ? s.rule : null]}
+              accessible
+              accessibilityLabel={`${sp.name}, ${isSuitabilityClass(sp.suitability) ? suitability[sp.suitability].label : sp.suitability}`}
+            >
+              <FishTile species={sp.speciesId} size={40} />
+              <Text variant="headline" style={s.flex}>
+                {sp.name}
+              </Text>
+              {isSuitabilityClass(sp.suitability) ? (
+                <>
+                  <SuitabilityGlyph cls={sp.suitability} size={24} />
+                  <Text variant="subhead" weight="400" color="slate">
+                    {suitability[sp.suitability].label}
+                  </Text>
+                </>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
       <Button label="View survey" variant="secondary" onPress={onViewSurvey} />
     </View>
   );
 }
 
 const useStyles = createStyles(t => ({
-  sheet: { gap: space[16], paddingHorizontal: space.gutter, paddingTop: space[24], paddingBottom: space[32], backgroundColor: t.colors.bg },
+  sheet: { gap: space[16], paddingHorizontal: space.gutter, paddingTop: space[24] },
   row: { flexDirection: 'row', gap: space[12] },
   thumb: {
     width: touch.primary,
@@ -89,4 +117,7 @@ const useStyles = createStyles(t => ({
   text: { flex: 1, gap: space[4] },
   result: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingTop: space[4] },
   flex: { flex: 1 },
+  fish: { borderRadius: radius.card, ...shape.continuous, backgroundColor: t.colors.card, paddingHorizontal: space[12] },
+  fishRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: touch.primary, paddingVertical: space[8] },
+  rule: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
 }));

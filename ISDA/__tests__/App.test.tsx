@@ -27,22 +27,30 @@ jest.mock('../src/app/navigation/MainNavigator', () => ({
 const textOf = (tree: ReactTestRenderer.ReactTestRenderer) =>
   JSON.stringify(tree.toJSON());
 
+let mounted: ReactTestRenderer.ReactTestRenderer | undefined;
+
 async function renderApp() {
   let tree!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
     tree = ReactTestRenderer.create(<App />);
   });
+  mounted = tree;
   return tree;
 }
 
 afterEach(async () => {
+  // Unmount so the launch splash's timers don't fire after the test ends.
+  const tree = mounted;
+  mounted = undefined;
+  if (tree) await ReactTestRenderer.act(async () => tree.unmount());
   await Keychain.resetGenericPassword({ service: 'linaw.active-account' });
   authService.stop();
 });
 
-test('signed out: opens on Welcome', async () => {
+test('signed out: opens on the How Linaw works guide', async () => {
   const tree = await renderApp();
-  expect(textOf(tree)).toContain('Get started');
+  expect(textOf(tree)).toContain('Know your water before you stock it.');
+  expect(textOf(tree)).toContain('See how it works');
   expect(textOf(tree)).toContain('I already have an account');
   expect(textOf(tree)).not.toContain('Main tabs');
 });

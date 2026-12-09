@@ -1,6 +1,6 @@
 /**
  * PhotoTipsScreen - 04 Photo tips (docs/screens/index.html), presented as a
- * native form sheet. Four habits that make the reading trustworthy.
+ * Linaw sheet. Four habits that make the reading trustworthy.
  */
 
 import React from 'react';
@@ -20,7 +20,7 @@ export const PhotoTipsScreen = ({ onDone }: { onDone: () => void }): React.React
   const s = useStyles();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={s.sheet} contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space[16] }]}>
+    <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space[16] }]}>
       <View style={s.heading}>
         <Text variant="title2" accessibilityRole="header">
           Take a good water photo
@@ -57,7 +57,6 @@ export const PhotoTipsScreen = ({ onDone }: { onDone: () => void }): React.React
 };
 
 const useStyles = createStyles(t => ({
-  sheet: { backgroundColor: t.colors.bg },
   content: { gap: space[16] + space[4], paddingHorizontal: space[24], paddingTop: space[24] },
   heading: { gap: inset.chipGap },
   tips: { gap: inset.card },

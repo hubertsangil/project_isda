@@ -21,13 +21,15 @@ import {
   Icon,
   LimitationsNote,
   RecordBadge,
-  SectionLabel,
   SkeletonBlock,
   SpeciesRow,
+  StatGrid,
+  StatTile,
   Text,
   TextField,
+  Stagger,
 } from '../../components';
-import { createStyles, radius, shape, space } from '../../theme';
+import { createStyles, forelUleScale, radius, shape, space } from '../../theme';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
 import type { SurveyHistoryDetail, SurveyHistorySource } from '../../services/surveyHistoryV2';
 import { useAuthState } from '../../app/auth/AuthProvider';
@@ -216,6 +218,7 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
 
   return (
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <Stagger>
       {showPhoto ? (
         // Found by name under today's photo folder: iOS moves the app container on update.
         <Image
@@ -246,8 +249,48 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
         <RecordBadge state={recordState(survey.syncState)} />
       </View>
 
-      <View>
-        <SectionLabel first>Saved recommendations</SectionLabel>
+      <Card>
+        <Text variant="headline" accessibilityRole="header">
+          Saved conditions
+        </Text>
+        {/* Selectable, as people copy readings and coordinates. Location comes last so it gets a full row. */}
+        <StatGrid>
+          <StatTile icon="thermometer" label="Temperature" value={`${survey.temperatureC} °C`} selectable>
+            {survey.temperatureSource === 'assumed' ? <AssumedChip /> : null}
+          </StatTile>
+          <StatTile icon="droplet" label="Salinity" value={`${survey.salinityPpt} ppt`} selectable>
+            {survey.salinitySource === 'assumed' ? <AssumedChip /> : null}
+          </StatTile>
+          <StatTile
+            icon="droplet"
+            swatch={forelUleScale[survey.fuClass - 1]}
+            label="Water colour"
+            value={`Forel-Ule ${survey.fuClass} · hue ${survey.hueAngle}°`}
+            selectable
+          />
+          <StatTile
+            icon={survey.illumination === 'sunny' ? 'sun' : 'cloud'}
+            label="Light"
+            value={`${survey.illumination === 'sunny' ? 'Sunny' : 'Overcast'} · glare ${Math.round(survey.glareRatio * 100)}%`}
+            selectable
+          />
+          <StatTile
+            icon="location"
+            label="Location"
+            value={`${formatCoordinate(survey.latitude)}, ${formatCoordinate(survey.longitude)} ±${Math.round(survey.gpsAccuracyM)} m`}
+            selectable
+          />
+        </StatGrid>
+        <Text variant="footnote" color="slate" selectable>
+          Scoring model {survey.hsiModelVersion} · Optical model {survey.opticsModelVersion} · Profiles {profileVersions}.
+          Results are kept as they were saved and are never recalculated.
+        </Text>
+      </Card>
+
+      <Card padding="list">
+        <Text variant="headline" accessibilityRole="header" style={s.listHeading}>
+          Saved recommendations
+        </Text>
         {allUnsuitable ? (
           <Text variant="title2" style={s.allUnsuitable}>
             None of the 5 species suit these conditions
@@ -260,34 +303,16 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
             name={r.name}
             commonName={r.commonName !== r.name ? r.commonName : undefined}
             score={r.score}
+            speciesId={r.speciesId}
             limitingFactor={limitingFactor(r)}
             bestMatch={r.rank === 1 && !allUnsuitable}
-            last={i === survey.results.length - 1}
+            separator={i < survey.results.length - 1}
           />
         ))}
-      </View>
-
-      <LimitationsNote tone="surface" />
-
-      <Card>
-        <Text variant="headline" accessibilityRole="header">
-          Saved conditions
-        </Text>
-        <Reading
-          label="Location"
-          value={`${formatCoordinate(survey.latitude)}, ${formatCoordinate(survey.longitude)} ±${Math.round(survey.gpsAccuracyM)} m`}
-        />
-        <Reading label="Water colour" value={`Forel-Ule ${survey.fuClass} · hue ${survey.hueAngle}°`} />
-        <Reading
-          label="Light"
-          value={`${survey.illumination === 'sunny' ? 'Sunny' : 'Overcast'} · glare ${Math.round(survey.glareRatio * 100)}%`}
-        />
-        <Reading label="Temperature" value={`${survey.temperatureC} °C`} assumed={survey.temperatureSource === 'assumed'} />
-        <Reading label="Salinity" value={`${survey.salinityPpt} ppt`} assumed={survey.salinitySource === 'assumed'} />
-        <Text variant="footnote" color="slate" selectable>
-          Scoring model {survey.hsiModelVersion} · Optical model {survey.opticsModelVersion} · Profiles {profileVersions}.
-          Results are kept as they were saved and are never recalculated.
-        </Text>
+        {/* The caveat stays one tap away: the short lead shows, the rest opens in place. */}
+        <View style={s.caveat}>
+          <LimitationsNote tone="compact" />
+        </View>
       </Card>
 
       <Card>
@@ -330,24 +355,8 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
 
       {deleteError ? <Banner tone="error" title="Couldn’t delete this survey." detail="Nothing was lost." /> : null}
       <Button variant="destructive" label="Delete survey" busy={deleting} busyLabel="Deleting…" onPress={remove} />
+      </Stagger>
     </ScrollView>
-  );
-}
-
-function Reading({ label, value, assumed }: { label: string; value: string; assumed?: boolean }) {
-  const s = useStyles();
-  return (
-    <View style={s.reading}>
-      <Text variant="callout" color="slate">
-        {label}
-      </Text>
-      <View style={s.readingValue}>
-        <Text variant="body" tabular selectable>
-          {value}
-        </Text>
-        {assumed ? <AssumedChip /> : null}
-      </View>
-    </View>
   );
 }
 
@@ -363,9 +372,10 @@ const useStyles = createStyles(t => ({
     padding: space[24],
   },
   titleBlock: { gap: space[8] },
-  allUnsuitable: { paddingBottom: space[8] },
-  reading: { gap: space[4] },
-  readingValue: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[8] },
+  /** A list card's rows bring their own padding; its heading needs room above (6 + 12 = the 18 side inset). */
+  listHeading: { paddingTop: space[12] },
+  allUnsuitable: { paddingTop: space[8], paddingBottom: space[8] },
+  caveat: { paddingTop: space[4], paddingBottom: space[8] },
   notesBlock: { gap: space[12] },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
 }));

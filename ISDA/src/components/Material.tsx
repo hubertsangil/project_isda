@@ -16,16 +16,23 @@ interface Props extends ViewProps {
 /**
  * Chrome that content scrolls under. No hairline above/below — the material separates.
  *
- * FALLBACK: blur isn't installed (bare RN), so this renders solid: `bg` for
- * bar/float, the dark material colour (solid under Reduce Transparency) for dark.
+ *   bar    near-solid paper: bottom action bars
+ *   float  near-solid white (`card` in dark): map chrome, History's export bar
+ *   dark   the camera material
+ *
+ * FALLBACK: blur isn't installed (bare RN), so `bar` and `float` are 94% fills
+ * rather than glass. Under Reduce Transparency, or with `edge` (Increase
+ * Contrast), every kind is solid: `bg`, `card`, or the solid dark material.
  * Swap in a BlurView here once @react-native-community/blur is added.
  */
 export function Material({ kind = 'bar', bottomInset = false, edge = false, style, ...rest }: Props) {
-  const { colors, reduceTransparency } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
   const insets = useSafeAreaInsets();
 
-  const backgroundColor =
-    kind === 'dark' ? (reduceTransparency ? materials.darkSolid : materials.light.dark) : colors.bg;
+  const solid = theme.reduceTransparency || edge;
+  const solidFill = kind === 'dark' ? materials.darkSolid : kind === 'float' ? colors.card : colors.bg;
+  const backgroundColor = solid ? solidFill : theme.materials[kind];
 
   return (
     <View
