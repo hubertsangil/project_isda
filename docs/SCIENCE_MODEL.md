@@ -74,6 +74,15 @@ Equation numbers refer to Novoa 2015.
    - P95 < 230° rejects FU 1 (229.5°).
    - Blue-green hues (FU 5–6) are so sensitive that ±1 DN of 8-bit noise at a dark exposure already spreads them past 4°, so their tiles fail the spread rule.
 
+   **The rules only partly reject surfaces that aren't water.** Nothing in the pipeline checks that the region is water; the tile rules reject non-water only by its colour and texture. Synthetic probes (`NonWaterSurfaces` in `test_wacodi_reference.py`) show:
+   - A smooth or lightly textured green surface (sRGB 86, 125, 70) is accepted as FU 9, and a straw-coloured one (170, 160, 100) as FU 14. Green-water FU 8 is (68, 119, 70), so colour alone cannot separate them.
+   - The same surfaces with strong texture (±25 % shading) fail the 4° spread rule and are rejected. Soil, mud, concrete, asphalt, sand, dark leaves, a blue tarp and a green wall were rejected at every texture level tried.
+   - Soil (120, 90, 60) is rejected at ±2 DN noise and above, but with only ±1 DN of noise it is accepted as brown water, in both the reference and the app (`liveFraming.test.ts`). Brown water and smooth brown ground overlap in colour just as green ones do.
+
+   So a lawn seen from a distance, smooth bare ground, a painted wall or a floating algae mat can get an FU reading. The FU is informational and does not change the HSI (section 4), which limits the harm. The probe colours are typical values, not measurements: the real false-accept rate comes from non-water photos in the reference dataset (section 2, **O-6**). If it is high, add a texture or tilt check before considering an on-device classifier, which the PRD lists as a v1 non-goal.
+
+   **Live framing hint.** While the user aims, the Capture screen runs the same glare, dark and tile rules on preview frames (`ISDA/src/services/liveFraming.ts`, sharing `acceptedTileHue` with the photo analysis). It reads up to 64 tiles of 16 × 16 full-resolution preview pixels, spread over the framing square, about six times a second, and assumes sunny light because the sky is chosen later. A problem must last 0.6 s before the hint shows, and water 0.4 s before it clears. The hint is advisory only: it never blocks the shutter, and the photo analysis has the last word. It has the same known limit as the photo analysis, and preview frames are smaller and processed differently from the photo, so the two can disagree near the limits.
+
    We keep the rules as published rather than retune them without field data. Philippine ponds are mostly FU 9–21, so FU 5–6 matters less than FU 21.
 10. **Map hue to FU** with Novoa 2013 Table 6 (the same values as FUME's `hue_angle_limits_NWW2013.csv`, verified): FU = the first i in 1…20 with α_w > T_i, otherwise FU = 21. SNAP's extra "> 232° is not water" check is not needed, because every accepted tile has P95 < 230°.
 
@@ -271,6 +280,7 @@ This matches what the sources would predict.
 | O-3 | Confirm that the photo decoder honours Display P3 on iOS and Android | Cuasay + San Gil | #91 |
 | O-4 | Get a physical FU scale (or build the Novoa 2014 DIY scale) for ground truth | Team | NFR-03 measurement |
 | O-5 | Check the published tile rules' limits (FU 1 and 21 rejected; FU 5–6 sensitive to noise) on real photos, and only then decide whether to retune them under a new model version | Cuasay | Accuracy report |
+| O-6 | Measure how often water-coloured non-water surfaces (grass, soil, tarps, walls, algae mats) get an FU reading, using field photos added to the deliberately bad set, and decide whether a texture or tilt check is needed | Team | Accuracy report |
 | A-1 | **Decided for #88.** Milkfish SI = 0.5 at 0 ppt. Freshwater supports growth. The exact score is a provisional model choice. | Busque | — |
 | A-2 | **Decided for #88.** Snakehead salinity SI = 1 through 6 ppt, then falls linearly to 0 at 15 ppt. The zero score marks Linaw’s screening cutoff. | Busque | — |
 | A-3 | **Decided for #88.** Score the conditions entered for the assessment and show input provenance. A single observation describes the assessment conditions and does not capture daily or seasonal variation. | Busque | — |

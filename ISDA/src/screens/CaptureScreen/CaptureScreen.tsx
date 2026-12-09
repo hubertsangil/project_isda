@@ -15,10 +15,22 @@
  * captures/photos with its metadata). See services/capture/photoStore.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions, type LayoutRectangle } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutRectangle } from 'react-native';
+import { callback as nitroCallback } from 'react-native-nitro-modules';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NativePreviewView, useCamera, useCameraDevice, usePhotoOutput, usePreviewOutput } from 'react-native-vision-camera';
+import {
+  CommonResolutions,
+  NativePreviewView,
+  useCamera,
+  useCameraDevice,
+  useFrameOutput,
+  usePhotoOutput,
+  usePreviewOutput,
+  type Frame,
+  type PreviewView,
+} from 'react-native-vision-camera';
+import { createSynchronizable, scheduleOnRN } from 'react-native-worklets';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ActionBar,
@@ -58,8 +70,16 @@ import {
   type Access,
   type LocationAccess,
 } from '../../services/capture/permissions';
-import { type CaptureMetadata, type PreviewGeometry } from '../../services/capture/captureMetadata';
+import { type CaptureMetadata, type PreviewGeometry, type Rect } from '../../services/capture/captureMetadata';
 import type { Illumination } from '../../services/opticalAnalysis';
+import {
+  checkFraming,
+  framingRegion,
+  framingRegionFromFramePoints,
+  framingRules,
+  type FramingVerdict,
+} from '../../services/liveFraming';
+import { useFramingHint, type FramingProblem } from './useFramingHint';
 import { adoptCapture, discardPending, toUri } from '../../services/capture/photoStore';
 import { type CapturedPhotoHandoff } from '../../services/assessment/assessmentFlow';
 
@@ -129,6 +149,10 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
     outputsRef.current = outputs;
     setCameraReady(outputs !== null);
   }, []);
+  // The live framing check is advisory: a phone that can't stream it next to the
+  // preview and photo drops it for the rest of this screen (Retake included).
+  const [liveFraming, setLiveFraming] = useState(true);
+  const onFramesFailed = useCallback(() => setLiveFraming(false), []);
 
   /** Bumped at each shutter press: plays the viewfinder flash. */
   const [flash, setFlash] = useState(0);
@@ -287,10 +311,13 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
       hasDevice={device !== undefined && camera.access === 'granted'}
       active={phase === 'camera'}
       ready={cameraReady}
+      withFrames={liveFraming}
+      onFramesFailed={onFramesFailed}
       onOutputs={onOutputs}
       gpsAccuracy={chipAccuracy(gps)}
       searchingSince={gps.searchStartedAt}
       problem={problem}
+      framingActive={liveFraming && phase === 'camera' && cameraReady && !capturing}
       capturing={capturing}
       captureFailed={captureFailed}
       onShutter={takePhoto}
@@ -311,31 +338,186 @@ const CAMERA_HINTS: Record<Exclude<LocationProblem, null>, string> = {
   slow: 'Still finding your location. Move away from trees and roofs. You can take the photo now.',
 };
 
+/** Live framing hints: advisory only, the shutter stays usable. The photo analysis has the last word. */
+const FRAMING_HINTS: Record<FramingProblem, string> = {
+  not_water: 'Point the camera at open water. Keep banks and sky out of the square.',
+  glare: 'Too much glare. Put the sun behind you and tilt the phone down.',
+  dark: 'Too dark to read the water colour. Move into clearer daylight.',
+};
+
+/** How often the preview is checked. Each check reads at most 64 small tiles. */
+const FRAMING_INTERVAL_MS = 150;
+/** The live sky setting isn't chosen until review; sunny is the photo analysis default. */
+const LIVE_RULES = framingRules('sunny');
+
 interface CameraOutputs {
   photoOutput: ReturnType<typeof usePhotoOutput>;
   previewOutput: ReturnType<typeof usePreviewOutput>;
 }
 
-const logCameraError = (error: Error) => console.warn('Camera error:', error);
+/** The framing check only needs a few frames a second; dropped frames are expected. */
+const ignoreDroppedFrame = () => {};
+
+type Point = { x: number; y: number };
+
+/** The framing square's corners, in the preview view's own points. */
+function reticleCorners({ x, y, width, height }: NonNullable<PreviewGeometry['reticle']>): Point[] {
+  return [
+    { x, y },
+    { x: x + width, y },
+    { x, y: y + height },
+    { x: x + width, y: y + height },
+  ];
+}
+
+/**
+ * Android maps the framing square through CameraX's own transforms (view → sensor
+ * → frame buffer): there the preview and frame streams may be cropped differently,
+ * and only those transforms know how. iOS streams both from the one active format,
+ * so the cover mapping holds; there VisionCamera 5.2's frame transform also turns
+ * its points by the frame's orientation while the preview's are in sensor space,
+ * so the two don't compose.
+ */
+const MAP_THROUGH_CAMERA = Platform.OS === 'android';
 
 /**
  * One camera session and its own outputs: each mount (first open, every Retake)
  * starts fresh. The session configures and starts natively and asynchronously, so
  * the outputs are handed up only while it is running (onStarted), and taken back
  * when it stops or unmounts: a quick tap after Retake can't reach an unready session.
+ *
+ * `withFrames` adds the advisory framing stream. A phone that can't run it next to
+ * preview and photo fails before the session starts: `onFramesFailed` then asks for
+ * a fresh session without it, so the user can still take the photo.
  */
-function CapturePreview({ active, onOutputs }: { active: boolean; onOutputs: (outputs: CameraOutputs | null) => void }) {
+function CapturePreview({
+  active,
+  withFrames,
+  onFramesFailed,
+  onOutputs,
+  geometry,
+  onVerdict,
+}: {
+  active: boolean;
+  withFrames: boolean;
+  onFramesFailed: () => void;
+  onOutputs: (outputs: CameraOutputs | null) => void;
+  geometry: PreviewGeometry;
+  onVerdict: (verdict: FramingVerdict | null) => void;
+}) {
   const photoOutput = usePhotoOutput({ quality: 1 });
   const previewOutput = usePreviewOutput();
   const [running, setRunning] = useState(false);
-  const onStarted = useCallback(() => setRunning(true), []);
+  const { preview, reticle } = geometry;
+
+  // Android: the square's corners in sensor coordinates, from the preview view.
+  // Recomputed when the square moves or the preview (re)starts; until then, no hint.
+  const previewView = useRef<PreviewView | null>(null);
+  const setPreviewView = useMemo(() => nitroCallback((view: PreviewView) => {
+    previewView.current = view;
+  }), []);
+  const [previewStarted, setPreviewStarted] = useState(0);
+  const onPreviewStarted = useMemo(() => nitroCallback(() => setPreviewStarted(n => n + 1)), []);
+  const [cameraCorners, setCameraCorners] = useState<Point[] | null>(null);
+  useEffect(() => {
+    if (!MAP_THROUGH_CAMERA || !withFrames) return;
+    const view = previewView.current;
+    if (!view || !reticle || !running) {
+      setCameraCorners(null);
+      return;
+    }
+    try {
+      setCameraCorners(reticleCorners(reticle).map(p => view.convertViewPointToCameraPoint(p)));
+    } catch {
+      // The preview isn't showing yet: onPreviewStarted runs this again.
+      setCameraCorners(null);
+    }
+  }, [withFrames, reticle, running, previewStarted]);
+
+  // iOS: the preview stream the cover mapping must match.
+  const previewStream = running ? previewOutput.currentResolution ?? null : null;
+
+  // Same session rule as the other outputs: created per mount, never re-attached.
+  const lastCheck = useMemo(() => createSynchronizable(0), []);
+  const onFrame = useCallback(
+    (frame: Frame) => {
+      'worklet';
+      try {
+        const now = Date.now();
+        if (reticle === null || now - lastCheck.getDirty() < FRAMING_INTERVAL_MS) return;
+        lastCheck.setBlocking(now);
+        const format = frame.pixelFormat;
+        if (format !== 'rgb-bgra-8-bit' && format !== 'rgb-rgba-8-bit') return;
+        const size = { width: frame.width, height: frame.height };
+        let region: Rect | null = null;
+        if (MAP_THROUGH_CAMERA) {
+          if (cameraCorners !== null) {
+            const corners = cameraCorners.map(p => frame.convertCameraPointToFramePoint(p));
+            region = framingRegionFromFramePoints(corners, size);
+          }
+        } else if (previewStream !== null) {
+          region = framingRegion(preview, reticle, size, frame.orientation, previewStream);
+        }
+        // The square can't be placed in this frame: say nothing rather than judge other pixels.
+        const verdict = region === null
+          ? null
+          : checkFraming(
+              {
+                pixels: new Uint8Array(frame.getPixelBuffer()),
+                ...size,
+                bytesPerRow: frame.bytesPerRow,
+                order: format === 'rgb-bgra-8-bit' ? 'bgra' : 'rgba',
+              },
+              region,
+              LIVE_RULES,
+            );
+        scheduleOnRN(onVerdict, verdict);
+      } catch {
+        // Advisory only: a frame we can't read gives no hint, and clears an old one.
+        scheduleOnRN(onVerdict, null);
+      } finally {
+        frame.dispose();
+      }
+    },
+    [lastCheck, preview, reticle, cameraCorners, previewStream, onVerdict],
+  );
+  // Created on every mount so the hooks stay in order, but attached only `withFrames`.
+  const frameOutput = useFrameOutput({
+    // 4:3 like the preview and photo: the cover mapping on iOS needs the same shape.
+    targetResolution: CommonResolutions.VGA_4_3,
+    pixelFormat: 'rgb',
+    dropFramesWhileBusy: true,
+    onFrame,
+    onFrameDropped: ignoreDroppedFrame,
+  });
+  const outputs = useMemo(
+    () => (withFrames ? [previewOutput, photoOutput, frameOutput] : [previewOutput, photoOutput]),
+    [withFrames, previewOutput, photoOutput, frameOutput],
+  );
+
+  // Any error before the session first starts is a configuration failure.
+  const startedRef = useRef(false);
+  const onStarted = useCallback(() => {
+    startedRef.current = true;
+    setRunning(true);
+  }, []);
   const onStopped = useCallback(() => setRunning(false), []);
+  const onError = useCallback(
+    (error: Error) => {
+      console.warn('Camera error:', error);
+      if (withFrames && !startedRef.current) {
+        console.warn('Camera: retrying without the live framing check.');
+        onFramesFailed();
+      }
+    },
+    [withFrames, onFramesFailed],
+  );
   useCamera({
     device: 'back',
     isActive: active,
-    outputs: [previewOutput, photoOutput],
+    outputs,
     orientationSource: 'interface',
-    onError: logCameraError,
+    onError,
     onStarted,
     onStopped,
   });
@@ -343,17 +525,28 @@ function CapturePreview({ active, onOutputs }: { active: boolean; onOutputs: (ou
     onOutputs(running ? { photoOutput, previewOutput } : null);
     return () => onOutputs(null);
   }, [running, photoOutput, previewOutput, onOutputs]);
-  return <NativePreviewView style={StyleSheet.absoluteFill} previewOutput={previewOutput} resizeMode="cover" />;
+  return (
+    <NativePreviewView
+      style={StyleSheet.absoluteFill}
+      previewOutput={previewOutput}
+      resizeMode="cover"
+      hybridRef={setPreviewView}
+      onPreviewStarted={onPreviewStarted}
+    />
+  );
 }
 
 function CameraView({
   hasDevice,
   active,
   ready,
+  withFrames,
+  onFramesFailed,
   onOutputs,
   gpsAccuracy,
   searchingSince,
   problem,
+  framingActive,
   capturing,
   captureFailed,
   onShutter,
@@ -365,10 +558,13 @@ function CameraView({
   hasDevice: boolean;
   active: boolean;
   ready: boolean;
+  withFrames: boolean;
+  onFramesFailed: () => void;
   onOutputs: (outputs: CameraOutputs | null) => void;
   gpsAccuracy: number | null;
   searchingSince: number;
   problem: LocationProblem;
+  framingActive: boolean;
   capturing: boolean;
   captureFailed: boolean;
   onShutter: () => void;
@@ -378,6 +574,9 @@ function CameraView({
   onPhotoTips?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const framing = useFramingHint(framingActive);
+  // The live check reads the same geometry the photo is cropped with.
+  const [geometry, setGeometry] = useState<PreviewGeometry>(NO_GEOMETRY);
 
   // Preview geometry, in the screen's own points: the preview fills the screen.
   const layout = useRef<{ screen?: LayoutRectangle; viewfinder?: LayoutRectangle; reticle?: LayoutRectangle }>({});
@@ -385,7 +584,7 @@ function CameraView({
     layout.current[key] = rect;
     const { screen, viewfinder, reticle } = layout.current;
     if (!screen) return;
-    onGeometry({
+    const next: PreviewGeometry = {
       preview: { width: screen.width, height: screen.height },
       reticle:
         viewfinder && reticle
@@ -396,12 +595,18 @@ function CameraView({
               height: reticle.height,
             }
           : null,
-    });
+    };
+    onGeometry(next);
+    setGeometry(next);
   };
 
   // Only something to act on: the habits themselves are one tap away in Photo tips.
+  // Framing comes before location: it's what matters while aiming, and GPS still
+  // gates Continue in review.
   const hint = captureFailed
     ? 'The photo didn’t save. Tap the shutter to take it again.'
+    : framing.problem
+    ? FRAMING_HINTS[framing.problem]
     : problem
     ? CAMERA_HINTS[problem]
     : null;
@@ -409,7 +614,16 @@ function CameraView({
   return (
     <View style={cameraStyles.screen} onLayout={e => report('screen', e.nativeEvent.layout)}>
       {hasDevice ? (
-        <CapturePreview active={active} onOutputs={onOutputs} />
+        // A new key on fallback: a fresh session with fresh outputs, never ones re-attached from the failed one.
+        <CapturePreview
+          key={withFrames ? 'framed' : 'plain'}
+          active={active}
+          withFrames={withFrames}
+          onFramesFailed={onFramesFailed}
+          onOutputs={onOutputs}
+          geometry={geometry}
+          onVerdict={framing.onVerdict}
+        />
       ) : null}
 
       <View style={[cameraStyles.top, { paddingTop: insets.top + space[4] }]}>
@@ -439,13 +653,14 @@ function CameraView({
             Starting camera…
           </Text>
         )}
+        {/* Overlaid, not stacked: a hint must never move the reticle the photo is cropped from. */}
+        {hint ? (
+          <View style={cameraStyles.hint} pointerEvents="box-none">
+            <CameraHint icon="warning">{hint}</CameraHint>
+          </View>
+        ) : null}
       </View>
 
-      {hint ? (
-        <View style={cameraStyles.hint}>
-          <CameraHint icon="warning">{hint}</CameraHint>
-        </View>
-      ) : null}
 
       <Material kind="dark" style={[cameraStyles.bottom, { paddingBottom: Math.max(insets.bottom, space[16]) }]}>
         <View style={cameraStyles.side}>
@@ -477,7 +692,7 @@ const cameraStyles = StyleSheet.create({
   },
   chip: { flex: 1 },
   viewfinder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hint: { paddingHorizontal: space[24], paddingBottom: space.gutter },
+  hint: { position: 'absolute', left: space[24], right: space[24], bottom: space.gutter, alignItems: 'center' },
   bottom: {
     flexDirection: 'row',
     alignItems: 'center',
