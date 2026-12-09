@@ -121,7 +121,8 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
   const device = useCameraDevice('back');
   const camera = useCameraAccess();
   // The outputs belong to the live camera session (CapturePreview), never to this
-  // screen: iOS exits if Retake re-attaches outputs from a previous session.
+  // screen: iOS exits if Retake re-attaches outputs from a previous session. They
+  // arrive only once that session is running, which is what arms the shutter.
   const outputsRef = useRef<CameraOutputs | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const onOutputs = useCallback((outputs: CameraOutputs | null) => {
@@ -137,8 +138,20 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
   const [captureFailed, setCaptureFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
-  // GPS runs while framing, and in review until a fix is pinned to the photo.
-  const gpsWanted = camera.access === 'granted' && (phase === 'camera' || (phase === 'review' && !capture?.fix));
+  // While a photo waits for its location, keep a clock to close the match window.
+  const waiting = phase === 'review' && capture !== null && capture.fix === null;
+  useEffect(() => {
+    if (!waiting) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [waiting]);
+  const windowClosed = waiting && capture !== null && captureWindowClosed(capture.shutterAt, now);
+
+  // GPS runs while framing, and in review until a fix is pinned to the photo or the
+  // photo's match window closes (then only a Retake, which restarts it, can save).
+  const gpsWanted =
+    camera.access === 'granted' && (phase === 'camera' || (phase === 'review' && !capture?.fix && !windowClosed));
   const { state: gps, access: locationAccess, retry: retryGps, slow: gpsSlow } = useGpsFix(gpsWanted);
   const problem = locationProblemOf(locationAccess, gps, gpsSlow);
 
@@ -167,16 +180,6 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
       haptics.light();
     }
   }, [capture, latestFix]);
-
-  // While a photo waits for its location, keep a clock to close the match window.
-  const waiting = phase === 'review' && capture !== null && capture.fix === null;
-  useEffect(() => {
-    if (!waiting) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [waiting]);
-  const windowClosed = waiting && capture !== null && captureWindowClosed(capture.shutterAt, now);
 
   const takePhoto = useCallback(async () => {
     const outputs = outputsRef.current;
@@ -315,21 +318,31 @@ interface CameraOutputs {
 
 const logCameraError = (error: Error) => console.warn('Camera error:', error);
 
-/** One camera session and its own outputs: each mount (first open, every Retake) starts fresh. */
+/**
+ * One camera session and its own outputs: each mount (first open, every Retake)
+ * starts fresh. The session configures and starts natively and asynchronously, so
+ * the outputs are handed up only while it is running (onStarted), and taken back
+ * when it stops or unmounts: a quick tap after Retake can't reach an unready session.
+ */
 function CapturePreview({ active, onOutputs }: { active: boolean; onOutputs: (outputs: CameraOutputs | null) => void }) {
   const photoOutput = usePhotoOutput({ quality: 1 });
   const previewOutput = usePreviewOutput();
+  const [running, setRunning] = useState(false);
+  const onStarted = useCallback(() => setRunning(true), []);
+  const onStopped = useCallback(() => setRunning(false), []);
   useCamera({
     device: 'back',
     isActive: active,
     outputs: [previewOutput, photoOutput],
     orientationSource: 'interface',
     onError: logCameraError,
+    onStarted,
+    onStopped,
   });
   useEffect(() => {
-    onOutputs({ photoOutput, previewOutput });
+    onOutputs(running ? { photoOutput, previewOutput } : null);
     return () => onOutputs(null);
-  }, [photoOutput, previewOutput, onOutputs]);
+  }, [running, photoOutput, previewOutput, onOutputs]);
   return <NativePreviewView style={StyleSheet.absoluteFill} previewOutput={previewOutput} resizeMode="cover" />;
 }
 

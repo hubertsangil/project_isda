@@ -4,7 +4,8 @@
  * Asks for location in context (the camera is on screen and the GPS chip says
  * why), then watches with high accuracy for as long as the screen wants a fix.
  * The search never times out: stopping restarts the GPS cold, which is what kept
- * people stuck. Only a refusal stops it. A watch that goes silent is restarted.
+ * people stuck. Only a refusal stops it. A watch that has evidently stopped (silent
+ * after saying it can't get a location, or silent for minutes) is restarted.
  * There is no fallback position: until a precise, fresh fix arrives, there is no
  * location.
  */
@@ -111,7 +112,8 @@ export function useGpsFix(enabled: boolean) {
         watch();
         timer = setInterval(() => {
           const now = Date.now();
-          // A watch that stopped talking (say Location was off when it began) is restarted.
+          // A watch that has evidently stopped (say Location was off when it began) is
+          // restarted; one still waiting quietly for a first fix is left alone.
           if (isStalled(stateRef.current, now)) {
             setState(s => ({ ...s, lastEventAt: now }));
             watch();
