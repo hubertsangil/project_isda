@@ -22,15 +22,18 @@
 - *Physical iPhone 11 field/target captures:* Pending in Bucket 3 below.
 
 ### 1.3 `QA-03` — Record Volume (200 Surveys) & Low-Storage Behavior (Automated)
-Executed via `ISDA/src/services/__tests__/qaVolumeBenchmark.test.ts` on a real SQLite engine (`node:sqlite` via `jest/sqliteStub`) with **200 surveys** for Owner A and **20 foreign surveys** for Owner B:
+Executed via `ISDA/src/services/__tests__/qaVolumeBenchmark.test.ts` on a real SQLite engine (`node:sqlite` via `jest/sqliteStub`) with **200 surveys** for Owner A and **20 foreign surveys** for Owner B.
+
+> **Scope of these timings:** they come from Jest on the Mac host (Node's SQLite, in-memory file system), not from the phone. They show the queries stay flat at 200 records and guard against regressions; they are **not** device evidence for the `QA-03` p95 ≤ 3 s target, which stays pending in Bucket 3.
 
 | Metric | Measured Result | Acceptance Check |
 | --- | --- | --- |
-| Single-survey `scoreAndSaveAssessmentV2` (200 runs) | **p50 < 1 ms, p95 = 1 ms** | Well within budget (non-optical portion) |
+| Single-survey `scoreAndSaveAssessmentV2` (200 runs) | **p50 < 1 ms, p95 = 1 ms** | Host timing only (see note above) |
 | Paginated History list (200 owned surveys) | **2 ms** | 200/200 returned; 0 foreign records leaked |
 | Map marker projection (`listSurveyMapPoints`, 200 surveys) | **2 ms** | 200/200 valid coordinates |
-| RFC 7946 GeoJSON export (`writeSurveyExport`, 200 surveys) | **19 ms** | Valid `FeatureCollection`, 200 Point features, 0 `photo_uri` / foreign leaks |
-| Low-storage failure (`ENOSPC` on export write) | **`ExportError` thrown cleanly** | All 200 SQLite surveys preserved; half-written export unlinked |
+| RFC 7946 GeoJSON export (`writeSurveyExport`, 200 surveys) | **19 ms** | Valid `FeatureCollection`, 200 Point features, no photo paths or account IDs; Owner B's IDs are refused (`unavailable`) |
+| Low-storage failure (`ENOSPC` on export write) | **`ExportError` (`diskFull`)** | All 200 SQLite surveys preserved; no partial export file left; the earlier export untouched |
+| Low-storage failure (SQLite "disk is full" mid-save) | **Save rejected** | Transaction rolled back whole: no half-saved survey or orphan recommendations; all 200 surveys preserved |
 
 *Physical iPhone 11 Release-build 20-capture optical + end-to-end p95 timing:* Pending in Bucket 3 below.
 
@@ -59,7 +62,7 @@ Executed on a physical **iPhone 11** (`Release` build from `main` @ `4d3ea2e`, u
 | Case | Area | Expected | Actual (iPhone 11, Release build) | Status |
 | --- | --- | --- | --- | --- |
 | `QA-01-NORM` | Airplane-mode capture → optical → conditions → save → restart → History/Map | 5 ranked species saved atomically; photo & survey persist offline after force-close | Passed: saved survey offline in Airplane Mode, showed 5 ranked species, and persisted in History & Map after app restart | **PASS** |
-| `QA-01-REJ` | Rejected photo (glare/dark/non-water), notes edit & delete | Clear rejection message; pending photo deleted; cannot save incomplete record | Partially passed: blocked progression & did not save incomplete survey, and notes edit/delete worked; however, rejection did not clearly state "too dark" or "blurred" to the user (note: `optics-wacodi-1` does not check blur, only glare/dark/water-colour) | **PASS (UX finding logged)** |
+| `QA-01-REJ` | Rejected photo (glare/dark/non-water), notes edit & delete | Clear rejection message; pending photo deleted; cannot save incomplete record | Partially passed: blocked progression & did not save incomplete survey, and notes edit/delete worked; however, rejection did not clearly state "too dark" or "blurred" to the user (note: `optics-wacodi-1` does not check blur, only glare/dark/water-colour) | **PARTIAL** (expected clear message not met; finding 2) |
 | `QA-01-ISO` | Two-account isolation & offline logout | Sign-out locks access; Account B cannot see Account A's surveys in History or Map | Passed: Account A's surveys were not visible under Account B | **PASS** |
 | `QA-05-MAP` | Offline Map download, Airplane Mode render, cache delete & GeoJSON export | Cached area renders offline; deleting cache preserves surveys/photos; GeoJSON share sheet opens with disclosure | Passed: offline map region, Airplane Mode render, cache removal, and GeoJSON export/share all worked | **PASS** |
 | `QA-05-CLOUD` | Privacy sheet, Cloud backup opt-in & Delete cloud backups | Privacy sheet reachable with backup off; opt-in & clear cloud work cleanly | Passed | **PASS** |
@@ -68,7 +71,7 @@ Executed on a physical **iPhone 11** (`Release` build from `main` @ `4d3ea2e`, u
 
 ## Open Device Findings (iPhone 11)
 
-1. **Intermittent crash to iOS Home Screen on Retake:** Tapping **Retake** intermittently exits the app straight to the iOS Home Screen (suspected VisionCamera / `CaptureScreen` unmount-remount race on iPhone 11). Needs crash log inspection and fix before release (`#100`).
+1. **Intermittent crash to iOS Home Screen on Retake:** Tapping **Retake** intermittently exits the app straight to the iOS Home Screen (suspected VisionCamera / `CaptureScreen` unmount-remount race on iPhone 11). Needs crash log inspection and fix before release (`#100`). Seen on `main` @ `4d3ea2e`; PR #118 rewrites `CaptureScreen`, so re-test Retake on the iPhone 11 once it lands.
 2. **Rejection feedback clarity:** Rejected dark/blurry photos block progression cleanly without saving, but the user-facing reason was not clearly visible on screen (and `optics-wacodi-1` does not currently include blur detection).
 3. **Remaining items for full `#99` closure:**
    - Android (Redmi 12 5G) counterpart runs for `QA-01`, `QA-02`, `QA-03`, and `QA-05`.

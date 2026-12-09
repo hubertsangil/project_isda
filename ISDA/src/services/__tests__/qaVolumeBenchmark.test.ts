@@ -35,7 +35,7 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
-test('QA-03: handles 200 owned surveys cleanly across save, history, map, GeoJSON export, and ENOSPC', async () => {
+test('QA-03: handles 200 owned surveys cleanly across save, history, map, GeoJSON export, and low storage', async () => {
   const db = await getDatabase();
   const saveDurations: number[] = [];
   const ownerAIds: string[] = [];
@@ -129,12 +129,79 @@ test('QA-03: handles 200 owned surveys cleanly across save, history, map, GeoJSO
   const parsed = JSON.parse(fsMock.__files.get(exported.path)!.content);
   expect(parsed.type).toBe('FeatureCollection');
   expect(parsed.features).toHaveLength(200);
-  expect(JSON.stringify(parsed)).not.toContain('photo_uri');
-  expect(JSON.stringify(parsed)).not.toContain('Foreign owner survey');
+  // No photo paths or account IDs leave the phone.
+  expect(JSON.stringify(parsed)).not.toMatch(/photo|qa-owner/i);
 
-  // Low-storage failure (ENOSPC) during export must preserve all 200 SQLite records
+  // Owner A's account-scoped source can't read or export Owner B's surveys, even by ID.
+  expect(await history.detail(surveyId(201))).toBeNull();
+  await expect(writeSurveyExport(history, [surveyId(1), surveyId(201)])).rejects.toMatchObject({
+    reason: 'unavailable',
+  });
+  expect(await listSurveyMapPoints(db, OWNER_B)).toHaveLength(20);
+
+  // Low-storage failure (ENOSPC) during export: a diskFull error, no partial file
+  // left behind, the earlier export untouched, and all 200 SQLite records kept.
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const exportFiles = () => [...fsMock.__files.keys()].filter(p => p.endsWith('.geojson'));
   jest.spyOn(RNFS, 'writeFile').mockRejectedValueOnce(new Error('ENOSPC: no space left on device'));
-  await expect(writeSurveyExport(history, ownerAIds)).rejects.toThrow(ExportError);
+  const failedExport = writeSurveyExport(history, ownerAIds);
+  await expect(failedExport).rejects.toBeInstanceOf(ExportError);
+  await expect(failedExport).rejects.toMatchObject({ reason: 'diskFull' });
+  expect(exportFiles()).toEqual([exported.path]);
+  expect(await listSurveyMapPoints(db, OWNER_A)).toHaveLength(200);
+
+  // Low-storage failure during a save: SQLite reports a full disk partway through
+  // the transaction. The save fails loudly and rolls back whole: no half-saved
+  // survey, and none of the 200 existing surveys is lost.
+  const fullDisk: typeof db = {
+    ...db,
+    transaction: work =>
+      db.transaction(async tx => {
+        let inserts = 0;
+        await work({
+          ...tx,
+          execute: (sql: string, params?: unknown[]) => {
+            if (/^\s*INSERT/i.test(sql) && ++inserts === 2) {
+              return Promise.reject(new Error('database or disk is full'));
+            }
+            return tx.execute(sql, params as never);
+          },
+        } as typeof tx);
+      }),
+  };
+  const blockedId = surveyId(999);
+  await expect(
+    scoreAndSaveAssessmentV2(
+      fullDisk,
+      OWNER_A,
+      {
+        surveyId: blockedId,
+        capturedAt: new Date(Date.UTC(2026, 11, 3)).toISOString(),
+        latitude: 14.2,
+        longitude: 121.0,
+        gpsAccuracyM: 5,
+        photoUri: `file:///captures/photos/${blockedId}.jpg`,
+        fuClass: 10,
+        hueAngle: 95,
+        illumination: 'sunny',
+        glareRatio: 0.05,
+        temperatureC: 28,
+        temperatureSource: 'assumed',
+        salinityPpt: 0,
+        salinitySource: 'assumed',
+        waterBodyType: 'pond',
+        opticsModelVersion: 'optics-wacodi-1',
+        notes: null,
+      },
+      () => `qa-rec-${++recSeq}`,
+    ),
+  ).rejects.toThrow(/disk is full/);
+  expect(await history.detail(blockedId)).toBeNull();
+  const { rows: orphanResults } = await db.execute(
+    'SELECT COUNT(*) AS n FROM survey_recommendations WHERE survey_id = ?',
+    [blockedId],
+  );
+  expect(Number(orphanResults[0].n)).toBe(0);
   expect(await listSurveyMapPoints(db, OWNER_A)).toHaveLength(200);
 
   console.info('QA-03 200-survey benchmark (ms):', {
