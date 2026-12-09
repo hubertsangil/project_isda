@@ -12,6 +12,7 @@ jest.mock('@react-native-community/geolocation', () => ({
 }));
 
 jest.mock('../permissions', () => ({
+  canAsk: (a: string) => a === 'undetermined' || a === 'denied' || a === 'unknown',
   requestLocationAccess: jest.fn(async () => 'granted'),
 }));
 
@@ -39,10 +40,9 @@ test('Android keeps watching through temporary fused location unavailability', a
     });
     expect(status).toBe('searching');
     expect(Geolocation.clearWatch).not.toHaveBeenCalled();
-    expect(Geolocation.setRNConfiguration).toHaveBeenCalledWith({
-      locationProvider: 'playServices',
-      skipPermissionRequests: true,
-    });
+    expect(Geolocation.setRNConfiguration).toHaveBeenCalledWith(
+      expect.objectContaining({ locationProvider: 'playServices', skipPermissionRequests: true }),
+    );
 
     act(() => {
       onPosition({

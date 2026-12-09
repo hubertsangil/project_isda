@@ -239,7 +239,7 @@ Screens draw edge to edge with no navigation bar, so a scrolled row would run un
 | SourceChoice | Pills, 44 tall, 1.5 border. Selected: `accentSoft` fill, Lagoon border and text, a check icon |
 | Stepper | − / field / + at 56, radius 16, unit outside the field in a 40 lane, range helper below. Press-and-hold repeats |
 | TextField | Label above, field 56 tall, radius 16, 1.5 hairline border on paper; Lagoon border on focus, `errorFg` border and message on error |
-| GpsChip | Radius 16; "Finding location… ±34 m" with a Lagoon progress bar (scaleX only) and "Need ±20 m to save"; ready: ✔ "Location ready ±14 m" |
+| GpsChip | Radius 16; "Finding location… ±34 m · 12 s" (the search's seconds count live, so it never looks frozen; not spoken) with a Lagoon progress bar (scaleX only) and "Need ±20 m to save"; ready: ✔ "Location ready ±14 m" |
 | RecordBadge | Pill, 32 tall, `surface` fill (failed: error colours), a distinct icon per state |
 | Banner | Radius 16, padding 16; warning or error colours, an icon, `headline` title, optional detail and a plain action |
 | LimitationsNote | Inline under every fresh result list, never collapsed. Body 18 with the not-measured clause in 600. `tone="surface"` is a radius-24 sunken card. `tone="compact"` (Survey detail) is an ⓘ with the short lead in `subhead` slate, a 44-tall button that opens the rest in place |
@@ -376,7 +376,7 @@ Every screen in the core flow ships all of these. The assessment flow's copy her
 | Loading | Home, History, Fish, a fish's page | Skeleton blocks shaped like the content, no shimmer | — |
 | Offline | Home | "Offline · checks still work" chip under the question | — |
 | Permission needed | Assessment | The camera primer (§7) | Continue · Not now |
-| Location not ready | Photo review | Warning banner "Still finding your location" + "Move away from trees and roofs. Your photo is kept." (also "Location is off", "Turn on precise location to save") | **Keep trying** |
+| Location not ready | Photo review | Warning banner "Still finding your location" + "Move away from trees and roofs. Your photo is kept." after 30 s; the search never stops on its own, so this banner has no button. Also "No location yet" (**Keep trying**) and "Turn on precise location to save" (Allow location, Open Settings) | — |
 | Analyzing | Assessment | "Checking water photo" + a skeleton matching Results | Cancel |
 | Rejected | Assessment | "Photo could not be used" + an error banner with the reason and its fix, e.g. "Too much glare on the water" + "Put the sun behind you, tilt the phone down, and retake the photo." Six reasons | **Retake photo** · Photo tips |
 | Save failed | Conditions | Error banner "Could not save survey" + "Could not save this assessment. Nothing was lost — try again." | **Save and score** |

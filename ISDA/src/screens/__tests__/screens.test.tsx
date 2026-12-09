@@ -7,15 +7,24 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../theme';
 
 let mockCameraStatus = 'authorized';
+/** Whether the mocked native session reports onStarted after mounting. */
+let mockCameraStarts = true;
 
 jest.mock('react-native-vision-camera', () => {
   const mockReact = require('react');
+  // Stable, like the real hooks (useMemo): the session reports its outputs once per mount.
+  const previewOutput = {};
+  const photoOutput = { capturePhotoToFile: jest.fn() };
   return {
     NativePreviewView: (props: object) => mockReact.createElement('Camera', props),
-    useCamera: jest.fn(),
-    usePreviewOutput: () => ({}),
+    useCamera: (props: { onStarted?: () => void }) => {
+      mockReact.useEffect(() => {
+        if (mockCameraStarts) props.onStarted?.();
+      }, []);
+    },
+    usePreviewOutput: () => previewOutput,
     useCameraDevice: () => ({ id: 'back' }),
-    usePhotoOutput: () => ({ capturePhotoToFile: jest.fn() }),
+    usePhotoOutput: () => photoOutput,
     VisionCamera: {
       get cameraPermissionStatus() {
         return mockCameraStatus;
@@ -105,9 +114,18 @@ import { SetNewPasswordScreen } from '../AuthScreen/SetNewPasswordScreen';
 import { SettingsScreen } from '../SettingsScreen/SettingsScreen';
 import { PrivacyScreen } from '../SettingsScreen/PrivacyScreen';
 import { authService } from '../../services/AuthService';
+import Geolocation from '@react-native-community/geolocation';
+import { usePhotoOutput } from 'react-native-vision-camera';
+import * as photoStore from '../../services/capture/photoStore';
 import { PASSWORD_RE } from '../AuthScreen/authCopy';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+
+// Every tree is unmounted after its test, so live timers (the GPS chip's seconds) don't outlive Jest.
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+afterEach(() => {
+  mounted.splice(0).forEach(tree => ReactTestRenderer.act(() => tree.unmount()));
+});
 
 const render = (node: React.ReactElement) => {
   let tree!: ReactTestRenderer.ReactTestRenderer;
@@ -118,6 +136,7 @@ const render = (node: React.ReactElement) => {
       </SafeAreaProvider>,
     );
   });
+  mounted.push(tree);
   return tree;
 };
 const textOf = (tree: ReactTestRenderer.ReactTestRenderer) => JSON.stringify(tree.toJSON());
@@ -250,9 +269,66 @@ test('capture: camera chrome with GPS chip and a Photo tips control', async () =
   // The habits live in Photo tips, not in a card over the camera.
   expect(t).not.toContain('Only water in the frame');
   expect(t).toContain('Photo tips');
-  expect(tree.root.findAll(n => n.props.accessibilityLabel === 'Take photo').length).toBeGreaterThan(0);
+  // The live session hands up its own outputs, which arms the shutter.
+  const shutter = tree.root.find(n => n.props.accessibilityLabel === 'Take photo' && n.props.accessibilityState);
+  expect(shutter.props.accessibilityState.busy).toBe(false);
+  // The search counts its seconds live, so it never looks frozen.
+  expect(t).toMatch(/\d+ s/);
   // The preview is cropped to fill, which the saved preview geometry assumes.
   expect(tree.root.find(n => (n.type as unknown) === 'Camera').props.resizeMode).toBe('cover');
+});
+
+test('capture: the shutter waits for the native camera session to start', async () => {
+  mockCameraStarts = false;
+  const tree = await renderSettled(<CaptureScreen />);
+  const shutter = tree.root.find(n => n.props.accessibilityLabel === 'Take photo' && n.props.accessibilityState);
+  expect(shutter.props.accessibilityState.busy).toBe(true);
+  mockCameraStarts = true;
+});
+
+test('capture: GPS stops once the photo’s location window closes, and Retake restarts it', async () => {
+  jest.useFakeTimers();
+  try {
+    jest.mocked(Geolocation.requestAuthorization).mockImplementation(ok => ok?.());
+    jest.mocked(usePhotoOutput().capturePhotoToFile).mockResolvedValue({
+      filePath: '/tmp/shot.jpg',
+      width: 4032,
+      height: 3024,
+      orientation: 'up',
+      isMirrored: false,
+    } as never);
+    const adopt = jest.spyOn(photoStore, 'adoptCapture').mockResolvedValue('/captures/pending/test-uuid.jpg');
+    const discard = jest.spyOn(photoStore, 'discardPending').mockResolvedValue(true);
+    const watch = jest.mocked(Geolocation.watchPosition);
+    const clear = jest.mocked(Geolocation.clearWatch);
+
+    const tree = await renderSettled(<CaptureScreen />);
+    expect(watch).toHaveBeenCalledTimes(1);
+    await ReactTestRenderer.act(async () => {
+      await pressable(tree, 'Take photo').props.onPress();
+    });
+    expect(textOf(tree)).toContain('Your photo');
+    // Still searching for this photo's location: the watch keeps running.
+    expect(clear).not.toHaveBeenCalled();
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(61_000);
+    });
+    expect(textOf(tree)).toContain('Retake the photo to save it');
+    expect(clear).toHaveBeenCalledTimes(1);
+
+    await ReactTestRenderer.act(async () => {
+      pressable(tree, 'Retake').props.onPress();
+    });
+    expect(watch).toHaveBeenCalledTimes(2);
+    adopt.mockRestore();
+    discard.mockRestore();
+  } finally {
+    jest.mocked(Geolocation.requestAuthorization).mockReset();
+    jest.mocked(Geolocation.watchPosition).mockClear();
+    jest.mocked(Geolocation.clearWatch).mockClear();
+    jest.useRealTimers();
+  }
 });
 
 test('capture: permission needed explains camera and location before asking', async () => {
