@@ -9,9 +9,10 @@
  * location.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
 import {
+  GEO_ERROR,
   isSearching,
   isSlow,
   isStalled,
@@ -36,6 +37,12 @@ Geolocation.setRNConfiguration({
   locationProvider: 'playServices',
   enableBackgroundLocationUpdates: false,
 });
+
+/** The fused provider's "no fix right now" event (library 3.4.0, pinned by the postinstall patch). */
+const isFusedAvailabilityGap = (error: { code?: number; message?: string } | undefined) =>
+  Platform.OS === 'android' &&
+  error?.code === GEO_ERROR.POSITION_UNAVAILABLE &&
+  error?.message === 'Location not available (FusedLocationProvider).';
 
 const WATCH_OPTIONS = {
   enableHighAccuracy: true,
@@ -73,7 +80,12 @@ export function useGpsFix(enabled: boolean) {
           const fix = readFix(p);
           if (fix) setState(s => onFix(s, fix, Date.now()));
         },
-        error => setState(s => onError(s, error?.code ?? 0, Date.now())),
+        error => {
+          // Android's fused provider reports availability changes while the same request
+          // stays active: a sign of life, not a failure (PR #119).
+          const code = isFusedAvailabilityGap(error) ? GEO_ERROR.TIMEOUT : error?.code ?? 0;
+          setState(s => onError(s, code, Date.now()));
+        },
         WATCH_OPTIONS,
       );
     };
