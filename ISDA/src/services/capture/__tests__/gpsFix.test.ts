@@ -1,9 +1,14 @@
 import {
   GPS_CAPTURE_WINDOW_MS,
   GPS_FIX_MAX_AGE_MS,
-  GPS_TIMEOUT_MS,
+  GPS_SLOW_MS,
+  GPS_SILENT_MS,
+  GPS_STALL_MS,
   captureWindowClosed,
   fixMatchesCapture,
+  isSearching,
+  isSlow,
+  isStalled,
   isUsable,
   onError,
   onFix,
@@ -83,32 +88,66 @@ describe('search state', () => {
     expect(onFix(s, fix(1500, T0 + 2000), T0 + 2000).approximate).toBe(true);
   });
 
-  test('times out after 30 seconds without a precise fix', () => {
+  test('never times out: after 30 seconds it is only slow, and a late fix still lands', () => {
     let s = startSearch(T0);
-    s = onTick(s, T0 + GPS_TIMEOUT_MS - 1);
+    s = onTick(s, T0 + GPS_SLOW_MS + 60_000);
     expect(s.status).toBe('searching');
-    s = onTick(s, T0 + GPS_TIMEOUT_MS);
-    expect(s.status).toBe('timedOut');
-    // After it stops, a late fix doesn't revive it: only Keep trying does.
-    expect(onFix(s, fix(5, T0 + GPS_TIMEOUT_MS), T0 + GPS_TIMEOUT_MS).status).toBe('timedOut');
-    const retried = startSearch(T0 + 40_000, s);
-    expect(retried.status).toBe('searching');
-    expect(retried.searchStartedAt).toBe(T0 + 40_000);
+    expect(isSearching(s)).toBe(true);
+    expect(isSlow(s, T0 + GPS_SLOW_MS - 1)).toBe(false);
+    expect(isSlow(s, T0 + GPS_SLOW_MS)).toBe(true);
+    const late = T0 + GPS_SLOW_MS + 61_000;
+    s = onFix(s, fix(5, late), late);
+    expect(s.status).toBe('ready');
+    expect(isSlow(s, late)).toBe(false);
   });
 
-  test('a ready fix that goes stale starts a new search with a new timeout', () => {
+  test('a ready fix that goes stale starts a new search, counted from then', () => {
     let s = onFix(startSearch(T0), fix(8, T0), T0);
     const later = T0 + GPS_FIX_MAX_AGE_MS + 1;
     s = onTick(s, later);
     expect(s.status).toBe('searching');
     expect(s.searchStartedAt).toBe(later);
-    expect(onTick(s, later + GPS_TIMEOUT_MS - 1).status).toBe('searching');
+    expect(isSlow(s, later + GPS_SLOW_MS - 1)).toBe(false);
   });
 
-  test('errors: denied and unavailable stop, a native timeout does not', () => {
+  test('errors: only a refusal stops the search', () => {
     const s = startSearch(T0);
-    expect(onError(s, 1).status).toBe('denied');
-    expect(onError(s, 2).status).toBe('unavailable');
-    expect(onError(s, 3).status).toBe('searching');
+    const denied = onError(s, 1, T0 + 1);
+    expect(denied.status).toBe('denied');
+    expect(isSearching(denied)).toBe(false);
+    expect(onFix(denied, fix(5, T0 + 2), T0 + 2).status).toBe('denied');
+
+    const unavailable = onError(s, 2, T0 + 1);
+    expect(unavailable.status).toBe('unavailable');
+    expect(isSearching(unavailable)).toBe(true);
+    // iOS "location unknown" or a fused-provider gap: the next fix clears it.
+    expect(onFix(unavailable, fix(45, T0 + 2), T0 + 2).status).toBe('searching');
+    expect(onFix(unavailable, fix(8, T0 + 2), T0 + 2).status).toBe('ready');
+    // A gap while ready keeps the precise fix.
+    expect(onError(onFix(s, fix(8, T0), T0), 2, T0 + 1).status).toBe('ready');
+
+    expect(onError(s, 3, T0 + 1).status).toBe('searching');
+  });
+
+  test('a first fix gets time: plain silence only restarts the watch after two minutes', () => {
+    const s = startSearch(T0);
+    // A raw-GPS cold start is often silent for well over 10 s.
+    expect(isStalled(s, T0 + 60_000)).toBe(false);
+    expect(isStalled(s, T0 + GPS_SILENT_MS - 1)).toBe(false);
+    expect(isStalled(s, T0 + GPS_SILENT_MS)).toBe(true);
+    // A coarse fix is a sign of life and resets the clock.
+    const heard = onFix(s, fix(45, T0 + 9_000), T0 + 9_000);
+    expect(heard.lastEventAt).toBe(T0 + 9_000);
+    expect(isStalled(heard, T0 + GPS_SILENT_MS)).toBe(false);
+  });
+
+  test('silence after "unavailable" is evidence the watch gave up: restart after 10 s', () => {
+    const s = onError(startSearch(T0), 2, T0 + 5_000);
+    expect(s.lastEventAt).toBe(T0 + 5_000);
+    expect(isStalled(s, T0 + 5_000 + GPS_STALL_MS - 1)).toBe(false);
+    expect(isStalled(s, T0 + 5_000 + GPS_STALL_MS)).toBe(true);
+    // Ready and refused searches are never restarted.
+    expect(isStalled(onFix(s, fix(8, T0 + 9_000), T0 + 9_000), T0 + GPS_SILENT_MS * 2)).toBe(false);
+    expect(isStalled(onError(s, 1, T0 + 6_000), T0 + GPS_SILENT_MS * 2)).toBe(false);
   });
 });
