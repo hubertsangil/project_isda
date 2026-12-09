@@ -2,6 +2,7 @@ import {
   GPS_CAPTURE_WINDOW_MS,
   GPS_FIX_MAX_AGE_MS,
   GPS_SLOW_MS,
+  GPS_SILENT_MS,
   GPS_STALL_MS,
   captureWindowClosed,
   fixMatchesCapture,
@@ -128,16 +129,25 @@ describe('search state', () => {
     expect(onError(s, 3, T0 + 1).status).toBe('searching');
   });
 
-  test('a silent watch counts as stalled; any fix or error is a sign of life', () => {
-    let s = startSearch(T0);
-    expect(isStalled(s, T0 + GPS_STALL_MS - 1)).toBe(false);
-    expect(isStalled(s, T0 + GPS_STALL_MS)).toBe(true);
-    s = onError(s, 2, T0 + 5_000);
+  test('a first fix gets time: plain silence only restarts the watch after two minutes', () => {
+    const s = startSearch(T0);
+    // A raw-GPS cold start is often silent for well over 10 s.
+    expect(isStalled(s, T0 + 60_000)).toBe(false);
+    expect(isStalled(s, T0 + GPS_SILENT_MS - 1)).toBe(false);
+    expect(isStalled(s, T0 + GPS_SILENT_MS)).toBe(true);
+    // A coarse fix is a sign of life and resets the clock.
+    const heard = onFix(s, fix(45, T0 + 9_000), T0 + 9_000);
+    expect(heard.lastEventAt).toBe(T0 + 9_000);
+    expect(isStalled(heard, T0 + GPS_SILENT_MS)).toBe(false);
+  });
+
+  test('silence after "unavailable" is evidence the watch gave up: restart after 10 s', () => {
+    const s = onError(startSearch(T0), 2, T0 + 5_000);
     expect(s.lastEventAt).toBe(T0 + 5_000);
-    expect(isStalled(s, T0 + GPS_STALL_MS)).toBe(false);
-    s = onFix(s, fix(45, T0 + 9_000), T0 + 9_000);
-    expect(s.lastEventAt).toBe(T0 + 9_000);
-    // A ready search isn't stalled: fixes keep it fresh, and onTick expires it.
-    expect(isStalled(onFix(s, fix(8, T0 + 9_000), T0 + 9_000), T0 + 60_000)).toBe(false);
+    expect(isStalled(s, T0 + 5_000 + GPS_STALL_MS - 1)).toBe(false);
+    expect(isStalled(s, T0 + 5_000 + GPS_STALL_MS)).toBe(true);
+    // Ready and refused searches are never restarted.
+    expect(isStalled(onFix(s, fix(8, T0 + 9_000), T0 + 9_000), T0 + GPS_SILENT_MS * 2)).toBe(false);
+    expect(isStalled(onError(s, 1, T0 + 6_000), T0 + GPS_SILENT_MS * 2)).toBe(false);
   });
 });

@@ -13,8 +13,16 @@
 export const GPS_ACCURACY_REQUIRED_M = 20;
 /** After this long without a precise fix, Linaw says so (and keeps searching). */
 export const GPS_SLOW_MS = 30_000;
-/** No fix or error from the native watch for this long: it is treated as dead and restarted. */
+/**
+ * Silence after the watch said it can't get a location ("unavailable") for this
+ * long: evidence it gave up (say Location was off when it began), so it is restarted.
+ */
 export const GPS_STALL_MS = 10_000;
+/**
+ * Silence with no such evidence is normal while waiting for a first fix (a raw GPS
+ * cold start can take minutes), so only this much longer silence restarts the watch.
+ */
+export const GPS_SILENT_MS = 120_000;
 /** A fix older than this no longer says where the phone is now. */
 export const GPS_FIX_MAX_AGE_MS = 15_000;
 /** A photo takes its location only from a fix up to this long after the shutter. */
@@ -110,9 +118,12 @@ export const isSearching = (s: GpsState) => s.status !== 'denied';
 export const isSlow = (s: GpsState, now: number) =>
   s.status !== 'ready' && s.status !== 'denied' && now - s.searchStartedAt >= GPS_SLOW_MS;
 
-/** The watch has been silent for GPS_STALL_MS while still looking: restart it. */
-export const isStalled = (s: GpsState, now: number) =>
-  s.status !== 'ready' && s.status !== 'denied' && now - s.lastEventAt >= GPS_STALL_MS;
+/** The watch has most likely stopped while still looking: restart it. */
+export function isStalled(s: GpsState, now: number): boolean {
+  if (s.status === 'ready' || s.status === 'denied') return false;
+  const silentFor = now - s.lastEventAt;
+  return silentFor >= (s.status === 'unavailable' ? GPS_STALL_MS : GPS_SILENT_MS);
+}
 
 /** Start (or restart) a search. The last fix is kept for display only. */
 export const startSearch = (now: number, previous?: GpsState): GpsState => ({
