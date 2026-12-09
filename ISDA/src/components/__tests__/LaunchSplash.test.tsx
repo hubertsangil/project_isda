@@ -15,6 +15,8 @@ const advance = (ms: number) => {
   ReactTestRenderer.act(() => jest.advanceTimersByTime(t.exit + 10));
 };
 
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+
 function render(node: React.ReactElement) {
   let tree!: ReactTestRenderer.ReactTestRenderer;
   ReactTestRenderer.act(() => {
@@ -24,11 +26,17 @@ function render(node: React.ReactElement) {
       </SafeAreaProvider>,
     );
   });
+  mounted.push(tree);
   return tree;
 }
 
 beforeEach(() => jest.useFakeTimers());
-afterEach(() => jest.useRealTimers());
+// Unmount while the fake clock is still in charge, so no splash timer fires
+// after Jest has torn the environment down.
+afterEach(() => {
+  ReactTestRenderer.act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+  jest.useRealTimers();
+});
 
 test('the launch splash holds until the app is ready and one roll has played, then fades and goes', () => {
   const onDone = jest.fn();
