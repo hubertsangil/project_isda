@@ -82,7 +82,7 @@ interface Capture {
 type Phase = 'camera' | 'review' | 'saved';
 
 /** What, if anything, stops Linaw from getting a precise location. */
-type LocationProblem = 'permission' | 'approximate' | 'off' | 'timedOut' | null;
+type LocationProblem = 'permission' | 'approximate' | 'off' | 'slow' | null;
 
 const SKY_OPTIONS: ReadonlyArray<{ value: Illumination; label: string }> = [
   { value: 'sunny', label: 'Sunny' },
@@ -91,13 +91,13 @@ const SKY_OPTIONS: ReadonlyArray<{ value: Illumination; label: string }> = [
 
 const NO_GEOMETRY: PreviewGeometry = { preview: { width: 0, height: 0 }, reticle: null };
 
-function locationProblemOf(access: LocationAccess, gps: GpsState): LocationProblem {
+function locationProblemOf(access: LocationAccess, gps: GpsState, slow: boolean): LocationProblem {
   if (access === 'approximate' || gps.approximate) return 'approximate';
   if (gps.status === 'denied' || access === 'blocked' || access === 'denied' || access === 'restricted') {
     return 'permission';
   }
   if (gps.status === 'unavailable') return 'off';
-  if (gps.status === 'timedOut') return 'timedOut';
+  if (slow) return 'slow';
   return null;
 }
 
@@ -120,8 +120,14 @@ interface Props {
 export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): React.ReactElement => {
   const device = useCameraDevice('back');
   const camera = useCameraAccess();
-  const photoOutput = usePhotoOutput({ quality: 1 });
-  const previewOutput = usePreviewOutput();
+  // The outputs belong to the live camera session (CapturePreview), never to this
+  // screen: iOS exits if Retake re-attaches outputs from a previous session.
+  const outputsRef = useRef<CameraOutputs | null>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const onOutputs = useCallback((outputs: CameraOutputs | null) => {
+    outputsRef.current = outputs;
+    setCameraReady(outputs !== null);
+  }, []);
 
   /** Bumped at each shutter press: plays the viewfinder flash. */
   const [flash, setFlash] = useState(0);
@@ -133,8 +139,8 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
 
   // GPS runs while framing, and in review until a fix is pinned to the photo.
   const gpsWanted = camera.access === 'granted' && (phase === 'camera' || (phase === 'review' && !capture?.fix));
-  const { state: gps, access: locationAccess, retry: retryGps } = useGpsFix(gpsWanted);
-  const problem = locationProblemOf(locationAccess, gps);
+  const { state: gps, access: locationAccess, retry: retryGps, slow: gpsSlow } = useGpsFix(gpsWanted);
+  const problem = locationProblemOf(locationAccess, gps, gpsSlow);
 
   const gpsRef = useRef(gps);
   gpsRef.current = gps;
@@ -173,7 +179,8 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
   const windowClosed = waiting && capture !== null && captureWindowClosed(capture.shutterAt, now);
 
   const takePhoto = useCallback(async () => {
-    if (capturing) return;
+    const outputs = outputsRef.current;
+    if (capturing || !outputs) return;
     setCapturing(true);
     setCaptureFailed(false);
     setFlash(n => n + 1);
@@ -181,9 +188,9 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
     // Snapshot the preview at the shutter press: a rotation or relayout during the
     // awaits below must not change the frame #91 crops from.
     const geometry = geometryRef.current;
-    const previewStream = previewOutput.currentResolution;
+    const previewStream = outputs.previewOutput.currentResolution;
     try {
-      const file = await photoOutput.capturePhotoToFile({ flashMode: 'off', enableShutterSound: true }, {});
+      const file = await outputs.photoOutput.capturePhotoToFile({ flashMode: 'off', enableShutterSound: true }, {});
       const surveyId = uuidv4();
       const pendingPath = await adoptCapture(file.filePath, surveyId);
       const current = gpsRef.current.fix;
@@ -206,7 +213,7 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
     } finally {
       setCapturing(false);
     }
-  }, [capturing, photoOutput, previewOutput]);
+  }, [capturing]);
 
   const retake = useCallback(() => {
     if (capture && !capture.savedPath) discardPending(capture.pendingPath);
@@ -276,9 +283,10 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
     <CameraView
       hasDevice={device !== undefined && camera.access === 'granted'}
       active={phase === 'camera'}
-      photoOutput={photoOutput}
-      previewOutput={previewOutput}
+      ready={cameraReady}
+      onOutputs={onOutputs}
       gpsAccuracy={chipAccuracy(gps)}
+      searchingSince={gps.searchStartedAt}
       problem={problem}
       capturing={capturing}
       captureFailed={captureFailed}
@@ -296,30 +304,42 @@ export const CaptureScreen = ({ onCancel, onPhotoTips, onCaptured }: Props): Rea
 const CAMERA_HINTS: Record<Exclude<LocationProblem, null>, string> = {
   permission: 'Linaw saves where each photo was taken. Turn on Precise location in Settings.',
   approximate: 'Linaw needs your precise location. Turn on Precise location for Linaw in Settings.',
-  off: 'Location is off. Turn it on to save this survey.',
-  timedOut: 'Still finding your location. You can take the photo now.',
+  off: 'No location yet. Check that Location is on to save this survey.',
+  slow: 'Still finding your location. Move away from trees and roofs. You can take the photo now.',
 };
 
-function CapturePreview({ active, photoOutput, previewOutput }: {
-  active: boolean;
+interface CameraOutputs {
   photoOutput: ReturnType<typeof usePhotoOutput>;
   previewOutput: ReturnType<typeof usePreviewOutput>;
-}) {
+}
+
+const logCameraError = (error: Error) => console.warn('Camera error:', error);
+
+/** One camera session and its own outputs: each mount (first open, every Retake) starts fresh. */
+function CapturePreview({ active, onOutputs }: { active: boolean; onOutputs: (outputs: CameraOutputs | null) => void }) {
+  const photoOutput = usePhotoOutput({ quality: 1 });
+  const previewOutput = usePreviewOutput();
   useCamera({
     device: 'back',
     isActive: active,
     outputs: [previewOutput, photoOutput],
     orientationSource: 'interface',
+    onError: logCameraError,
   });
+  useEffect(() => {
+    onOutputs({ photoOutput, previewOutput });
+    return () => onOutputs(null);
+  }, [photoOutput, previewOutput, onOutputs]);
   return <NativePreviewView style={StyleSheet.absoluteFill} previewOutput={previewOutput} resizeMode="cover" />;
 }
 
 function CameraView({
   hasDevice,
   active,
-  photoOutput,
-  previewOutput,
+  ready,
+  onOutputs,
   gpsAccuracy,
+  searchingSince,
   problem,
   capturing,
   captureFailed,
@@ -331,9 +351,10 @@ function CameraView({
 }: {
   hasDevice: boolean;
   active: boolean;
-  photoOutput: ReturnType<typeof usePhotoOutput>;
-  previewOutput: ReturnType<typeof usePreviewOutput>;
+  ready: boolean;
+  onOutputs: (outputs: CameraOutputs | null) => void;
   gpsAccuracy: number | null;
+  searchingSince: number;
   problem: LocationProblem;
   capturing: boolean;
   captureFailed: boolean;
@@ -375,7 +396,7 @@ function CameraView({
   return (
     <View style={cameraStyles.screen} onLayout={e => report('screen', e.nativeEvent.layout)}>
       {hasDevice ? (
-        <CapturePreview active={active} photoOutput={photoOutput} previewOutput={previewOutput} />
+        <CapturePreview active={active} onOutputs={onOutputs} />
       ) : null}
 
       <View style={[cameraStyles.top, { paddingTop: insets.top + space[4] }]}>
@@ -385,7 +406,12 @@ function CameraView({
           <CameraIconSlot />
         )}
         <View style={cameraStyles.chip}>
-          <GpsChip on="dark" accuracy={gpsAccuracy} helper={`Need ±${GPS_TARGET_M} m to save · keep framing`} />
+          <GpsChip
+            on="dark"
+            accuracy={gpsAccuracy}
+            searchingSince={searchingSince}
+            helper={`Need ±${GPS_TARGET_M} m to save · keep framing`}
+          />
         </View>
         <CameraIconSlot />
       </View>
@@ -420,7 +446,7 @@ function CameraView({
             </View>
           ) : null}
         </View>
-        <Shutter busy={capturing || !hasDevice} onPress={onShutter} />
+        <Shutter busy={capturing || !hasDevice || !ready} onPress={onShutter} />
         <View style={cameraStyles.side} />
       </Material>
       <ShutterFlash trigger={flash} />
@@ -557,17 +583,17 @@ function reviewBanner({
   if (problem === 'off') {
     return {
       tone: 'warning',
-      title: 'Location is off',
-      detail: 'Turn on Location, then keep trying. Your photo is kept.',
+      title: 'No location yet',
+      detail: 'Check that Location is on, then keep trying. Your photo is kept.',
       action: { label: 'Keep trying', onPress: onKeepTrying },
     };
   }
-  if (problem === 'timedOut') {
+  if (problem === 'slow') {
+    // The search keeps running on its own, so there is nothing to tap.
     return {
       tone: 'warning',
       title: 'Still finding your location',
       detail: 'Move away from trees and roofs. Your photo is kept.',
-      action: { label: 'Keep trying', onPress: onKeepTrying },
     };
   }
   if (located) {
@@ -620,7 +646,7 @@ function Review({
           accessibilityLabel="The water photo you just took"
         />
 
-        {fix || windowClosed ? null : <GpsChip accuracy={chipAccuracy(gps)} />}
+        {fix || windowClosed ? null : <GpsChip accuracy={chipAccuracy(gps)} searchingSince={gps.searchStartedAt} />}
 
         <Card padding="list">
           <SummaryRow

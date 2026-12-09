@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
 import {
   createStyles,
@@ -27,16 +27,38 @@ interface Props {
   on?: 'dark' | 'light';
   /** Line under the bar while searching. Camera: "Need ±20 m to save · keep framing". */
   helper?: string;
+  /** When the current search started (epoch ms): while searching, the chip counts the seconds live. */
+  searchingSince?: number;
+}
+
+/** Whole seconds since `since`, ticking once a second while `on`. */
+function useElapsedSeconds(since: number | undefined, on: boolean): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on || since === undefined) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [on, since]);
+  if (!on || since === undefined) return null;
+  return Math.max(0, Math.floor((now - since) / 1000));
 }
 
 /**
- * Searching: "Finding location…  ±34 m", accent progress bar (transform: scaleX
- * only), helper line. Ready: ✔ "Location ready  ±14 m".
+ * Searching: "Finding location…  ±34 m · 12 s", accent progress bar (transform:
+ * scaleX only), helper line. The seconds count live, so a search that is still
+ * working never looks frozen. Ready: ✔ "Location ready  ±14 m".
  * Fires a light haptic once when accuracy first reaches the target.
  */
-export function GpsChip({ accuracy, on = 'light', helper = `Need ±${GPS_TARGET_M} m to save` }: Props) {
+export function GpsChip({
+  accuracy,
+  on = 'light',
+  helper = `Need ±${GPS_TARGET_M} m to save`,
+  searchingSince,
+}: Props) {
   const s = useStyles();
   const ready = accuracy !== null && accuracy <= GPS_TARGET_M;
+  const seconds = useElapsedSeconds(searchingSince, !ready);
   const progress = useRef(new Animated.Value(0)).current;
   const announced = useRef(false);
 
@@ -65,7 +87,9 @@ export function GpsChip({ accuracy, on = 'light', helper = `Need ±${GPS_TARGET_
   const primary = dark ? fixedColors.white : undefined;
   const secondary = dark ? fixedColors.materialDarkSecondary : undefined;
   const m = accuracy === null ? null : `±${Math.round(accuracy)} m`;
+  const detail = [m, seconds === null ? null : `${seconds} s`].filter(Boolean).join(' · ');
   const title = ready ? 'Location ready' : 'Finding location…';
+  // Without the seconds: a screen reader would otherwise re-read the chip every second.
   const spoken = [title, m, ready ? null : helper].filter(Boolean).join(', ');
 
   return (
@@ -88,9 +112,9 @@ export function GpsChip({ accuracy, on = 'light', helper = `Need ±${GPS_TARGET_
         <Text variant="subhead" weight="600" tint={primary}>
           {title}
         </Text>
-        {m ? (
+        {detail ? (
           <Text variant="subhead" weight="400" color="slate" tint={secondary} tabular>
-            {m}
+            {detail}
           </Text>
         ) : null}
       </View>

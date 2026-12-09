@@ -10,12 +10,15 @@ let mockCameraStatus = 'authorized';
 
 jest.mock('react-native-vision-camera', () => {
   const mockReact = require('react');
+  // Stable, like the real hooks (useMemo): the session reports its outputs once per mount.
+  const previewOutput = {};
+  const photoOutput = { capturePhotoToFile: jest.fn() };
   return {
     NativePreviewView: (props: object) => mockReact.createElement('Camera', props),
     useCamera: jest.fn(),
-    usePreviewOutput: () => ({}),
+    usePreviewOutput: () => previewOutput,
     useCameraDevice: () => ({ id: 'back' }),
-    usePhotoOutput: () => ({ capturePhotoToFile: jest.fn() }),
+    usePhotoOutput: () => photoOutput,
     VisionCamera: {
       get cameraPermissionStatus() {
         return mockCameraStatus;
@@ -25,6 +28,7 @@ jest.mock('react-native-vision-camera', () => {
   };
 });
 jest.mock('@react-native-community/geolocation', () => ({
+  setRNConfiguration: jest.fn(),
   requestAuthorization: jest.fn(),
   getCurrentPosition: jest.fn(),
   watchPosition: jest.fn(() => 1),
@@ -108,6 +112,12 @@ import { PASSWORD_RE } from '../AuthScreen/authCopy';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
+// Every tree is unmounted after its test, so live timers (the GPS chip's seconds) don't outlive Jest.
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+afterEach(() => {
+  mounted.splice(0).forEach(tree => ReactTestRenderer.act(() => tree.unmount()));
+});
+
 const render = (node: React.ReactElement) => {
   let tree!: ReactTestRenderer.ReactTestRenderer;
   ReactTestRenderer.act(() => {
@@ -117,6 +127,7 @@ const render = (node: React.ReactElement) => {
       </SafeAreaProvider>,
     );
   });
+  mounted.push(tree);
   return tree;
 };
 const textOf = (tree: ReactTestRenderer.ReactTestRenderer) => JSON.stringify(tree.toJSON());
@@ -249,7 +260,11 @@ test('capture: camera chrome with GPS chip and a Photo tips control', async () =
   // The habits live in Photo tips, not in a card over the camera.
   expect(t).not.toContain('Only water in the frame');
   expect(t).toContain('Photo tips');
-  expect(tree.root.findAll(n => n.props.accessibilityLabel === 'Take photo').length).toBeGreaterThan(0);
+  // The live session hands up its own outputs, which arms the shutter.
+  const shutter = tree.root.find(n => n.props.accessibilityLabel === 'Take photo' && n.props.accessibilityState);
+  expect(shutter.props.accessibilityState.busy).toBe(false);
+  // The search counts its seconds live, so it never looks frozen.
+  expect(t).toMatch(/\d+ s/);
   // The preview is cropped to fill, which the saved preview geometry assumes.
   expect(tree.root.find(n => (n.type as unknown) === 'Camera').props.resizeMode).toBe('cover');
 });
