@@ -27,15 +27,22 @@ jest.mock('../src/app/navigation/MainNavigator', () => ({
 const textOf = (tree: ReactTestRenderer.ReactTestRenderer) =>
   JSON.stringify(tree.toJSON());
 
+let mounted: ReactTestRenderer.ReactTestRenderer | undefined;
+
 async function renderApp() {
   let tree!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
     tree = ReactTestRenderer.create(<App />);
   });
+  mounted = tree;
   return tree;
 }
 
 afterEach(async () => {
+  // Unmount so the launch splash's timers don't fire after the test ends.
+  const tree = mounted;
+  mounted = undefined;
+  if (tree) await ReactTestRenderer.act(async () => tree.unmount());
   await Keychain.resetGenericPassword({ service: 'linaw.active-account' });
   authService.stop();
 });
