@@ -110,15 +110,18 @@ export function Stepper({ value, onChange, min, max, step = 0.5, decimals = 1, u
   };
 
   const type = (text: string) => {
-    const parsed = parseFloat(text.replace(',', '.'));
+    // The whole text must be a number: parseFloat alone reads a pasted "28abc" as 28.
+    const parsed = NUMBER.test(text.trim()) ? parseFloat(text.replace(',', '.')) : NaN;
     if (Number.isNaN(parsed)) {
       setDraft(text);
       setBlank(true);
       return;
     }
     const next = clamp(parsed);
-    // Past the top of the range the field shows the limit, so it never differs from what's saved.
-    setDraft(parsed > max ? next.toFixed(decimals) : text);
+    // Out of range, the field shows the limit, so it never differs from what's saved.
+    // A positive number under the minimum stays: more digits can still bring it in range.
+    const outOfRange = parsed > max || (parsed < min && parsed < 0);
+    setDraft(outOfRange ? next.toFixed(decimals) : text);
     setBlank(false);
     latest.current = next;
     onChange(next);
@@ -195,6 +198,9 @@ export function Stepper({ value, onChange, min, max, step = 0.5, decimals = 1, u
     </View>
   );
 }
+
+/** A typed reading, whole or part way: "28", "28.", ",5", "-5". */
+const NUMBER = /^-?(\d+([.,]\d*)?|[.,]\d+)$/;
 
 const useStyles = createStyles(t => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },

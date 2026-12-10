@@ -137,6 +137,7 @@ describe('Water conditions', () => {
 
 describe('Stepper', () => {
   const changes = jest.fn();
+  const blanks = jest.fn();
   function Harness() {
     const [value, setValue] = useState(28);
     return (
@@ -150,6 +151,7 @@ describe('Stepper', () => {
         max={45}
         unit="°C"
         accessibilityLabel="Temperature"
+        onBlankChange={blanks}
       />
     );
   }
@@ -157,6 +159,7 @@ describe('Stepper', () => {
     tree.root.findAll(n => n.props.accessibilityLabel === 'Increase Temperature' && typeof n.props.onPressIn === 'function')[0];
   beforeEach(() => {
     changes.mockClear();
+    blanks.mockClear();
     render(<Harness />);
   });
 
@@ -179,6 +182,23 @@ describe('Stepper', () => {
     typeInto('Temperature, °C', '455');
     expect(changes).toHaveBeenLastCalledWith(45);
     expect(input('Temperature, °C').props.value).toBe('45.0');
+  });
+
+  test('a negative number shows the limit it reports', () => {
+    typeInto('Temperature, °C', '-5');
+    expect(changes).toHaveBeenLastCalledWith(0);
+    expect(input('Temperature, °C').props.value).toBe('0.0');
+  });
+
+  test.each(['28abc', '2 8', '1.2.3', '-'])('%j is no reading, so there is nothing to save', text => {
+    typeInto('Temperature, °C', text);
+    expect(changes).not.toHaveBeenCalled();
+    expect(blanks).toHaveBeenLastCalledWith(true);
+  });
+
+  test.each([['28.', 28], [',5', 0.5], [' 30 ', 30]])('%j counts as a reading', (text, value) => {
+    typeInto('Temperature, °C', text);
+    expect(changes).toHaveBeenLastCalledWith(value);
   });
 
   test('stepping continues from the typed reading', () => {
