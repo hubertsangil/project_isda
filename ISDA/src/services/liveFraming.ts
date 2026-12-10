@@ -190,10 +190,10 @@ export function checkFramingFrame(
   'worklet';
   const format = frame.pixelFormat;
   if (format !== 'rgb-bgra-8-bit' && format !== 'rgb-rgba-8-bit') return null;
-  // CameraX exposes packed RGB as one CPU plane. Reading it directly avoids
-  // Nitro's HardwareBuffer path, which requires a build-time minSdk of 26.
-  const pixelSource = android ? frame.getPlanes()[0] : frame;
-  if (pixelSource === undefined) return null;
+  // VisionCamera 5.2.5 exposes one CPU plane for packed Android RGB even
+  // though getPlanes() does not promise a plane for non-planar frames.
+  // Reading that plane avoids Nitro's HardwareBuffer path (minSdk 26).
+  const pixelSource = (android ? frame.getPlanes()[0] : undefined) ?? frame;
   return checkFraming(
     {
       pixels: new Uint8Array(pixelSource.getPixelBuffer()),
