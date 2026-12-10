@@ -18,7 +18,7 @@
  */
 
 import React, { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   createStyles,
@@ -27,6 +27,7 @@ import {
   projectRelease,
   radius,
   rubberBand,
+  screenReaderTap,
   space,
   springConfig,
   touch,
@@ -167,7 +168,8 @@ export const Sheet = forwardRef<SheetHandle, Props>(function SheetView(
       </Animated.View>
       <Animated.View
         onLayout={onLayout}
-        accessibilityLabel={accessibilityLabel}
+        // On Android a labelled container takes TalkBack's touch focus from the Close handle inside it.
+        accessibilityLabel={Platform.OS === 'ios' ? accessibilityLabel : undefined}
         style={[
           s.card,
           { maxHeight: window.height - insets.top - space[8] },
@@ -185,7 +187,7 @@ export const Sheet = forwardRef<SheetHandle, Props>(function SheetView(
           accessibilityRole="button"
           accessibilityLabel="Close"
           accessibilityHint="Drag down or double-tap to close"
-          onAccessibilityTap={onRequestClose}
+          {...screenReaderTap(onRequestClose)}
         >
           <View style={s.grabber} />
         </View>

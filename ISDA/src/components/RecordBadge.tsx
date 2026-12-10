@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { createStyles, inset, radius, touch } from '../theme';
+import { createStyles, inset, radius, space, touch } from '../theme';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
 
@@ -13,6 +13,9 @@ const STATES: Record<RecordState, { icon: IconName; label: string }> = {
   failed: { icon: 'warning', label: 'Backup failed · safe on phone' },
 };
 
+/** A record's state in words, for a row that reads as one element. */
+export const recordLabel = (state: RecordState) => STATES[state].label;
+
 /** Where a record lives. Distinct icon per state — never colour alone. Not interactive. */
 export function RecordBadge({ state }: { state: RecordState }) {
   const s = useStyles();
@@ -21,7 +24,7 @@ export function RecordBadge({ state }: { state: RecordState }) {
   return (
     <View style={[s.badge, failed ? s.failed : s.normal]} accessible accessibilityLabel={label}>
       <Icon name={icon} size={16} color={failed ? 'errorFg' : 'ink'} strokeWidth={2} />
-      <Text variant="subhead" color={failed ? 'errorFg' : 'ink'}>
+      <Text variant="subhead" color={failed ? 'errorFg' : 'ink'} style={s.label}>
         {label}
       </Text>
     </View>
@@ -35,9 +38,12 @@ const useStyles = createStyles(t => ({
     alignSelf: 'flex-start',
     gap: inset.chipGap,
     minHeight: touch.chip,
+    maxWidth: '100%',
     paddingHorizontal: inset.chip,
+    paddingVertical: space[4],
     borderRadius: radius.full,
   },
+  label: { flexShrink: 1 },
   normal: { backgroundColor: t.colors.surface },
   failed: { backgroundColor: t.colors.errorBg },
 }));

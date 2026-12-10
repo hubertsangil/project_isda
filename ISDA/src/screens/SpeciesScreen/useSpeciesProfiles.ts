@@ -16,7 +16,7 @@ export type ProfilesState =
   | { status: 'error' };
 
 export const LOAD_ERROR_COPY =
-  'Could not load the approved offline species profiles. Try again, or restart the app if this continues.';
+  'Couldn’t load the approved offline species profiles. Try again, or restart the app if this continues.';
 
 export async function defaultLoadProfiles(): Promise<StoredSpeciesProfile[]> {
   const db = await getDatabase();

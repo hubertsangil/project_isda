@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { inset, materials, space, useTheme } from '../theme';
+import { inset, materials, space, useTextScale, useTheme } from '../theme';
 
 export type MaterialKind = 'bar' | 'float' | 'dark';
 
@@ -50,6 +50,7 @@ export function Material({ kind = 'bar', bottomInset = false, edge = false, styl
 
 /**
  * Bottom action bar: optional secondary (fits its label) + the one primary (fills).
+ * At large text sizes they stack, primary at the bottom.
  * Usage: <ActionBar secondary={<Button variant="secondary" fit …/>} primary={<Button …/>} />
  */
 export function ActionBar({
@@ -62,12 +63,13 @@ export function ActionBar({
   /** Status shown above the buttons (e.g. a GPS chip on Confirm conditions). */
   above?: React.ReactNode;
 }) {
+  const { large } = useTextScale();
   return (
     <Material kind="bar" bottomInset>
       {above}
-      <View style={styles.actions}>
+      <View style={large ? styles.stacked : styles.actions}>
         {secondary}
-        <View style={styles.primary}>{primary}</View>
+        <View style={large ? null : styles.primary}>{primary}</View>
       </View>
     </Material>
   );
@@ -78,5 +80,6 @@ const styles = StyleSheet.create({
   /** Increase Contrast: 1 pt ink top edge. */
   edge: { borderTopWidth: 1 },
   actions: { flexDirection: 'row', gap: inset.tight },
+  stacked: { gap: inset.tight },
   primary: { flex: 1 },
 });

@@ -35,6 +35,7 @@ import { CaptureScreen } from '../CaptureScreen/CaptureScreen';
 import { ConditionsStep } from './ConditionsStep';
 import { outcomeHaptic } from './outcomeHaptic';
 import { ResultsStep } from './ResultsStep';
+import { SceneTitle } from './SceneTitle';
 
 interface Props {
   onClose: () => void;
@@ -147,9 +148,7 @@ export function AssessmentFlowScreen({
       return (
         <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
           <ScrollView contentContainerStyle={styles.content}>
-            <Text variant="largeTitle" accessibilityRole="header">
-              Checking water photo
-            </Text>
+            <SceneTitle>Checking water photo</SceneTitle>
             <Text variant="body" color="slate">
               Checking glare, lighting, and water colour inside the framing circle.
             </Text>
@@ -175,9 +174,7 @@ export function AssessmentFlowScreen({
       return (
         <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
           <ScrollView contentContainerStyle={styles.content}>
-            <Text variant="largeTitle" accessibilityRole="header">
-              Photo could not be used
-            </Text>
+            <SceneTitle>Photo could not be used</SceneTitle>
             <Banner tone="error" title={copy.title} detail={copy.detail} />
             <View style={styles.hintBlock}>
               <Text variant="body" color="slate">

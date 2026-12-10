@@ -19,7 +19,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
+import { Alert, BackHandler, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useNetInfo } from '@react-native-community/netinfo';
@@ -60,7 +60,7 @@ import {
   resolveDefaultArea,
   saveDefaultMapArea,
 } from '../../services/preferences/mapAreaPreference';
-import { clusterLabel, markerClass, markerLabel } from './mapFormat';
+import { clusterLabel, mapLabel, markerClass, markerLabel } from './mapFormat';
 import { NO_FILTERS, activeCount, filterPoints, setFilterSource, setMapFilters, shownLine, useMapFilters } from './mapFilters';
 import { AreaMenu, AreaPill, areaLabel } from './AreaPicker';
 import { MapFilterCard } from './MapFilterCard';
@@ -505,6 +505,7 @@ export function MapScreen({
     </Marker>
   );
 
+  const controlsHidden = pickerOpen || framing;
   // The filter sheet stays up unless saving an area takes the bottom.
   const showSheet = list.length > 0 && !download && !framing;
   useEffect(() => {
@@ -524,6 +525,8 @@ export function MapScreen({
       <Map
         ref={mapRef}
         testID="survey-map"
+        // MapLibre gives its Android markers no size, so TalkBack can't reach the pins: say where the surveys are.
+        accessibilityLabel={Platform.OS === 'android' ? mapLabel(visible.length) : undefined}
         style={s.map}
         mapStyle={basemapFailed ? fallbackStyle : mapProvider.styleUrl}
         // TextureView, not GLSurfaceView: a surface is torn down whenever another
@@ -610,7 +613,12 @@ export function MapScreen({
           </View>
           <Material
             kind="float"
-            style={[s.controls, pickerOpen || framing ? s.hidden : null]}
+            style={[s.controls, controlsHidden ? s.hidden : null]}
+            // Hidden, not removed, so the pill stays centred; Android would still take taps.
+            pointerEvents={controlsHidden ? 'none' : 'auto'}
+            accessibilityElementsHidden={controlsHidden}
+            importantForAccessibility={controlsHidden ? 'no-hide-descendants' : 'auto'}
+            testID="map-controls"
             onLayout={e => setControlsHeight(e.nativeEvent.layout.height)}
           >
             <Pressable
@@ -675,7 +683,7 @@ export function MapScreen({
                 ? 'This area isn’t saved for offline use. Your surveys and their coordinates are still in History.'
                 : 'The map couldn’t load. Your surveys and their coordinates are still in History.'
             }
-            action={{ label: 'Load map again', onPress: () => setBasemapFailed(false) }}
+            action={{ label: 'Try again', onPress: () => setBasemapFailed(false) }}
           />
         ) : null}
         {points.status === 'error' ? (
@@ -683,7 +691,7 @@ export function MapScreen({
             tone="error"
             title="Couldn’t load surveys"
             detail="Your saved surveys are still on this phone."
-            action={{ label: 'Reload surveys', onPress: load }}
+            action={{ label: 'Try again', onPress: load }}
           />
         ) : null}
         {points.status === 'ready' && list.length === 0 ? (

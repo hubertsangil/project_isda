@@ -24,6 +24,7 @@ import type { CompletedAssessment } from '../../services/saveAssessmentV2';
 import type { SavedHsiResult } from '../../services/scoreAssessmentV2';
 import { bundledSpeciesProfiles } from '../../services/seedProfilesV2';
 import { createStyles, space } from '../../theme';
+import { SceneTitle } from './SceneTitle';
 
 interface Props {
   assessment: CompletedAssessment;
@@ -52,6 +53,29 @@ export function limitingFactorFor(siTemperature: number, siSalinity: number): st
   return siTemperature < siSalinity ? 'temperature' : 'salinity';
 }
 
+/** A saved reading: one element to a screen reader. A value too long for its row drops under the label. */
+function Metric({ label, value, source }: { label: string; value: string; source?: 'measured' | 'assumed' }) {
+  const styles = useStyles();
+  return (
+    <View
+      style={styles.metricRow}
+      accessible
+      accessibilityLabel={`${label}: ${value}${source ? `, ${source}` : ''}`}
+    >
+      <Text variant="body" color="slate" style={styles.shrink}>
+        {label}
+      </Text>
+      {source === 'assumed' ? (
+        <AssumedChip value={value} />
+      ) : (
+        <Text variant="body" tabular style={styles.shrink}>
+          {source ? `${value} (measured)` : value}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 export function ResultsStep({
   assessment,
   result,
@@ -66,9 +90,7 @@ export function ResultsStep({
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <Stagger>
-        <Text variant="largeTitle" accessibilityRole="header">
-          Assessment results
-        </Text>
+        <SceneTitle>Assessment results</SceneTitle>
 
         <RecordBadge state={recordState} />
 
@@ -109,40 +131,18 @@ export function ResultsStep({
               Conditions and provenance
             </Text>
 
-            <View style={styles.metricRow}>
-              <Text variant="body" color="slate">Water body</Text>
-              <Text variant="body">{WATER_BODY_LABELS[assessment.waterBodyType]}</Text>
-            </View>
-
-            <View style={styles.metricRow}>
-              <Text variant="body" color="slate">Temperature</Text>
-              {assessment.temperatureSource === 'assumed' ? (
-                <AssumedChip value={`${assessment.temperatureC} °C`} />
-              ) : (
-                <Text variant="body">{assessment.temperatureC} °C (measured)</Text>
-              )}
-            </View>
-
-            <View style={styles.metricRow}>
-              <Text variant="body" color="slate">Salinity</Text>
-              {assessment.salinitySource === 'assumed' ? (
-                <AssumedChip value={`${assessment.salinityPpt} ppt`} />
-              ) : (
-                <Text variant="body">{assessment.salinityPpt} ppt (measured)</Text>
-              )}
-            </View>
-
-            <View style={styles.metricRow}>
-              <Text variant="body" color="slate">Water appearance</Text>
-              <Text variant="body">
-                {`FU ${assessment.fuClass} (${assessment.illumination} · not scored)`}
-              </Text>
-            </View>
-
-            <View style={styles.metricRow}>
-              <Text variant="body" color="slate">Location accuracy</Text>
-              <Text variant="body">±{Math.round(assessment.gpsAccuracyM)} m</Text>
-            </View>
+            <Metric label="Water body" value={WATER_BODY_LABELS[assessment.waterBodyType]} />
+            <Metric
+              label="Temperature"
+              value={`${assessment.temperatureC} °C`}
+              source={assessment.temperatureSource}
+            />
+            <Metric label="Salinity" value={`${assessment.salinityPpt} ppt`} source={assessment.salinitySource} />
+            <Metric
+              label="Water appearance"
+              value={`FU ${assessment.fuClass} (${assessment.illumination} · not scored)`}
+            />
+            <Metric label="Location accuracy" value={`±${Math.round(assessment.gpsAccuracyM)} m`} />
 
             <Text variant="callout" color="slate">
               Models: {result.hsiModelVersion} · {assessment.opticsModelVersion}
@@ -184,9 +184,11 @@ const useStyles = createStyles(theme => ({
   provenanceBody: { gap: space[12] },
   metricRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: space[12],
+    columnGap: space[12],
   },
+  shrink: { flexShrink: 1 },
   notesBlock: { gap: space[4], paddingTop: space[8] },
 }));

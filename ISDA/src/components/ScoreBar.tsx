@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { classifyScore, createStyles, formatScore, inset, lanes, radius, suitability } from '../theme';
+import { classifyScore, createStyles, formatScore, inset, lanes, radius, suitability, useTextScale } from '../theme';
 import { Text } from './Text';
 
 const TICKS = [0.25, 0.5, 0.75];
@@ -32,16 +32,17 @@ export function ScoreBar({ score, showValue = true }: Props) {
   );
 }
 
-/** Fixed 36 pt right-aligned score lane, Callout 600 tabular. */
+/** Right-aligned score lane, Callout 600 tabular: 36 pt, growing with the text size. */
 export function ScoreValue({ score }: { score: number }) {
+  const { scale } = useTextScale();
   return (
-    <Text variant="callout" weight="600" tabular align="right" style={laneStyle}>
+    <Text variant="callout" weight="600" tabular align="right" style={[laneStyle, { width: lanes.score * scale }]}>
       {formatScore(score)}
     </Text>
   );
 }
 
-const laneStyle = { width: lanes.score, flexShrink: 0 } as const;
+const laneStyle = { flexShrink: 0 } as const;
 
 const BAR = 6;
 const TICK_W = 1.5;

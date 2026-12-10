@@ -379,7 +379,7 @@ Every screen in the core flow ships all of these. The assessment flow's copy her
 | Location not ready | Photo review | Warning banner "Still finding your location" + "Move away from trees and roofs. Your photo is kept." after 30 s; the search never stops on its own, so this banner has no button. Also "No location yet" (**Keep trying**) and "Turn on precise location to save" (Allow location, Open Settings) | — |
 | Analyzing | Assessment | "Checking water photo" + a skeleton matching Results | Cancel |
 | Rejected | Assessment | "Photo could not be used" + an error banner with the reason and its fix, e.g. "Too much glare on the water" + "Put the sun behind you, tilt the phone down, and retake the photo." Six reasons | **Retake photo** · Photo tips |
-| Save failed | Conditions | Error banner "Could not save survey" + "Could not save this assessment. Nothing was lost — try again." | **Save and score** |
+| Save failed | Conditions | Error banner "Couldn’t save survey" + "Couldn’t save this assessment. Nothing was lost — try again." | **Save and score** |
 | All unsuitable | Results | Warning banner "No suitable species" + "All five species scored 0 under these temperature and salinity readings."; no "Best match" | **Done** · New survey |
 | Saved | Results | "Assessment results", the record badge "Saved on this phone", the ranking | **Done** · New survey |
 | Restored, no photo | Survey detail | Surface placeholder "Photo not available — backups don't include photos" | — |

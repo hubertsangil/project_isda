@@ -22,7 +22,7 @@ import {
   PressableScale,
   Stagger,
 } from '../../components';
-import { createStyles, elevation, inset, radius, shape, space, speciesTintFor, useTheme, withTap } from '../../theme';
+import { createStyles, elevation, inset, radius, shape, space, speciesTintFor, useTextScale, useTheme, withTap } from '../../theme';
 import { useTabScreenInsets } from '../../app/navigation/tabBar';
 import { summarizeCurve, type CurveSummary } from './curveSummary';
 import {
@@ -60,6 +60,7 @@ function Reading({ icon, label, value }: { icon: IconName; label: string; value:
 function FishCard({ profile, onPress }: { profile: StoredSpeciesProfile; onPress?: () => void }) {
   const s = useStyles();
   const { scheme } = useTheme();
+  const { large } = useTextScale();
   const temp = bestOrTolerance(summarizeCurve(profile.temperature, '°C'));
   const salinity = bestOrTolerance(summarizeCurve(profile.salinity, 'ppt'));
   return (
@@ -69,7 +70,7 @@ function FishCard({ profile, onPress }: { profile: StoredSpeciesProfile; onPress
       accessibilityLabel={`${profile.localName}, ${profile.commonName}`}
       accessibilityHint={`Best temperature ${temp}. Best salinity ${salinity}. Opens the fish.`}
       onPress={withTap(onPress)}
-      style={({ pressed }) => [s.card, pressed ? s.pressed : null]}
+      style={({ pressed }) => [s.card, large ? s.cardLarge : null, pressed ? s.pressed : null]}
     >
       <View style={s.cardText}>
         <View>
@@ -88,7 +89,7 @@ function FishCard({ profile, onPress }: { profile: StoredSpeciesProfile; onPress
           <Reading icon="droplet" label="Best salinity" value={salinity} />
         </View>
       </View>
-      <View style={[s.art, { backgroundColor: speciesTintFor(profile.id, scheme) }]}>
+      <View style={[s.art, large ? s.artLarge : null, { backgroundColor: speciesTintFor(profile.id, scheme) }]}>
         <FishIllustration species={profile.id} width={ART_WIDTH - space[16]} />
       </View>
     </PressableScale>
@@ -171,6 +172,9 @@ const useStyles = createStyles(t => ({
     ...shape.continuous,
     ...(t.scheme === 'light' ? elevation.card : null),
   },
+  /** Large text takes the full width, with the fish under it. */
+  cardLarge: { flexDirection: 'column' },
+  artLarge: { width: 'auto', paddingVertical: space[16] },
   pressed: { opacity: 0.85 },
   cardText: { flex: 1, padding: inset.card, paddingRight: space[8], justifyContent: 'space-between', gap: space[12] },
   scientific: { fontStyle: 'italic' },
