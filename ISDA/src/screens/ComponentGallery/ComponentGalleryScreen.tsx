@@ -167,7 +167,7 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
           </View>
           <FishIllustration species="milkfish" width={280} accessibilityLabel="Illustration of a milkfish" />
           <View style={s.brandArt}>
-            <WaterScene width={GALLERY_ART} height={180} fish="tilapia_nile" waterline={0.5} />
+            <WaterScene width={GALLERY_ART} height={180} animated waterline={0.5} />
           </View>
         </Section>
 
@@ -345,7 +345,10 @@ function Gallery({ scheme, onScheme }: { scheme: ColorScheme; onScheme: (s: Colo
         <CantMeasureCard />
 
         <SectionLabel>Empty state</SectionLabel>
-        <EmptyState onAction={() => {}} />
+        <EmptyState picture="checks" onAction={() => {}} />
+        <EmptyState picture="areas" title="No saved areas" message="Save one from the Map." />
+        <EmptyState picture="trouble" title="Couldn’t load surveys" message="Your saved surveys are still on this phone." />
+        <EmptyState picture="missing" title="Survey unavailable" message="It may have been deleted." />
 
         <SectionLabel>Analyzing skeleton</SectionLabel>
         <ResultsSkeleton />

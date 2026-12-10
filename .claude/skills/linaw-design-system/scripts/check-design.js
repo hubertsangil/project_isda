@@ -56,7 +56,7 @@ const RULES = [
   {
     id: 'gradient',
     re: /LinearGradient|linear-gradient|RadialGradient/,
-    msg: 'Gradients are not allowed (§10)',
+    msg: 'Gradients belong only in illustrations (§11)',
   },
 ];
 

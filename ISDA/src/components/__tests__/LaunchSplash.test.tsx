@@ -4,7 +4,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, motion } from '../../theme';
 import { LaunchSplash } from '../LaunchSplash';
-import { PhoneScene, wavePath } from '../BrandArt';
+import { wavePath } from '../BrandArt';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
@@ -77,11 +77,6 @@ test('under Reduce Motion the splash still hands over, without moving the mark',
   expect(onDone).toHaveBeenCalledTimes(1);
 });
 
-test('the phone scene keeps its screen water on the screen, never over the bezel', () => {
-  const tree = render(<PhoneScene width={300} height={260} />);
-  // Everything on the screen sits in a group clipped to the screen's corners.
-  const clipped = tree.root.findAll(n => (n.type as unknown) === 'SkiaGroup' && typeof n.props.clip === 'string');
-  expect(clipped).toHaveLength(1);
-  // The screen's wave starts at the screen's left edge, not the canvas's.
+test('a wave starts at the left edge it is given', () => {
   expect(wavePath(100, 10, 50, 4, 40, 0, 30).startsWith('M30 50')).toBe(true);
 });

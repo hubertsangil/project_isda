@@ -9,8 +9,11 @@ import { ThemeProvider } from '../../theme';
 import type { SurveyHistoryItem, SurveyHistorySource } from '../../services/surveyHistoryV2';
 
 jest.mock('@react-navigation/native', () => {
-  const { useEffect } = require('react');
-  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+  const { createContext, useEffect } = require('react');
+  return {
+    NavigationContext: createContext(undefined),
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
 });
 jest.mock('../../services/database', () => ({ getDatabase: jest.fn() }));
 jest.mock('../../app/auth/AuthProvider', () => ({

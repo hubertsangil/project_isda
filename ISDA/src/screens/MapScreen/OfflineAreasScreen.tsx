@@ -164,7 +164,7 @@ export function OfflineAreasScreen({
     return (
       <View style={[s.screen, s.center]}>
         <EmptyState
-          icon="warning"
+          picture="trouble"
           title="Couldn’t load saved areas"
           message="Your surveys are not affected."
           actionLabel="Try again"
@@ -179,7 +179,7 @@ export function OfflineAreasScreen({
       {error ? <Banner tone="error" title="That didn’t work" detail={error} /> : null}
       {state.areas.length === 0 ? (
         <EmptyState
-          icon="map"
+          picture="areas"
           title="No saved areas"
           message="On the Map, open the area list at the top and choose New area. It then works without internet."
         />

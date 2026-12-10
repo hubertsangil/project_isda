@@ -94,7 +94,7 @@ function CaptureHero({ width, onStart }: { width: number; onStart: () => void })
         style={[s.hero, { height }]}
         testID="home-capture"
       >
-        <WaterScene width={width} height={height} fish="tilapia_nile" waterline={waterTop / height} style={s.heroArt} />
+        <WaterScene width={width} height={height} animated waterline={waterTop / height} style={s.heroArt} />
         <View
           style={s.heroText}
           onLayout={e => setWaterTop(Math.max(HERO_HEIGHT * HERO_WATERLINE, Math.ceil(e.nativeEvent.layout.height)))}
@@ -199,7 +199,7 @@ function FishCard({ id, onPress }: { id: string; onPress: () => void }) {
       style={({ pressed }) => [s.fishCard, pressed ? s.fishPressed : null]}
     >
       <View style={[s.fishArt, { backgroundColor: speciesTintFor(id, scheme) }]}>
-        <FishIllustration species={id} width={FISH_CARD - space[24]} />
+        <FishIllustration species={id} width={FISH_CARD - space[16]} />
       </View>
       <View style={s.fishText}>
         <Text variant="headline" numberOfLines={2}>

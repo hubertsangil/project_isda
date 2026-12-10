@@ -246,7 +246,7 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
         {header}
         <View style={s.center}>
           <EmptyState
-            icon="warning"
+            picture="trouble"
             title="Couldn’t load surveys"
             message="Your saved surveys are still on this phone."
             actionLabel="Try again"
@@ -262,7 +262,7 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
       <View style={[s.screen, { paddingTop: insets.top + space[8] }]}>
         {header}
         <View style={s.center}>
-          <EmptyState icon="clock" onAction={onStartAssessment} />
+          <EmptyState picture="checks" onAction={onStartAssessment} />
         </View>
       </View>
     );

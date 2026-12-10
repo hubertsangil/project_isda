@@ -180,7 +180,7 @@ export function OnboardingScreen({ mode = 'welcome', onCreateAccount, onSignIn, 
       case 'intro':
         return (
           <>
-            <WaterScene width={width} height={artHeight} fish="tilapia_nile" animated waterline={0.42} style={s.bleed} />
+            <WaterScene width={width} height={artHeight} animated waterline={0.42} style={s.bleed} />
             <View style={s.body}>
               <T variant="headline" soft>
                 Linaw
@@ -197,7 +197,7 @@ export function OnboardingScreen({ mode = 'welcome', onCreateAccount, onSignIn, 
       case 'steps':
         return (
           <>
-            <PhoneScene width={width - space.gutter * 2} height={Math.round(artHeight * 0.8)} style={s.art} />
+            <PhoneScene width={width} height={Math.round(artHeight * 0.8)} style={s.art} />
             <View style={s.body}>
               <Heading titleRef={titleRef} title="Three steps, about two minutes" />
               <View style={s.list}>
@@ -374,7 +374,7 @@ const useStyles = createStyles(t => ({
   segment: { flex: 1, height: SEGMENT, borderRadius: radius.full },
   scroll: { flexGrow: 1, paddingBottom: space[16] },
   bleed: { marginTop: space[8] },
-  art: { alignSelf: 'center', marginTop: space[16] },
+  art: { marginTop: space[16] },
   body: { paddingHorizontal: space.gutter, gap: space[24], paddingTop: space[16] },
   bodyTop: { paddingTop: space[24] },
   heading: { gap: space[12] },
