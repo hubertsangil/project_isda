@@ -12,14 +12,19 @@ Ask how often the user sees an animation before adding it. Frequent motion gets 
 | Occasional | Scene changes within a route | The assessment's phases (camera → checking → rejected → Conditions → Results) and signing in or out: `SceneTransition`. The new scene fades in rising 16 pt over 280 ms (`motion.scene`); the old one fades out in 150 ms. Signing in or out has no exit (two navigators can't share a container). Crossfade only under Reduce Motion |
 | Tens/day | Button, row, segment, stepper, tab bar | Press feedback within 150 ms. Buttons scale 0.97 over 120 ms (`motion.press`); `IconButton` 0.94; floating tab bar tabs 0.92; the Home hero card 0.98. Rows get a `pressed` background with no scale |
 | Occasional | Sheets, banners, GPS lock, guide pages | Sheets present with a critically damped spring (`motion.sheetPresent`: damping ratio 1.0, response 0.35 s), with no overshoot on a sheet the user didn't throw. Bounce (`motion.sheetRelease`: 0.8, 0.3 s) only after a drag release that carried velocity. Banners fade plus an 8 pt rise over 200 ms with `bezier(0.23, 1, 0.32, 1)` (`motion.banner`). Guide pages: the new page fades in while sliding 32 pt from its side, 280 ms, same curve (`motion.page`) |
-| Ambient | A fish's page hero, the guide's first page | The swim (below) |
+| Ambient | A fish's page hero, the Home hero, the guide's first two pages, the camera primer, empty states | Moving pictures (below) |
 
-## The swim
+## Moving pictures
 
-`<FishIllustration animated />` sways the tail ±7° around its joint while the body counter-rotates ±1.2°. One cycle is 2.08 s: four 520 ms quarters on a sine curve (`motion.swim`), on the native driver.
+`<FishIllustration animated />` plays the species' own Lottie, an 8 s routine: tilapia loops the loop and dashes across and back; milkfish darts round in fast passes; catfish noses along the bottom, then sneezes bubbles; snakehead stalks a worm and lunges; carp gulps sinking crumbs, then spins.
 
-- Only on a fish's page and the guide's first page. Never in a list, a row, a tile, or anywhere data sits.
-- It stops under Reduce Motion: the fish is drawn still.
+`<WaterScene animated />` plays the water's Lottie, a 7.3 s loop: the tilapia races in, stops to look at you, leaps past the sun with a splash and swims off, over rolling water.
+
+`<PhoneScene />` (7 s): the phone hunts, locks onto a tilapia and takes the photo. `<EmptyState picture />` (7 s): a small pond, a fish and the thing that's missing.
+
+- Only in the places in the table. Never in a list, a row, a tile, or anywhere data sits.
+- They stop under Reduce Motion: the picture is drawn still.
+- Lotties redraw at 30 fps and stop while another screen is in front (`LottiePicture`).
 - `FishTile`, the Home rail and the result rows never animate.
 
 ## Rules
@@ -27,8 +32,8 @@ Ask how often the user sees an animation before adding it. Frequent motion gets 
 - **Data the user is reading never moves for style.** Score bars render at their final width. Results appear in their final state; the record badge says where the survey was saved. No staggered list entrance.
 - The GPS bar animates `transform: scaleX` only, as feedback toward 20 m (`motion.progress`).
 - When the app triggers an exit, the exit is faster than the entrance (`motion.exit`, 150 ms). When the user drives an exit (flicking a sheet down), keep the finger's velocity.
-- Animate only `transform` and `opacity`, on the native driver. Never animate width, height, top or colour.
-- **Reduce Motion** (`useReduceMotion()`, or `reduceMotion` from `useTheme()`): spatial motion becomes a crossfade. Press scale becomes opacity 0.85 (`motion.press.reducedOpacity`), the banner rise and the guide's page slide become fades, and the swim stops.
+- Animate only `transform` and `opacity`, on the native driver (Lotties are the exception: they redraw a Skia canvas). Never animate width, height, top or colour.
+- **Reduce Motion** (`useReduceMotion()`, or `reduceMotion` from `useTheme()`): spatial motion becomes a crossfade. Press scale becomes opacity 0.85 (`motion.press.reducedOpacity`), the banner rise and the guide's page slide become fades, and moving pictures hold a still frame.
 - Target 60 fps on a release build on an entry-level Transsion-class Android phone (C7).
 
 **Spec, not built yet:** app-triggered exits at 150 ms (`motion.exit`) and the camera's tilt-hint nudge. `motion.checkDraw` is unused: saving shows the record badge, not a ✔ draw.

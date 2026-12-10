@@ -90,7 +90,7 @@ function FishCard({ profile, onPress }: { profile: StoredSpeciesProfile; onPress
         </View>
       </View>
       <View style={[s.art, large ? s.artLarge : null, { backgroundColor: speciesTintFor(profile.id, scheme) }]}>
-        <FishIllustration species={profile.id} width={ART_WIDTH - space[16]} />
+        <FishIllustration species={profile.id} width={ART_WIDTH} flip />
       </View>
     </PressableScale>
   );
@@ -130,6 +130,7 @@ export function SpeciesScreen({ onOpen, loadProfiles }: Props): React.ReactEleme
           <>
             <Banner tone="error" title="Approved profiles unavailable" detail={LOAD_ERROR_COPY} />
             <EmptyState
+              picture="trouble"
               title="Cannot show species benchmarks"
               message="Unreadable or invalid profile data is blocked so unverified thresholds are never shown as approved benchmarks."
               actionLabel="Try again"

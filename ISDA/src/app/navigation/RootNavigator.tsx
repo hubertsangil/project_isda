@@ -45,6 +45,7 @@ function RootScene(): React.ReactElement {
       return (
         <View style={s.center} testID="auth-error">
           <EmptyState
+            picture="trouble"
             title="Couldn’t open your account"
             message={`${state.message} Your surveys on this phone are safe.`}
             actionLabel="Try again"

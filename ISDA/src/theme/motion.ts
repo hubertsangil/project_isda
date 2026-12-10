@@ -32,12 +32,6 @@ export const motion = {
   /** After a drag release that carried velocity. */
   sheetRelease: { dampingRatio: 0.8, response: 0.3 },
   /**
-   * Fish idle swim (species detail hero and onboarding only; never in lists):
-   * the tail sways ±7° around its joint while the body counter-rotates ±1.2°.
-   * One cycle is 4 × `quarter`. Static under Reduce Motion.
-   */
-  swim: { quarter: 520, tailDeg: 7, bodyDeg: 1.2 },
-  /**
    * Onboarding page change: the new page fades in while sliding 32 pt from the
    * side it came from. Crossfade only under Reduce Motion.
    */

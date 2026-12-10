@@ -10,11 +10,18 @@ import { ThemeProvider, classifyScore, formatScore, projectRelease, rubberBand, 
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+// The gallery's water keeps moving for as long as it's mounted.
+afterEach(() => {
+  ReactTestRenderer.act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+});
+
 const renderIn = (node: React.ReactElement) => {
   let tree!: ReactTestRenderer.ReactTestRenderer;
   ReactTestRenderer.act(() => {
     tree = ReactTestRenderer.create(<SafeAreaProvider initialMetrics={metrics}>{node}</SafeAreaProvider>);
   });
+  mounted.push(tree);
   return tree;
 };
 

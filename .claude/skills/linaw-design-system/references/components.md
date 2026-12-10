@@ -81,8 +81,8 @@ A labelled reading: Survey detail's "Saved conditions", sample in the gallery.
 
 ## FishIllustration
 `<FishIllustration species={id} width={w} animated? flip? accessibilityLabel? />`
-- Draws the species' flat art from `species.ts` with Skia; the height is half the width (240 × 120 grid). Unknown ids draw a neutral fish.
-- `animated` swims (tail ±7°, body ±1.2°; `motion.swim`). Use it only on a fish's page hero and the guide's first page. It's still under Reduce Motion.
+- Draws the species' art from `species.ts` with Skia; the height is half the width (240 × 120 grid). Unknown ids draw a neutral fish.
+- `animated` plays the species' own Lottie routine. Use it only on a fish's page hero. It's still under Reduce Motion.
 - Decorative unless you pass `accessibilityLabel` (a fish's page hero: "Illustration of a Common Carp").
 
 ## FishTile
@@ -90,9 +90,16 @@ The fish on its species tint in a square: `size` 56 (default; `lanes.fish`) in r
 
 ## WaterScene / PhoneScene
 Brand pictures, drawn for the Lagoon surface (put them inside a `brand` card or page, which clips them).
-- `WaterScene`: a sun (top right), three reeds, three wave bands with foam, and an optional `fish` (`animated` on the guide's first page only). `waterline` sets where the water starts (0.45 by default; Home's hero uses 0.52).
-- `PhoneScene`: a phone tilted over the water, its screen showing the reticle and a lime shutter. Used on the guide's second page and the camera primer.
-- Both use `fixedColors` only and are decorative.
+- `WaterScene`: a Lottie of a sun (top right), rolling water and a tilapia that leaps. `animated` (Home's hero and the guide's first page only) plays it; without it, it's still. `waterline` sets where the water starts (0.45 by default; Home's hero uses 0.52).
+- `PhoneScene`: a Lottie of a phone over the water that hunts, locks onto a tilapia and takes the photo. Used on the guide's second page and the camera primer.
+- Both look the same in light and dark and are decorative.
+
+## LottiePicture
+`<LottiePicture name="water" width height scale x? y? playing? stillFrame? />`
+- Loops a Lottie from `src/assets/lottie` with Skia's Skottie. `scale`, `x` and `y` place the file's units on the canvas; the placement numbers live in `lottieLayout.ts`.
+- Lays a fine grain over whatever the file draws.
+- Redraws at the file's frame rate, holds its frame while another screen is in front, and shows `stillFrame` under Reduce Motion.
+- Screens use `WaterScene`, `PhoneScene`, `FishIllustration` and `EmptyState`, not this.
 
 ## StatusBarScrim
 `<StatusBarScrim visible? />` paints `bg` behind the status bar (height = top safe-area inset; nothing when it's 0). Render it **last**, as a sibling after the scroll view, inside a `flex: 1` wrapper that carries the screen background.
@@ -200,7 +207,7 @@ The Map's survey pin (09 · Map, after `docs/brand/inspo/`). `<PhotoPin photo sp
 - `ActionBar`: `Material kind="bar"` with padding 12 top and 20 sides plus the bottom safe area; an optional `fit` secondary and the one primary, gap 10; optional status `above` the buttons.
 
 ## EmptyState
-Optional icon (44, Lagoon) in a 96 `accentSoft` circle; `title2` title; `body` slate message; then the primary action. Defaults: "No assessments yet" / "Your first takes about 2 minutes." / **Start assessment**.
+Optional moving `picture`: `checks` (a camera over a tilapia: no assessments yet), `areas` (a pin on a map, a milkfish: no saved areas), `trouble` (a rain cloud over a catfish: something would not load) and `missing` (a magnifier hunting a snakehead: not found). It shrinks to 70% on a short phone or with large text. Then the `title2` title; `body` slate message; then the primary action. Defaults: "No assessments yet" / "Your first takes about 2 minutes." / **Start assessment**.
 
 ## Skeleton
 `SkeletonBlock` (`surface`, radius from the scale, no shimmer) and `ResultsSkeleton` (title bar, 4 chip blocks, 2 tall rows, 3 short rows). A skeleton matches the real layout.
