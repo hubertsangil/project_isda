@@ -10,6 +10,7 @@ import {
   space,
   touch,
   typography,
+  useAnnouncement,
   useTheme,
   withTap,
 } from '../theme';
@@ -42,6 +43,8 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  // Android reads the live region below; VoiceOver needs telling.
+  useAnnouncement(error ? `${label}: ${error}` : null);
 
   return (
     <View style={s.group}>
@@ -53,6 +56,7 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
           ref={ref}
           accessibilityLabel={label}
           accessibilityLabelledBy={`${label}-label`}
+          accessibilityHint={error ?? undefined}
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           secureTextEntry={secure && !revealed}
           placeholderTextColor={colors.slate}

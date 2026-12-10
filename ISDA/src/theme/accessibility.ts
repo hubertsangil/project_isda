@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Platform, useWindowDimensions, type AccessibilityActionEvent, type ViewProps } from 'react-native';
+import { MAX_FONT_SCALE } from './typography';
 
 function useA11yFlag(
   read: () => Promise<boolean>,
@@ -41,4 +42,33 @@ export function useAnnouncement(message: string | null | undefined): void {
     if (!message || Platform.OS !== 'ios') return;
     AccessibilityInfo.announceForAccessibility(message);
   }, [message]);
+}
+
+/**
+ * A screen reader's double tap, for a view that isn't a Pressable (the sheet's
+ * grabber). `onAccessibilityTap` exists only on iOS; TalkBack sends the
+ * standard `activate` action instead.
+ */
+export function screenReaderTap(onTap: (() => void) | undefined): ViewProps {
+  if (!onTap) return {};
+  if (Platform.OS === 'ios') return { onAccessibilityTap: onTap };
+  return {
+    accessibilityActions: [{ name: 'activate' }],
+    onAccessibilityAction: (e: AccessibilityActionEvent) => {
+      if (e.nativeEvent.actionName === 'activate') onTap();
+    },
+  };
+}
+
+/** From this text size up, rows that hold two things side by side stack them. */
+const LARGE_TEXT = 1.3;
+
+/**
+ * The text size in use, 1 to MAX_FONT_SCALE: multiply a fixed text lane by
+ * `scale` so its words still fit. `large` means side-by-side content stacks.
+ */
+export function useTextScale(): { scale: number; large: boolean } {
+  const { fontScale } = useWindowDimensions();
+  const scale = Math.min(Math.max(fontScale || 1, 1), MAX_FONT_SCALE);
+  return { scale, large: scale >= LARGE_TEXT };
 }

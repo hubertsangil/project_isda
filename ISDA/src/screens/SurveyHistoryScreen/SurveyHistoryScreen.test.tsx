@@ -155,6 +155,8 @@ describe('HistoryScreen', () => {
     expect(text).toContain('Backed up');
     expect(text).toContain('Saved on this phone');
     const [row] = tree.root.findAll(n => typeof n.props.onPress === 'function' && n.props.accessibilityHint === 'Opens the survey');
+    // A row reads as one element, so its label carries where the record lives.
+    expect(row.props.accessibilityLabel).toContain('Saved on this phone');
     await ReactTestRenderer.act(async () => row.props.onPress());
     expect(onOpen).toHaveBeenCalledWith('s-1');
   });
@@ -166,7 +168,7 @@ describe('HistoryScreen', () => {
       .mockResolvedValueOnce({ items: [item(1)] });
     const tree = await render(<HistoryScreen source={fakeSource({ list })} onOpen={jest.fn()} onStartAssessment={jest.fn()} />);
     expect(textOf(tree)).toContain('Couldn’t load surveys');
-    await press(tree, 'Reload surveys');
+    await press(tree, 'Try again');
     expect(textOf(tree)).toContain('Tilapia · Highly suitable');
   });
 

@@ -57,6 +57,12 @@ export function markerLabel(point: SurveyMapPoint, now?: Date): string {
   }`;
 }
 
+/** The whole map's label on Android, where a screen reader can't reach the pins. */
+export function mapLabel(count: number): string {
+  if (count === 0) return 'Map. No surveys shown.';
+  return count === 1 ? 'Map, 1 survey shown. It’s also in History.' : `Map, ${count} surveys shown. Each one is also in History.`;
+}
+
 /**
  * A cluster's screen-reader label: how many surveys, then how many of each
  * class in words, best first. "12 surveys here. 5 highly suitable,

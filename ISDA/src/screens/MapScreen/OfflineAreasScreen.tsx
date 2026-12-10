@@ -167,7 +167,7 @@ export function OfflineAreasScreen({
           icon="warning"
           title="Couldn’t load saved areas"
           message="Your surveys are not affected."
-          actionLabel="Reload saved areas"
+          actionLabel="Try again"
           onAction={load}
         />
       </View>
@@ -209,6 +209,7 @@ export function OfflineAreasScreen({
                 style={s.track}
                 accessible
                 accessibilityRole="progressbar"
+                accessibilityLabel={`${area.name} download`}
                 accessibilityValue={{ min: 0, max: 100, now: Math.round(area.percentage) }}
               >
                 <View style={[s.fill, { width: `${Math.round(area.percentage)}%` }]} />
@@ -218,6 +219,7 @@ export function OfflineAreasScreen({
               {area.state === 'paused' || area.state === 'failed' ? (
                 <Button
                   label="Resume download"
+                  accessibilityLabel={busy === area.id ? `Resuming ${area.name}` : `Resume download, ${area.name}`}
                   variant="plain"
                   fit
                   busy={busy === area.id}
@@ -226,12 +228,30 @@ export function OfflineAreasScreen({
                 />
               ) : null}
               {area.state === 'downloading' ? (
-                <Button label="Pause download" variant="plain" fit onPress={() => run(area.id, () => areas.pause(area.id))} />
+                <Button
+                  label="Pause download"
+                  accessibilityLabel={`Pause download, ${area.name}`}
+                  variant="plain"
+                  fit
+                  onPress={() => run(area.id, () => areas.pause(area.id))}
+                />
               ) : null}
               {area.state === 'complete' && defaultId !== area.id ? (
-                <Button label="Set as default map" variant="plain" fit onPress={() => makeDefault(area.id)} />
+                <Button
+                  label="Set as default map"
+                  accessibilityLabel={`Set as default map, ${area.name}`}
+                  variant="plain"
+                  fit
+                  onPress={() => makeDefault(area.id)}
+                />
               ) : null}
-              <Button label="Remove area" variant="destructive" fit onPress={() => remove(area)} />
+              <Button
+                label="Remove area"
+                accessibilityLabel={`Remove area, ${area.name}`}
+                variant="destructive"
+                fit
+                onPress={() => remove(area)}
+              />
             </View>
           </Card>
         ))

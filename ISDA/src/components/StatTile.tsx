@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { createStyles, inset, radius, space } from '../theme';
+import { createStyles, inset, radius, space, useTextScale } from '../theme';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
 
@@ -23,7 +23,8 @@ interface Props {
 export function StatTile({ icon, label, value, children, selectable, swatch }: Props) {
   const s = useStyles();
   return (
-    <View style={s.tile} accessible={!selectable} accessibilityLabel={`${label}: ${value}`}>
+    // Labelled only as one element: on Android a labelled container takes TalkBack's touch focus from what's inside.
+    <View style={s.tile} accessible={!selectable} accessibilityLabel={selectable ? undefined : `${label}: ${value}`}>
       <View style={s.well}>
         {swatch ? <View style={[s.swatch, { backgroundColor: swatch }]} /> : <Icon name={icon} size={20} strokeWidth={2} />}
       </View>
@@ -40,15 +41,16 @@ export function StatTile({ icon, label, value, children, selectable, swatch }: P
   );
 }
 
-/** Two tiles per row; tiles wrap and keep equal widths. */
+/** Two tiles per row; tiles wrap and keep equal widths. One per row at large text sizes. */
 export function StatGrid({ children }: { children: React.ReactNode }) {
   const s = useStyles();
+  const { large } = useTextScale();
   return (
     <View style={s.grid}>
       {React.Children.toArray(children)
         .filter(Boolean)
         .map((child, i) => (
-          <View key={i} style={s.cell}>
+          <View key={i} style={[s.cell, large ? s.cellLarge : null]}>
             {child}
           </View>
         ))}
@@ -73,4 +75,5 @@ const useStyles = createStyles(t => ({
   text: { flex: 1, gap: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space[16], columnGap: space[12] },
   cell: { flexBasis: '46%', flexGrow: 1 },
+  cellLarge: { flexBasis: '100%' },
 }));

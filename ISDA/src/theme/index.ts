@@ -6,5 +6,5 @@ export * from './haptics';
 export * from './suitability';
 export * from './species';
 export * from './appearance';
-export { useAnnouncement } from './accessibility';
+export { screenReaderTap, useAnnouncement, useTextScale } from './accessibility';
 export { ThemeProvider, useTheme, useReduceMotion, createStyles, type Theme } from './ThemeProvider';

@@ -66,6 +66,8 @@ type Recent = { status: 'loading' } | { status: 'ready'; items: SurveyHistoryIte
 
 const RECENT_COUNT = 3;
 const HERO_HEIGHT = 236;
+/** Where the water starts at the default text size, as a share of the height. */
+const HERO_WATERLINE = 0.52;
 
 export function greetingFor(date: Date): string {
   const h = date.getHours();
@@ -78,6 +80,9 @@ export function greetingFor(date: Date): string {
 function CaptureHero({ width, onStart }: { width: number; onStart: () => void }) {
   const s = useStyles();
   const { colors } = useTheme();
+  // The water starts under the words: larger text pushes it down and the card grows, so they never cross.
+  const [waterTop, setWaterTop] = useState(HERO_HEIGHT * HERO_WATERLINE);
+  const height = waterTop + HERO_HEIGHT * (1 - HERO_WATERLINE);
   return (
       <PressableScale
         scaleTo={0.98}
@@ -86,11 +91,14 @@ function CaptureHero({ width, onStart }: { width: number; onStart: () => void })
         accessibilityLabel="Check your water, start assessment"
         accessibilityHint="Opens the camera. About 2 minutes, and it works offline."
         onPress={withTap(onStart)}
-        style={s.hero}
+        style={[s.hero, { height }]}
         testID="home-capture"
       >
-        <WaterScene width={width} height={HERO_HEIGHT} fish="tilapia_nile" waterline={0.52} style={s.heroArt} />
-        <View style={s.heroText}>
+        <WaterScene width={width} height={height} fish="tilapia_nile" waterline={waterTop / height} style={s.heroArt} />
+        <View
+          style={s.heroText}
+          onLayout={e => setWaterTop(Math.max(HERO_HEIGHT * HERO_WATERLINE, Math.ceil(e.nativeEvent.layout.height)))}
+        >
           <Text variant="title1" tint={colors.onBrand}>
             Check your water
           </Text>
@@ -356,14 +364,13 @@ const useStyles = createStyles(t => ({
   },
   heroWrap: { borderRadius: radius.hero, ...shape.continuous, ...(t.scheme === 'light' ? elevation.card : null) },
   hero: {
-    height: HERO_HEIGHT,
     borderRadius: radius.hero,
     overflow: 'hidden',
     backgroundColor: t.colors.brand,
     ...shape.continuous,
   },
   heroArt: { position: 'absolute', left: 0, top: 0 },
-  heroText: { padding: space[24], paddingRight: space[64] + space[16], gap: space[4] },
+  heroText: { padding: space[24], paddingBottom: space[12], paddingRight: space[64] + space[16], gap: space[4] },
   shutter: {
     position: 'absolute',
     right: space[16],

@@ -9,6 +9,7 @@ import {
   lanes,
   space,
   suitability,
+  useTextScale,
   withTap,
 } from '../theme';
 import { Text } from './Text';
@@ -45,7 +46,8 @@ interface Props extends SpeciesResult {
  * Fixed lanes: rank 12 · glyph 28 · content flex · score 36. With a species id
  * (v1.0): rank 12 · fish 56 (44 compact) · content flex · score 36, and the
  * glyph leads the class label, so the data encoding stays beside its words.
- * Press highlights the background (rows never scale).
+ * Press highlights the background (rows never scale). The text lanes grow with
+ * the text size; at large sizes a compact row's score moves under its class.
  */
 export function SpeciesRow({
   rank,
@@ -60,6 +62,7 @@ export function SpeciesRow({
   onPress,
 }: Props) {
   const s = useStyles();
+  const { scale, large } = useTextScale();
   const cls = classifyScore(score);
   const label = suitability[cls].label;
 
@@ -101,7 +104,7 @@ export function SpeciesRow({
         weight="600"
         color="slate"
         tabular
-        style={[s.rank, detailed ? s.rankDetailed : null]}
+        style={[s.rank, { width: lanes.rank * scale }, detailed ? s.rankDetailed : null]}
       >
         {rank}
       </Text>
@@ -146,8 +149,13 @@ export function SpeciesRow({
                 {limitingFactor ? `${label} · ${limitingFactor}` : label}
               </Text>
             </View>
+            {large ? (
+              <Text variant="callout" weight="600" tabular>
+                {formatScore(score)}
+              </Text>
+            ) : null}
           </View>
-          <ScoreValue score={score} />
+          {large ? null : <ScoreValue score={score} />}
         </>
       )}
     </Pressable>
@@ -160,7 +168,7 @@ const useStyles = createStyles(t => ({
   compact: { paddingVertical: inset.rowCompact, alignItems: 'center' },
   separator: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
   pressed: { backgroundColor: t.colors.pressed },
-  rank: { width: lanes.rank, flexShrink: 0 },
+  rank: { flexShrink: 0 },
   /** Align the rank with the 28 pt title line. */
   rankDetailed: { lineHeight: lanes.glyph },
   contentDetailed: { flex: 1, gap: space[8] },
