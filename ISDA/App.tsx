@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DarkTheme, DefaultTheme, NavigationContainer, type Theme as NavigationTheme } from '@react-navigation/native';
-import { ThemeProvider, useTheme } from './src/theme';
+import { navigationFonts, ThemeProvider, useTheme } from './src/theme';
 import { AuthProvider, useAuthState } from './src/app/auth/AuthProvider';
 import { LaunchSplash } from './src/components/LaunchSplash';
 import { RootNavigator } from './src/app/navigation/RootNavigator';
@@ -27,6 +27,7 @@ function Navigation({ children }: { children: React.ReactNode }) {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
     return {
       ...base,
+      fonts: navigationFonts,
       colors: {
         ...base.colors,
         primary: colors.accent,

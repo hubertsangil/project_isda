@@ -24,7 +24,7 @@ export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { SourceChoice, type Source } from './SourceChoice';
 export { Stepper } from './Stepper';
 export { GpsChip, GPS_TARGET_M } from './GpsChip';
-export { RecordBadge, type RecordState } from './RecordBadge';
+export { RecordBadge, recordLabel, type RecordState } from './RecordBadge';
 export { Banner } from './Banner';
 export { LimitationsNote } from './LimitationsNote';
 export { AssumedChip } from './AssumedChip';

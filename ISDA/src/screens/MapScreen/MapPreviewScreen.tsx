@@ -6,10 +6,10 @@
  */
 
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, FishTile, Icon, SuitabilityGlyph, Text } from '../../components';
-import { createStyles, hairline, radius, shape, space, suitability, touch } from '../../theme';
+import { createStyles, hairline, radius, shape, space, suitability, touch, useTextScale } from '../../theme';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
 import type { SurveyMapPoint } from '../../services/map/surveyMapPoints';
 import { formatCoordinate, isSuitabilityClass } from '../SurveyHistoryScreen/historyFormat';
@@ -22,6 +22,7 @@ interface Props {
 
 export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactElement {
   const s = useStyles();
+  const { large } = useTextScale();
   // The sheet runs to the screen's bottom edge; keep View survey above the home indicator.
   const { bottom } = useSafeAreaInsets();
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -29,7 +30,7 @@ export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactEle
   const cls = markerClass(point);
   const score = markerScore(point);
   return (
-    <View style={[s.sheet, { paddingBottom: bottom + space[16] }]}>
+    <ScrollView contentContainerStyle={[s.sheet, { paddingBottom: bottom + space[16] }]}>
       <View style={s.row}>
         <View style={s.thumb}>
           {showPhoto ? (
@@ -71,7 +72,8 @@ export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactEle
         </View>
       </View>
       {point.suitable.length > 1 ? (
-        <View style={s.fish} accessibilityRole="list" accessibilityLabel="Suitable fish">
+        // No label on the list: on Android it would take TalkBack's touch focus from the rows.
+        <View style={s.fish} accessibilityRole="list">
           {point.suitable.map((sp, i) => (
             <View
               key={sp.speciesId}
@@ -80,23 +82,26 @@ export function MapPreviewScreen({ point, onViewSurvey }: Props): React.ReactEle
               accessibilityLabel={`${sp.name}, ${isSuitabilityClass(sp.suitability) ? suitability[sp.suitability].label : sp.suitability}`}
             >
               <FishTile species={sp.speciesId} size={40} />
-              <Text variant="headline" style={s.flex}>
-                {sp.name}
-              </Text>
-              {isSuitabilityClass(sp.suitability) ? (
-                <>
-                  <SuitabilityGlyph cls={sp.suitability} size={24} />
-                  <Text variant="subhead" weight="400" color="slate">
-                    {suitability[sp.suitability].label}
-                  </Text>
-                </>
-              ) : null}
+              {/* Name and class side by side, or stacked at large text sizes. */}
+              <View style={large ? s.fishTextLarge : s.fishText}>
+                <Text variant="headline" style={large ? null : s.flex}>
+                  {sp.name}
+                </Text>
+                {isSuitabilityClass(sp.suitability) ? (
+                  <View style={s.fishClass}>
+                    <SuitabilityGlyph cls={sp.suitability} size={24} />
+                    <Text variant="subhead" weight="400" color="slate" style={s.shrink}>
+                      {suitability[sp.suitability].label}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             </View>
           ))}
         </View>
       ) : null}
       <Button label="View survey" variant="secondary" onPress={onViewSurvey} />
-    </View>
+    </ScrollView>
   );
 }
 
@@ -119,5 +124,9 @@ const useStyles = createStyles(t => ({
   flex: { flex: 1 },
   fish: { borderRadius: radius.card, ...shape.continuous, backgroundColor: t.colors.card, paddingHorizontal: space[12] },
   fishRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: touch.primary, paddingVertical: space[8] },
+  fishText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  fishTextLarge: { flex: 1, gap: space[4] },
+  fishClass: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  shrink: { flexShrink: 1 },
   rule: { borderBottomWidth: hairline, borderBottomColor: t.colors.hairline },
 }));

@@ -56,7 +56,7 @@ Resolve every colour through `useTheme()`. Pass plain strings into animated styl
 | Suitability colours | Glyphs and score bars | Chrome of any kind |
 | Species tints | Behind fish illustrations | Chrome; meaning suitability |
 
-Icon wells: an `accent` icon in an `accentSoft` circle marks an explanatory row (camera primer, empty state); an `ink` icon in a `surface` circle marks a data row (StatTile, the range cards on a fish's page).
+Icon wells: an `accent` icon in an `accentSoft` circle marks an explanatory row (camera primer); an `ink` icon in a `surface` circle marks a data row (StatTile, the range cards on a fish's page).
 
 ## 3. Suitability classes (data colours, unchanged)
 
@@ -88,7 +88,7 @@ The Forel-Ule water-colour scale (`forelUleScale`, FU 1–21) is data too: swatc
 
 ## 5. Typography (`typography.ts`)
 
-Inter (variable), set like SF Pro; the system font until Inter is bundled. One step larger than iOS text styles.
+Linaw Rounded (Google Sans Flex with rounded stroke ends), bundled in 400, 400 italic, 500, 600 and 700. One step larger than iOS text styles.
 
 | Variant | Size | Line | Weight | Tracking (em) | RN pt | Use |
 | --- | --- | --- | --- | --- | --- | --- |

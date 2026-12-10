@@ -33,6 +33,7 @@ import {
 } from '../../services/assessment/assessmentFlow';
 import { SALINITY_RANGE_PPT, TEMPERATURE_RANGE_C } from '../../services/hsiEngine';
 import { createStyles, space } from '../../theme';
+import { SceneTitle } from './SceneTitle';
 
 interface Props {
   optical: AcceptedOpticalMetrics;
@@ -51,6 +52,9 @@ export function ConditionsStep({
 }: Props): React.ReactElement {
   const styles = useStyles();
   const [input, setInput] = useState<ManualConditionsInput>(INITIAL_CONDITIONS);
+
+  /** Readings whose field is empty right now: nothing to save yet. */
+  const [blank, setBlank] = useState({ temperature: false, salinity: false });
 
   const notesCount = useMemo(() => Array.from(input.notes.trim()).length, [input.notes]);
   const notesTooLong = notesCount > MAX_NOTES_LENGTH;
@@ -74,17 +78,15 @@ export function ConditionsStep({
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Stagger>
-        <Text variant="largeTitle" accessibilityRole="header">
-          Water conditions
-        </Text>
+        <SceneTitle>Water conditions</SceneTitle>
         <Text variant="body" color="slate">
           Confirm the water body, temperature, and salinity before scoring and saving this survey.
         </Text>
 
         {saveError ? (
-          <Banner tone="error" title="Could not save survey" detail={saveError} />
+          <Banner tone="error" title="Couldn’t save survey" detail={saveError} />
         ) : (
           <Banner
             tone="warning"
@@ -125,6 +127,7 @@ export function ConditionsStep({
                   decimals={1}
                   unit="°C"
                   accessibilityLabel="Water temperature"
+                  onBlankChange={temperature => setBlank(prev => ({ ...prev, temperature }))}
                 />
               ) : input.temperatureSource === 'assumed' ? (
                 <AssumedChip value={`${ASSUMED_TEMPERATURE_C} °C`} />
@@ -152,6 +155,7 @@ export function ConditionsStep({
                   decimals={1}
                   unit="ppt"
                   accessibilityLabel="Salinity"
+                  onBlankChange={salinity => setBlank(prev => ({ ...prev, salinity }))}
                 />
               ) : input.salinitySource === 'assumed' ? (
                 <AssumedChip value={`${ASSUMED_SALINITY_PPT} ppt`} />
@@ -179,7 +183,7 @@ export function ConditionsStep({
             label="Save and score"
             busy={busy}
             busyLabel="Saving…"
-            disabled={!validation.ok || busy}
+            disabled={!validation.ok || blank.temperature || blank.salinity || busy}
             onPress={() => onSave(input)}
           />
         }

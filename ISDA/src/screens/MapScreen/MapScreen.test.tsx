@@ -10,8 +10,11 @@ import type { SurveyMapPoint } from '../../services/map/surveyMapPoints';
 import type { OfflineAreas, SavedArea } from '../../services/map/offlineAreas';
 
 jest.mock('@react-navigation/native', () => {
-  const { useEffect } = require('react');
-  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+  const { createContext, useEffect } = require('react');
+  return {
+    NavigationContext: createContext(undefined),
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
 });
 jest.mock('../../services/database', () => ({ getDatabase: jest.fn() }));
 jest.mock('../../app/auth/AuthProvider', () => ({
@@ -40,6 +43,12 @@ jest.setTimeout(20000);
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+// The empty states' pictures keep moving for as long as they're mounted.
+afterEach(() => {
+  ReactTestRenderer.act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+});
+
 async function render(node: React.ReactElement) {
   let tree!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
@@ -49,6 +58,7 @@ async function render(node: React.ReactElement) {
       </SafeAreaProvider>,
     );
   });
+  mounted.push(tree);
   return tree;
 }
 const textOf = (tree: ReactTestRenderer.ReactTestRenderer) =>
@@ -349,6 +359,18 @@ test('the compass sits under the controls, and the area list is full width and s
   expect(menu.props.style.maxHeight).toBe(Math.round(Dimensions.get('window').height * 0.6));
 });
 
+test('the map controls can’t be tapped or read while the area list covers them', async () => {
+  const tree = await render(mapScreen());
+  const controls = () => tree.root.find(n => typeof n.type === 'string' && n.props.testID === 'map-controls').props;
+  expect(controls().pointerEvents).toBe('auto');
+  await press(tree, 'Area: All surveys');
+  expect(controls()).toMatchObject({
+    pointerEvents: 'none',
+    accessibilityElementsHidden: true,
+    importantForAccessibility: 'no-hide-descendants',
+  });
+});
+
 test('when the basemap fails, markers stay on a plain ground and coordinates are pointed to', async () => {
   const tree = await render(mapScreen());
   await zoomTo(tree, 18);
@@ -430,16 +452,16 @@ test('Saved areas shows state and size, resumes a stopped download and removes a
   expect(text).toContain('Download stopped · 40%');
   expect(text).toContain('Your surveys and photos stay on this phone');
 
-  await press(tree, 'Resume download');
+  await press(tree, /^Resume download, /);
   expect(areas.resume).toHaveBeenCalledWith('a2');
 
   // Only a finished area can be the default.
-  expect(tree.root.findAll(n => n.props.accessibilityLabel === 'Set as default map' && n.props.onPress)).toHaveLength(1);
-  await press(tree, 'Set as default map');
+  expect(tree.root.findAll(n => n.props.label === 'Set as default map' && n.props.onPress)).toHaveLength(1);
+  await press(tree, /^Set as default map, /);
   expect(saveDefaultArea).toHaveBeenCalledWith('a1');
   expect(textOf(tree)).toContain('Default map area');
 
-  const [removeFirst] = tree.root.findAll(n => n.props.accessibilityLabel === 'Remove area' && typeof n.props.onPress === 'function');
+  const [removeFirst] = tree.root.findAll(n => /^Remove area, /.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function');
   await ReactTestRenderer.act(async () => {
     await removeFirst.props.onPress();
   });

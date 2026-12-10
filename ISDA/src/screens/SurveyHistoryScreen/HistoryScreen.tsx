@@ -27,8 +27,9 @@ import {
   SuitabilityGlyph,
   Text,
   PressableScale,
+  recordLabel,
 } from '../../components';
-import { createStyles, elevation, inset, outline, radius, shape, space, touch, withTap } from '../../theme';
+import { createStyles, elevation, inset, outline, radius, shape, space, touch, useAnnouncement, withTap } from '../../theme';
 import { AboveTabBar, useTabScreenInsets } from '../../app/navigation/tabBar';
 import { speciesIdOf } from '../SpeciesScreen/speciesInfo';
 import { resolvePhotoPath, toUri } from '../../services/capture/photoStore';
@@ -73,6 +74,7 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
   const [exporting, setExporting] = useState(false);
   const [exportProblem, setExportProblem] = useState<{ title: string; detail: string } | null>(null);
   const [exportNote, setExportNote] = useState<string | null>(null);
+  useAnnouncement(exportNote);
 
   const toggle = (id: string) =>
     setSelected(prev => {
@@ -218,7 +220,7 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
         />
       ) : null}
       {exportNote && !selected ? (
-        <Text variant="subhead" weight="400" color="slate">
+        <Text variant="subhead" weight="400" color="slate" accessibilityLiveRegion="polite">
           {exportNote}
         </Text>
       ) : null}
@@ -244,10 +246,10 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
         {header}
         <View style={s.center}>
           <EmptyState
-            icon="warning"
+            picture="trouble"
             title="Couldn’t load surveys"
             message="Your saved surveys are still on this phone."
-            actionLabel="Reload surveys"
+            actionLabel="Try again"
             onAction={() => loadFirst(true)}
           />
         </View>
@@ -260,7 +262,7 @@ export function HistoryScreen({ onOpen, onStartAssessment, source: injected }: P
       <View style={[s.screen, { paddingTop: insets.top + space[8] }]}>
         {header}
         <View style={s.center}>
-          <EmptyState icon="clock" onAction={onStartAssessment} />
+          <EmptyState picture="checks" onAction={onStartAssessment} />
         </View>
       </View>
     );
@@ -331,6 +333,7 @@ function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPr
   const when = formatCapturedAt(item.capturedAt);
   const title = waterBodyLabel(item.waterBodyType);
   const result = resultLine(item);
+  const record = recordState(item.syncState);
   const cls = item.allUnsuitable ? 'unsuitable' : item.top?.suitability;
   const fish = item.top && !item.allUnsuitable ? speciesIdOf(item.top) : null;
   return (
@@ -338,7 +341,7 @@ function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPr
       scaleTo={0.98}
       accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
       accessibilityState={selected === undefined ? undefined : { checked: selected }}
-      accessibilityLabel={`${title}, ${when}${showPhoto ? '' : ', photo not available'}. ${result}.`}
+      accessibilityLabel={`${title}, ${when}${showPhoto ? '' : ', photo not available'}. ${result}. ${recordLabel(record)}.`}
       accessibilityHint={selected === undefined ? 'Opens the survey' : 'Selects the survey for export'}
       onPress={withTap(onPress)}
       style={({ pressed }) => [s.card, selected ? s.cardSelected : null, pressed ? s.pressed : null]}
@@ -377,7 +380,7 @@ function HistoryRow({ item, onPress, selected }: { item: SurveyHistoryItem; onPr
             {result}
           </Text>
         </View>
-        <RecordBadge state={recordState(item.syncState)} />
+        <RecordBadge state={record} />
       </View>
     </PressableScale>
   );

@@ -77,12 +77,12 @@ The Settings pattern. A white group, radius 24, card shadow, with an inner view 
 A labelled reading: Survey detail's "Saved conditions", sample in the gallery.
 - A 40 round well (`surface`, ink icon 20) or a 24 colour swatch (water colour), then the label in `subhead` 400 slate over the value in `headline` tabular. Children (an `AssumedChip`) go under the value.
 - `selectable` makes the value copyable (the tile is then not one accessibility element, so the text can be selected); otherwise the tile reads "Label: value".
-- `StatGrid`: two per row, wrapping, equal widths (`flexBasis` 46%, grow), row gap 16, column gap 12. Put a long value (location) last so it gets a row of its own.
+- `StatGrid`: two per row, wrapping, equal widths (`flexBasis` 46%, grow), row gap 16, column gap 12. Put a long value (location) last so it gets a row of its own. From 130% text, one per row.
 
 ## FishIllustration
 `<FishIllustration species={id} width={w} animated? flip? accessibilityLabel? />`
-- Draws the species' flat art from `species.ts` with Skia; the height is half the width (240 × 120 grid). Unknown ids draw a neutral fish.
-- `animated` swims (tail ±7°, body ±1.2°; `motion.swim`). Use it only on a fish's page hero and the guide's first page. It's still under Reduce Motion.
+- Draws the species' art from `species.ts` with Skia; the height is half the width (240 × 120 grid). Unknown ids draw a neutral fish.
+- `animated` plays the species' own Lottie routine. Use it only on a fish's page hero. It's still under Reduce Motion.
 - Decorative unless you pass `accessibilityLabel` (a fish's page hero: "Illustration of a Common Carp").
 
 ## FishTile
@@ -90,9 +90,16 @@ The fish on its species tint in a square: `size` 56 (default; `lanes.fish`) in r
 
 ## WaterScene / PhoneScene
 Brand pictures, drawn for the Lagoon surface (put them inside a `brand` card or page, which clips them).
-- `WaterScene`: a sun (top right), three reeds, three wave bands with foam, and an optional `fish` (`animated` on the guide's first page only). `waterline` sets where the water starts (0.45 by default; Home's hero uses 0.52).
-- `PhoneScene`: a phone tilted over the water, its screen showing the reticle and a lime shutter. Used on the guide's second page and the camera primer.
-- Both use `fixedColors` only and are decorative.
+- `WaterScene`: a Lottie of a sun (top right), rolling water and a tilapia that leaps. `animated` (Home's hero and the guide's first page only) plays it; without it, it's still. `waterline` sets where the water starts (0.45 by default; Home's hero uses 0.52).
+- `PhoneScene`: a Lottie of a phone over the water that hunts, locks onto a tilapia and takes the photo. Used on the guide's second page and the camera primer.
+- Both look the same in light and dark and are decorative.
+
+## LottiePicture
+`<LottiePicture name="water" width height scale x? y? playing? stillFrame? />`
+- Loops a Lottie from `src/assets/lottie` with Skia's Skottie. `scale`, `x` and `y` place the file's units on the canvas; the placement numbers live in `lottieLayout.ts`.
+- Lays a fine grain over whatever the file draws.
+- Redraws at the file's frame rate, holds its frame while another screen is in front, and shows `stillFrame` under Reduce Motion.
+- Screens use `WaterScene`, `PhoneScene`, `FishIllustration` and `EmptyState`, not this.
 
 ## StatusBarScrim
 `<StatusBarScrim visible? />` paints `bg` behind the status bar (height = top safe-area inset; nothing when it's 0). Render it **last**, as a sibling after the scroll view, inside a `flex: 1` wrapper that carries the screen background.
@@ -121,7 +128,8 @@ The header of an input group on Confirm conditions: label in `headline` ink, opt
 - **Pond · River · Lake · Coastal.** Track: `surface`, radius 16, padding 4, gap 4 (outer height 56).
 - Segments: flex 1, min height 48, radius 12 (concentric). Selected: `raised` fill + `elevation.segment`, `callout` 600 ink. Unselected: no fill, `callout` 500 slate.
 - **Starts with nothing selected** (`value: null`, decision D-07).
-- Selecting fires `haptics.selection()`; the fill swaps instantly.
+- Selecting fires `haptics.tap()`; the fill swaps instantly. Select on `onPress`, never `onPressIn` alone: TalkBack's double tap only sends `onPress`.
+- Past 110% text the segments sit two per row.
 - `accessibilityRole="radiogroup"`, each segment `radio` with `checked`.
 
 ## SourceChoice (temperature and salinity source)
@@ -132,7 +140,9 @@ The header of an input group on Confirm conditions: label in `headline` ink, opt
 - Row, gap 12: [− 56×56] [field, flex, 56 tall] [+ 56×56] [unit in a 40 lane].
 - Buttons: radius 16, `surface` fill (pressed: `hairline`), Lagoon glyph. Field: radius 16, 1.5 hairline border, value in `title2` 600 tabular, centred. Unit outside the field in `body` 500.
 - Range helper below in `subhead` slate. Decimal keypad on tap. Press-and-hold repeats after 400 ms, then every 80 ms, with a selection tick per step. Limits disable that edge's button.
-- `accessibilityRole="adjustable"` with increment and decrement actions.
+- `accessibilityRole="adjustable"` with increment and decrement actions. The buttons step on press-in for touch and on `onPress` for screen readers.
+- A typed value counts as it's typed, not on blur. `onBlankChange` says when the field holds no number, so the form can't save it.
+- From 130% text (`useTextScale().large`) the unit moves under the row.
 
 ## TextField
 - Label above in `headline` (never placeholder-only). Field: min height 56, radius 16, 1.5 hairline border, paper fill, `body` input, padding 16.
@@ -178,7 +188,7 @@ An ink 1.5 outline, radius 8, 32 tall, padding 10, gap 6: "ASSUMED" in `caption`
 - ScoreBar: a 6-tall `surface` track, radius full; the class-colour fill at `score × 100%`, **rendered at its final width**; slate ticks at 0.25 / 0.50 / 0.75; the score in a 36 lane, `callout` 600 tabular, two decimals.
 
 ## SpeciesRow
-Fixed lanes so columns line up across all five rows: rank 12 · lead · content · score 36, gap 12.
+Fixed lanes so columns line up across all five rows: rank 12 · lead · content · score 36, gap 12. The rank and score lanes grow with the text size (`useTextScale().scale`); from 130% a compact row's score sits under its class.
 - **Lead:** with `speciesId`, a `FishTile` (56 detailed, 44 compact) and the class glyph moves next to the class words; without it, the glyph in its 28 lane (v0.3 layout).
 - **Detailed** (ranks 1–2): title in `title3` (common name in parentheses, 400 slate); class line in `callout` 500 ("Highly suitable · Best match": rank 1 only, never when all are unsuitable); the ScoreBar; "Limited by: **cloudiness**" or "No factor limiting" in `subhead` slate.
 - **Compact** (ranks 3–5): title in `headline`, then "Marginally suitable · cloudiness"; the score lane at the right.
@@ -197,7 +207,7 @@ The Map's survey pin (09 · Map, after `docs/brand/inspo/`). `<PhotoPin photo sp
 - `ActionBar`: `Material kind="bar"` with padding 12 top and 20 sides plus the bottom safe area; an optional `fit` secondary and the one primary, gap 10; optional status `above` the buttons.
 
 ## EmptyState
-Optional icon (44, Lagoon) in a 96 `accentSoft` circle; `title2` title; `body` slate message; then the primary action. Defaults: "No assessments yet" / "Your first takes about 2 minutes." / **Start assessment**.
+Optional moving `picture`: `checks` (a camera over a tilapia: no assessments yet), `areas` (a pin on a map, a milkfish: no saved areas), `trouble` (a rain cloud over a catfish: something would not load) and `missing` (a magnifier hunting a snakehead: not found). It shrinks to 70% on a short phone or with large text. Then the `title2` title; `body` slate message; then the primary action. Defaults: "No assessments yet" / "Your first takes about 2 minutes." / **Start assessment**.
 
 ## Skeleton
 `SkeletonBlock` (`surface`, radius from the scale, no shimmer) and `ResultsSkeleton` (title bar, 4 chip blocks, 2 tall rows, 3 short rows). A skeleton matches the real layout.

@@ -15,6 +15,13 @@ jest.mock('@shopify/react-native-skia', () => {
     RoundedRect: primitive('SkiaRoundedRect'),
     Paint: primitive('SkiaPaint'),
     Shadow: primitive('SkiaShadow'),
+    // Lotties: the player is a stand-in that only keeps the file it was given.
+    Skottie: primitive('SkiaSkottie'),
+    Skia: { Skottie: { Make: json => ({ json }) }, RuntimeEffect: { Make: () => ({}) } },
+    LinearGradient: primitive('SkiaLinearGradient'),
+    vec: (x, y) => ({ x, y }),
+    Fill: primitive('SkiaFill'),
+    Shader: primitive('SkiaShader'),
   };
 });
 

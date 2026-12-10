@@ -9,8 +9,11 @@ import { ThemeProvider } from '../../theme';
 import type { SurveyHistoryItem, SurveyHistorySource } from '../../services/surveyHistoryV2';
 
 jest.mock('@react-navigation/native', () => {
-  const { useEffect } = require('react');
-  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+  const { createContext, useEffect } = require('react');
+  return {
+    NavigationContext: createContext(undefined),
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
 });
 jest.mock('../../services/database', () => ({ getDatabase: jest.fn() }));
 jest.mock('../../app/auth/AuthProvider', () => ({
@@ -26,6 +29,12 @@ jest.setTimeout(20000);
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+// Home's hero keeps moving for as long as it's mounted.
+afterEach(() => {
+  ReactTestRenderer.act(() => mounted.splice(0).forEach(tree => tree.unmount()));
+});
+
 async function render(node: React.ReactElement) {
   let tree!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
@@ -35,6 +44,7 @@ async function render(node: React.ReactElement) {
       </SafeAreaProvider>,
     );
   });
+  mounted.push(tree);
   return tree;
 }
 const textOf = (tree: ReactTestRenderer.ReactTestRenderer) =>

@@ -139,10 +139,10 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
     return (
       <View style={s.center}>
         <EmptyState
-          icon="warning"
+          picture="trouble"
           title="Couldn’t open this survey"
           message="Your saved surveys are still on this phone."
-          actionLabel="Open survey"
+          actionLabel="Try again"
           onAction={load}
         />
       </View>
@@ -153,7 +153,7 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
     return (
       <View style={s.center}>
         <EmptyState
-          icon="info"
+          picture="missing"
           title="Survey unavailable"
           message="It may have been deleted, or it belongs to another account."
           actionLabel="Back to History"
@@ -217,7 +217,7 @@ export function SurveyDetailScreen({ surveyId, onClose, source: injected }: Prop
   const profileVersions = survey.results.map(r => `${r.name} v${r.profileVersion}`).join(' · ');
 
   return (
-    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Stagger>
       {showPhoto ? (
         // Found by name under today's photo folder: iOS moves the app container on update.

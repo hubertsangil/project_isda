@@ -12,7 +12,7 @@ Linaw is a field tool. People use it outdoors, often in strong sun and with wet 
 - **Offline:** state is always visible ("Saved on this phone", "Offline · checks still work").
 - **Science honesty:** the score is an estimate, and the app shows what it can't see.
 
-**The look ("Lagoon + lime"):** a warm paper ground with white cards, tight heavy headlines, flat illustrations of the five fish, Lagoon for links and the brand surface, and one lime colour for the capture action. Capture is the app's one job, so it's the raised lime button in the middle of the tab bar and the big card on Home.
+**The look ("Lagoon + lime"):** a warm paper ground with white cards, tight heavy headlines, grainy illustrations of the five fish, Lagoon for links and the brand surface, and one lime colour for the capture action. Capture is the app's one job, so it's the raised lime button in the middle of the tab bar and the big card on Home.
 
 **Source of truth:** `docs/DESIGN_SYSTEM.md` (v1.0). This skill holds the same decisions and how each maps onto this React Native codebase. If the doc and this skill disagree, the doc wins: fix the skill in the same change. The Paper file "ISDA Design System" still shows v0.3; don't copy values from it.
 
@@ -138,8 +138,9 @@ Never use "Submit", "Save" alone, "Edit" alone, "Help", "Tips" alone, "Retry" or
 
 ## Pictures
 
-- Flat shapes drawn with Skia; no gradients, glows, textures or photos. Illustration colours (`fixedColors`) don't change with the theme.
-- The five fish come from `src/theme/species.ts` (240 × 120 grid, layered so the tail can sway). Use `FishTile` in rows and `FishIllustration` for heroes. Docs copies: `docs/brand/species/` (`node docs/brand/species/build-species.mjs`).
+- Chunky shapes with grainy gradients; no glows or photos. Moving pictures are Lotties (`LottiePicture`, files in `src/assets/lottie`, built by `docs/brand/lottie/build-lottie.mjs`). Pictures look the same in light and dark.
+- Empty and error screens pass `EmptyState` a `picture`: `checks`, `areas`, `trouble` or `missing`.
+- The five fish come from `src/theme/species.ts` (240 × 120 grid); the swimming Lotties bend the same art, so rebuild both after a change. Use `FishTile` in rows and `FishIllustration` for heroes. Docs copies: `docs/brand/species/` (`node docs/brand/species/build-species.mjs`).
 - Pictures are decorative (`accessible={false}`), except a fish's page hero, which is labelled.
 
 ## Motion and haptics
@@ -148,8 +149,8 @@ Read `references/motion-haptics.md` before animating anything. The short version
 
 - **Gate motion by frequency.** Back, scroll and keyboard get platform defaults; tabs crossfade (180 ms) and never slide. A route that swaps scenes (the assessment's phases, signing in or out) wraps them in `SceneTransition`. Presses get feedback within 150 ms: buttons scale to 0.97, icon buttons to 0.94, tab bar tabs to 0.92, and rows get a background highlight with no scale.
 - **Data the user is reading never moves for style.** No staggered list entrances; results appear at their final state.
-- **The swim** (tail ±7°, body ±1.2°, 2.08 s cycle) runs only on a fish's page hero and the guide's first page. Never in lists.
-- **Reduce Motion:** spatial motion becomes a crossfade and the swim stops. `useReduceMotion()` gives the flag.
+- **Moving pictures** run only on a fish's page hero, the Home hero, the guide's first two pages, the camera primer and empty states. Never in lists.
+- **Reduce Motion:** spatial motion becomes a crossfade, and moving pictures hold a still frame. `useReduceMotion()` gives the flag.
 - **Haptics come from `haptics` in `src/theme/haptics.ts`.** Never call a vibration API directly. A haptic never carries meaning on its own.
 
 ## Pre-flight before handing work back
@@ -159,7 +160,7 @@ Run the checker, then confirm:
 - Lagoon, lime, ink and the data colours each do only their jobs. No lime text on a light ground.
 - Radii are only 8, 12, 16, 24, 32 or full.
 - No type size off the ramp; at most one `display` per screen.
-- No emoji in chrome and no gradients.
+- No emoji in chrome, and no gradients outside illustrations.
 - Every state has a colour, a shape and a word.
 - Labels match the one-label-per-intent table.
 - The last row clears the floating tab bar, and nothing scrolls under the status bar unscrimmed.

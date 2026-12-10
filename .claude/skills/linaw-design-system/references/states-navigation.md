@@ -17,7 +17,7 @@ The assessment flow's copy here supersedes Appendix A of the case study.
 | Analyzing | Assessment | `largeTitle` "Checking water photo", one slate line, then `ResultsSkeleton` (title bar, 4 chip blocks, 2 tall rows, 3 short rows) | Cancel |
 | Rejected | Assessment | `largeTitle` "Photo could not be used" and an error banner with the reason and its fix, e.g. "Too much glare on the water" + "Put the sun behind you, tilt the phone down, and retake the photo." `opticalRejectionCopy()` has six reasons: glare, too dark, water area too small, water colour unreadable, photo unreadable, location not precise | **Retake photo** · Photo tips |
 | Not saved yet | Conditions | A warning banner: "Not saved yet" + "Photo accepted · Water appearance FU {class} ({light})." | **Save and score** · Retake |
-| Save failed | Conditions | An error banner: "Could not save survey" + "Could not save this assessment. Nothing was lost — try again." The inputs stay | **Save and score** |
+| Save failed | Conditions | An error banner: "Couldn’t save survey" + "Couldn’t save this assessment. Nothing was lost — try again." The inputs stay | **Save and score** |
 | All unsuitable | Results | A warning banner: "No suitable species" + "All five species scored 0 under these temperature and salinity readings." No Best match | **Done** · New survey |
 | Saved | Results | `largeTitle` "Assessment results", the record badge "Saved on this phone", the ranking (rows lead with their fish), the limitations note | **Done** · New survey |
 | Restored, no photo | Survey detail | A `surface` placeholder: "Photo not available — backups don't include photos" | — |

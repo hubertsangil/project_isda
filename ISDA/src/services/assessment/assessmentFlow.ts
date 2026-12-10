@@ -175,12 +175,12 @@ export function opticalRejectionCopy(reason: OpticalRejectionReason): { title: s
       };
     case 'no_valid_water':
       return {
-        title: 'Could not read water colour',
+        title: 'Couldn’t read water colour',
         detail: 'Keep banks, sky, and floating objects out of the framing circle, then retake.',
       };
     case 'decode_failed':
       return {
-        title: 'Could not read the photo',
+        title: 'Couldn’t read the photo',
         detail: 'The captured image could not be analysed. Retake the photo to continue.',
       };
     case 'location_imprecise':
@@ -385,7 +385,7 @@ export class AssessmentFlowController {
         capture,
         optical,
         committedPhotoUri: photoUri,
-        saveError: 'Could not save this assessment. Nothing was lost — try again.',
+        saveError: 'Couldn’t save this assessment. Nothing was lost — try again.',
       });
       return false;
     }

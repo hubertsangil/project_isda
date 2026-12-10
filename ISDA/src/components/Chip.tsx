@@ -49,7 +49,7 @@ export function Chip({ label, selected, onPress, icon, leading, count }: ChipPro
           {leading}
         </View>
       ) : null}
-      <Text variant="callout" weight={selected ? '600' : '500'} color={fg}>
+      <Text variant="callout" weight={selected ? '600' : '500'} color={fg} style={s.label}>
         {label}
       </Text>
       {count != null ? (
@@ -82,10 +82,12 @@ const useStyles = createStyles(t => ({
     alignItems: 'center',
     gap: space[8],
     minHeight: touch.min,
+    maxWidth: '100%',
     paddingHorizontal: space[16],
     borderRadius: radius.full,
     ...shape.continuous,
   },
+  label: { flexShrink: 1 },
   unselected: {
     backgroundColor: t.colors.card,
     // Dark sheets use the card colour too: a hairline keeps the pill's edge.

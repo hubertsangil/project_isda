@@ -1,47 +1,44 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Canvas, Group, Path } from '@shopify/react-native-skia';
+import React from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Canvas, Group, LinearGradient, Path, vec } from '@shopify/react-native-skia'; // design-exception: illustrations have gradients (§11)
 import {
   FISH_GRID,
   createStyles,
   fishArtFor,
-  motion,
+  fishShapes,
+  isSpeciesId,
   radius,
   shape as shapes,
   speciesTintFor,
   useTheme,
-  type FishArt,
   type FishShape,
 } from '../theme';
+import { Grain } from './Grain';
+import { LottiePicture } from './LottiePicture';
+import { FISH_LOTTIE } from './lottieLayout';
 
 function Shape({ s }: { s: FishShape }) {
-  const node = s.stroke ? (
+  const { fill, at } = s;
+  return (
     <Path
       path={s.d}
-      style="stroke"
-      color={s.stroke}
-      strokeWidth={s.strokeWidth ?? 1}
-      strokeCap="round"
-      strokeJoin="round"
+      transform={at ? [{ translateX: at[0] }, { translateY: at[1] }] : undefined}
       opacity={s.opacity}
-    />
-  ) : (
-    <Path path={s.d} color={s.fill} opacity={s.opacity} />
-  );
-  return s.clip ? <Group clip={s.clip}>{node}</Group> : node;
-}
-
-const shapesOf = (list: FishShape[]) => list.map((s, i) => <Shape key={i} s={s} />);
-
-function BodyLayers({ art, withTail }: { art: FishArt; withTail: boolean }) {
-  return (
-    <>
-      {shapesOf(art.fins)}
-      {withTail ? shapesOf(art.tail) : null}
-      <Path path={art.body} color={art.bodyFill} />
-      <Group clip={art.body}>{shapesOf(art.skin)}</Group>
-      {shapesOf(art.face)}
-    </>
+      {...(s.stroke
+        ? { style: 'stroke' as const, color: s.stroke, strokeWidth: s.strokeWidth, strokeCap: 'round' as const, strokeJoin: 'round' as const }
+        : typeof fill === 'string'
+          ? { color: fill }
+          : null)}
+    >
+      {fill && typeof fill !== 'string' ? (
+        <LinearGradient // design-exception: illustrations have gradients (§11)
+          start={vec(...fill.from)}
+          end={vec(...fill.to)}
+          colors={fill.stops.map(stop => stop[1])}
+          positions={fill.stops.map(stop => stop[0])}
+        />
+      ) : null}
+    </Path>
   );
 }
 
@@ -51,86 +48,53 @@ interface Props {
   /** Rendered width; the height is half of it (240 × 120 grid). */
   width: number;
   /**
-   * Idle swim: tail sway and a slight body counter-rotation. Use on the species
-   * detail hero and onboarding only — never in lists, where data must stay still.
+   * The fish does its routine (a Lottie; each species has its own). Use on a
+   * fish's page only — never in lists, where data must stay still.
    */
   animated?: boolean;
-  /** Facing right instead of left. */
+  /** Facing left instead of right, for a fish to the right of its words. */
   flip?: boolean;
   /** Set when the picture carries meaning on its own; otherwise it's decorative. */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-/** Flat vector fish drawn with Skia from the art in src/theme/species.ts. */
+/** A species' fish, from the art in src/theme/species.ts. */
 export function FishIllustration({ species, width, animated = false, flip = false, accessibilityLabel, style }: Props) {
-  const { reduceMotion } = useTheme();
-  const art = fishArtFor(species);
   const height = width / 2;
   const k = width / FISH_GRID.width;
-  const swim = animated && !reduceMotion;
-  const sway = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (!swim) return;
-    const step = (toValue: number, quarters: number) =>
-      Animated.timing(sway, {
-        toValue,
-        duration: motion.swim.quarter * quarters,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: true,
-      });
-    const loop = Animated.loop(Animated.sequence([step(1, 1), step(-1, 2), step(0, 1)]));
-    loop.start();
-    return () => loop.stop();
-  }, [swim, sway]);
-
+  const frame = { width, height };
   const a11y = accessibilityLabel
     ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel }
     : { accessible: false, importantForAccessibility: 'no-hide-descendants' as const };
-
-  const frame = { width, height };
-  const flipStyle = flip ? { transform: [{ scaleX: -1 }] } : null;
-
-  if (!swim) {
-    return (
-      <View style={[frame, flipStyle, style]} {...a11y}>
-        <Canvas style={frame}>
-          <Group transform={[{ scale: k }]}>
-            <BodyLayers art={art} withTail />
-          </Group>
-        </Canvas>
-      </View>
-    );
-  }
-
-  const tailRotate = sway.interpolate({
-    inputRange: [-1, 1],
-    outputRange: [`-${motion.swim.tailDeg}deg`, `${motion.swim.tailDeg}deg`],
-  });
-  const bodyRotate = sway.interpolate({
-    inputRange: [-1, 1],
-    outputRange: [`${motion.swim.bodyDeg}deg`, `-${motion.swim.bodyDeg}deg`],
-  });
-  const pivot: [number, number, number] = [art.pivot[0] * k, art.pivot[1] * k, 0];
+  const [padX, padY] = [FISH_LOTTIE.padX * k, FISH_LOTTIE.padY * k];
 
   return (
-    <View style={[frame, flipStyle, style]} {...a11y}>
-      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate: bodyRotate }] }]}>
-        <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: pivot, transform: [{ rotate: tailRotate }] }]}>
-          <Canvas style={frame}>
-            <Group transform={[{ scale: k }]}>{shapesOf(art.tail)}</Group>
-          </Canvas>
-        </Animated.View>
-        <Canvas style={[StyleSheet.absoluteFill, frame]}>
-          <Group transform={[{ scale: k }]}>
-            <BodyLayers art={art} withTail={false} />
+    <View style={[frame, flip ? styles.flip : null, style]} {...a11y}>
+      {animated && isSpeciesId(species) ? (
+        <LottiePicture
+          name={species}
+          width={width + padX * 2}
+          height={height + padY * 2}
+          scale={k}
+          stillFrame={FISH_LOTTIE.stillFrame}
+          style={[styles.lottie, { left: -padX, top: -padY }]}
+        />
+      ) : (
+        <Canvas style={frame}>
+          <Group transform={[{ scale: k }, { translateX: FISH_GRID.x }, { translateY: FISH_GRID.y }, { scale: FISH_GRID.scale }]}>
+            {fishShapes(fishArtFor(species)).map((s, i) => (
+              <Shape key={i} s={s} />
+            ))}
           </Group>
+          <Grain />
         </Canvas>
-      </Animated.View>
+      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({ lottie: { position: 'absolute' }, flip: { transform: [{ scaleX: -1 }] } });
 
 interface TileProps {
   species: string;
@@ -156,7 +120,8 @@ export function FishTile({ species, size = 56, shape = 'rounded', style }: TileP
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
-      <FishIllustration species={species} width={size * 0.9} />
+      {/* Wider than the tile: the art leaves room around the fish that a small tile can't spare. */}
+      <FishIllustration species={species} width={size * 1.24} />
     </View>
   );
 }

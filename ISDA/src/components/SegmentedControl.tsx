@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { createStyles, elevation, haptics, radius, shape, space, touch } from '../theme';
+import { createStyles, elevation, haptics, radius, shape, space, touch, useTextScale } from '../theme';
 import { Text } from './Text';
 
 export interface SegmentOption<T extends string> {
@@ -19,11 +19,14 @@ interface Props<T extends string> {
 /**
  * Custom 48 pt segmented control (justified exception: native is ~32 pt and
  * can't be empty). Track radius 14, inset 4 → segments radius 10 (concentric).
+ * Two per row at large text sizes, so the words stay whole. Selects on
+ * `onPress`: TalkBack's double tap never sends `onPressIn`.
  */
 export function SegmentedControl<T extends string>({ options, value, onChange, accessibilityLabel }: Props<T>) {
   const s = useStyles();
+  const large = useTextScale().scale > ONE_ROW_SCALE;
   return (
-    <View style={s.track} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
+    <View style={[s.track, large ? s.trackLarge : null]} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
       {options.map(opt => {
         const selected = opt.value === value;
         return (
@@ -32,13 +35,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             accessibilityLabel={opt.label}
-            onPressIn={() => {
+            onPress={() => {
               if (!selected) {
                 haptics.tap();
                 onChange(opt.value);
               }
             }}
-            style={[s.segment, selected ? s.selected : null]}
+            style={[s.segment, large ? s.segmentLarge : null, selected ? s.selected : null]}
           >
             <Text
               variant="callout"
@@ -57,6 +60,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
 }
 
 const INSET = space[4];
+/** Past this text size "Coastal" no longer fits a quarter of the row. */
+const ONE_ROW_SCALE = 1.1;
 
 const useStyles = createStyles(t => ({
   track: {
@@ -67,6 +72,8 @@ const useStyles = createStyles(t => ({
     ...shape.continuous,
     backgroundColor: t.colors.surface,
   },
+  trackLarge: { flexWrap: 'wrap' },
+  segmentLarge: { flexBasis: '45%' },
   segment: {
     flex: 1,
     minHeight: touch.segment,

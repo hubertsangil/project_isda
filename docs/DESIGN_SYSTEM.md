@@ -24,23 +24,23 @@
 | Tabs | Capture · Map · History · Species · Settings | Home · Map · [Capture] · History · Fish. Settings moves to Home's header | Capture sits in the middle of the bar and is never a page |
 | Tab bar | An iOS-style bar | iOS 26+: the system's Liquid Glass tab bar. Android and older iOS: Linaw's floating bar | Native on iOS; a bar built to this system on Android |
 | Onboarding | Value → sign-up | "How Linaw works": five pages on first run, reopenable from Home and Settings | Everything a first-time user needs before the first check |
-| Species | Names only | Five flat vector fish on tinted tiles; a fish's page shows it swimming | Farmers know these fish by sight before they know their names in English |
+| Species | Names only | Five illustrated fish on tinted tiles; a fish's page shows it swimming | Farmers know these fish by sight before they know their names in English |
 
 ---
 
 ## 1. Direction
 
-Linaw is a field tool. People use it outdoors in strong sun, with wet hands, sometimes with older eyes, and often offline. v1.0 keeps v0.3's restraint and adds warmth and pictures: a paper ground, white cards, tight heavy headlines, flat illustrations, and one lime action.
+Linaw is a field tool. People use it outdoors in strong sun, with wet hands, sometimes with older eyes, and often offline. v1.0 keeps v0.3's restraint and adds warmth and pictures: a paper ground, white cards, tight heavy headlines, grainy illustrations, and one lime action.
 
 What v1.0 takes from the reference apps in `docs/brand/inspo/`:
 
 - A greeting and one large question at the top of Home.
 - One hero card that starts the main task, with a round shutter on it.
-- A flat illustration on a soft tinted tile for each species, in lists and on detail pages.
+- An illustration on a soft tinted tile for each species, in lists and on detail pages.
 - A dark floating tab bar with the main action raised in the middle.
 - Detail pages that lead with the picture, then labelled values in icon wells.
 
-What it leaves out: photos behind text, gradients, glass over busy pictures, and decorative motion in lists.
+What it leaves out: photos behind text, gradients outside the illustrations, glass over busy pictures, and decorative motion in lists.
 
 Principles (unchanged from v0.3):
 
@@ -105,8 +105,8 @@ Rules:
 
 - **`brand` `#005A9C` is a surface:** the capture hero card, the guide's pages and the camera primer's picture. It matches the app icon.
 - **`accent` is interactive text:** links ("See all"), plain buttons, the selected pill's text and border, focus, and the numbered steps on Home.
-- **Icon wells:** an `accent` icon in an `accentSoft` circle marks an explanatory row (the camera primer, an empty state). Data rows use an `ink` icon in a `surface` well (StatTile, the range cards on a fish's page).
-- Not allowed: accent headings, accent card borders, accent decoration, and a third accent hue. Gradients are never allowed.
+- **Icon wells:** an `accent` icon in an `accentSoft` circle marks an explanatory row (the camera primer). Data rows use an `ink` icon in a `surface` well (StatTile, the range cards on a fish's page).
+- Not allowed: accent headings, accent card borders, accent decoration, and a third accent hue. Gradients belong only in illustrations (§11).
 
 ### 2.4 Suitability classes (data colours, unchanged)
 
@@ -142,7 +142,7 @@ These don't change with the theme, so a picture reads the same in light and dark
 
 ## 3. Typography (`src/theme/typography.ts`)
 
-Inter (variable, optical size), set like SF Pro. Until Inter is bundled, the app uses the system font (SF Pro on iOS, Roboto on Android): the ramp is the same. The ramp is one step larger than iOS text styles, for outdoor reading (C1).
+**Linaw Rounded** on both platforms: Google Sans Flex (SIL OFL) with its stroke ends fully rounded, bundled in 400, 400 italic, 500, 600 and 700 (`docs/brand/fonts`). Its figures are proportional by default, so tabular numerals must be asked for. System alerts, action sheets and map labels keep their own fonts, and the logo stays outlined Inter. The ramp is one step larger than iOS text styles, for outdoor reading (C1).
 
 | Variant | Size / leading | Weight, tracking | Use |
 | --- | --- | --- | --- |
@@ -230,7 +230,7 @@ Screens draw edge to edge with no navigation bar, so a scrolled row would run un
 | **StatTile / StatGrid** | A 40 icon well (`surface`, ink icon) or a 24 colour swatch, then the label in `subhead` 400 slate over the value in `headline` tabular, with room for an `AssumedChip` under it. The grid puts two per row, wrapping, with equal widths |
 | **Chip / ChipRow** | Filter chip: pill, 44 tall, `callout`. Unselected: white. Selected: ink fill, a check icon and weight 600, so the state isn't colour alone. Optional tabular count. The row scrolls sideways inside the gutters |
 | **FishTile** | The species' fish on its tint, square: 56 in result and survey rows (`lanes.fish`), 44 in compact rows; radius 12 |
-| **FishIllustration** | The flat fish at any width (height is half). `animated` swims (§9), only on a fish's page and the guide. `flip` faces right |
+| **FishIllustration** | The fish at any width (height is half). `animated` swims (§9), only on a fish's page. `flip` faces left |
 | **WaterScene / PhoneScene** | Brand pictures on the Lagoon surface (§11) |
 | **StatusBarScrim** | §4. Render it last, over the scroll view |
 | **FloatingTabBar** | §6.3 |
@@ -246,7 +246,7 @@ Screens draw edge to edge with no navigation bar, so a scrolled row would run un
 | AssumedChip | Ink 1.5 outline, radius 8, 32 tall: "ASSUMED" in `caption` + the value |
 | SuitabilityGlyph / ScoreBar / SpeciesRow | Unchanged from v0.3, except that a row given a species id leads with its FishTile and the class glyph moves beside the class words. Score bars render at their final width |
 | Material / ActionBar | §4 Materials. ActionBar holds one primary and an optional `fit` secondary, gap 10, with the bottom safe area |
-| EmptyState | An optional 96 `accentSoft` circle with a 44 Lagoon icon, `title2`, `body` slate, then the primary action |
+| EmptyState | An optional moving `picture` (§11), `title2`, `body` slate, then the primary action |
 | Skeleton | Surface blocks, no shimmer, matching the real layout |
 | Camera chrome | 44 dark-material buttons, the 290 reticle (bracket corners radius 16), the 80 shutter. Left of the shutter, centred in its own column: **Photo tips** as a 44 round ⓘ button with a "Tips" footnote under it. The hint pill shows only when there's something to act on (a photo that didn't save, a frame that doesn't look like readable water, a location problem, in that order); the habits live in Photo tips, not over the camera. The framing hint waits until the problem has lasted 0.6 s and never disables the shutter. Hints overlay the bottom of the viewfinder, so showing one never moves the reticle |
 
@@ -316,7 +316,7 @@ SF Symbols: Home `house`/`house.fill`, Map `map`/`map.fill`, Capture `camera.fil
 
 1. A header row: the greeting ("Good morning") in `subhead` slate, then two IconButtons: **How Linaw works** (`help`) and **Settings** (`user`).
 2. One `display` question: "Which fish suit your water?" When offline, a chip under it: "Offline · checks still work".
-3. **The capture hero:** a radius-32 Lagoon card, 236 tall, with the water scene and a tilapia, "Check your water" in `title1` white, "Take a photo · about 2 minutes" in `subhead` `onBrandSecondary`, and a 60 lime shutter disc. The whole card is one button that starts an assessment; pressed, it scales to 0.98.
+3. **The capture hero:** a radius-32 Lagoon card, 236 tall, with the moving water scene and a swimming tilapia (§9), "Check your water" in `title1` white, "Take a photo · about 2 minutes" in `subhead` `onBrandSecondary`, and a 60 lime shutter disc. The whole card is one button that starts an assessment; pressed, it scales to 0.98.
 4. Until the first survey: **Your first check**, a card with the three numbered steps, then Photo tips (secondary, compact) and How Linaw works (plain). After that: **Latest checks**, the three newest surveys as rows with their best-match fish, and See all.
 5. **The five fish:** a sideways rail of fish cards (156 wide), each opening that fish's page.
 
@@ -379,7 +379,7 @@ Every screen in the core flow ships all of these. The assessment flow's copy her
 | Location not ready | Photo review | Warning banner "Still finding your location" + "Move away from trees and roofs. Your photo is kept." after 30 s; the search never stops on its own, so this banner has no button. Also "No location yet" (**Keep trying**) and "Turn on precise location to save" (Allow location, Open Settings) | — |
 | Analyzing | Assessment | "Checking water photo" + a skeleton matching Results | Cancel |
 | Rejected | Assessment | "Photo could not be used" + an error banner with the reason and its fix, e.g. "Too much glare on the water" + "Put the sun behind you, tilt the phone down, and retake the photo." Six reasons | **Retake photo** · Photo tips |
-| Save failed | Conditions | Error banner "Could not save survey" + "Could not save this assessment. Nothing was lost — try again." | **Save and score** |
+| Save failed | Conditions | Error banner "Couldn’t save survey" + "Couldn’t save this assessment. Nothing was lost — try again." | **Save and score** |
 | All unsuitable | Results | Warning banner "No suitable species" + "All five species scored 0 under these temperature and salinity readings."; no "Best match" | **Done** · New survey |
 | Saved | Results | "Assessment results", the record badge "Saved on this phone", the ranking | **Done** · New survey |
 | Restored, no photo | Survey detail | Surface placeholder "Photo not available — backups don't include photos" | — |
@@ -401,16 +401,22 @@ Frequency gate first:
 | Occasional | Map fan-out | Fanned pins fly out from their spot along their stems on a spring (380 ms, damping 0.72, 30 ms apart); they fold back in 180 ms. Fade only under Reduce Motion |
 | Once per launch | Launch hand-off | The mark's wave rolls and bobs, the fish glides, the wordmark rises in; then the mark swells and the overlay fades (`motion.launch`, §14). Still, fade only, under Reduce Motion |
 | Occasional | Sheets, banners, GPS lock, guide pages | Sheets: critically damped spring (damping 1.0, response 0.35 s); bounce (0.8, 0.3 s) only after a flick. Banners: fade + 8 pt rise, 200 ms, `bezier(0.23, 1, 0.32, 1)`. Guide pages: the new page fades in while sliding 32 pt from its side, 280 ms, same curve |
-| Ambient | A fish's page hero, the guide's first page | The fish swims (below) |
+| Ambient | A fish's page hero, the Home hero, the guide's first two pages, the camera primer, empty states | The picture plays its loop (below) |
 
-**The swim.** The tail sways ±7° around its joint while the body counter-rotates ±1.2°; one cycle is 2.08 s (four 520 ms quarters) on a sine curve, on the native driver. Only on a fish's page and the guide's first page, never in lists or anywhere data sits. Still under Reduce Motion.
+**The swim.** Each fish on its page is a Lottie (§11) with its own 8 s routine: tilapia loops the loop and dashes across and back; milkfish darts round in fast passes; catfish noses along the bottom, then sneezes bubbles; snakehead stalks a worm and lunges; carp gulps sinking crumbs, then spins.
+
+**The water.** `WaterScene animated` is a Lottie on a 7.3 s loop: the tilapia races in, stops to look at you, leaps past the sun with a splash and swims off, over rolling water. The leap stays clear of the hero's words at the default text size.
+
+**The phone** (`PhoneScene`, 7 s): it hunts over the water, locks onto a tilapia and takes the photo. **Empty states** (7 s) each have a small pond, a fish and the thing that's missing.
+
+Pictures move only in the places above, never in lists or anywhere data sits. They redraw at 30 fps, stop while another screen is in front, and are still under Reduce Motion.
 
 Rules:
 
 - Data the user is reading never moves for style. Score bars render at their final width. Results appear in their final state, with the record badge saying where the survey was saved. No staggered list entrance.
-- Animate only transform and opacity, on the native driver.
+- Animate only transform and opacity, on the native driver. Lotties are the exception: they redraw a Skia canvas.
 - App-triggered exits are faster than entrances (about 150 ms). A user-driven exit keeps the finger's velocity.
-- Reduce Motion: spatial motion becomes a crossfade, press scale becomes opacity 0.85, the swim stops.
+- Reduce Motion: spatial motion becomes a crossfade, press scale becomes opacity 0.85, moving pictures hold a still frame.
 - Target 60 fps on a release build on an entry-level Transsion-class Android phone (C7).
 
 Gestures (unchanged from v0.3): respond on press; track 1:1 and hand off velocity; pick the detent from the projected end point; rubber-band past the top detent; stay interruptible; leave the way you came; hint toward the outcome.
@@ -437,9 +443,11 @@ Press haptics fire on release, never on press-in, so starting a scroll on a row 
 
 ## 11. Illustration
 
-- **Flat shapes only**, drawn in code with Skia: no gradients, glows, textures or photos. Illustration colours don't change with the theme (§2.6).
-- **Fish** are drawn on a 240 × 120 grid, head to the left, in layers: fins behind, then the tail (its own layer, so it can sway about `pivot`), the body, the skin clipped to the body, and the face. The art lives in `src/theme/species.ts`. SVG copies and a preview sheet are in `docs/brand/species/`; regenerate them with `node docs/brand/species/build-species.mjs`.
-- **Scenes:** `WaterScene` is sun, reeds, three wave bands, foam and an optional fish. `PhoneScene` is a phone held over water with the reticle and a lime shutter. Both sit on the brand surface.
+- **Chunky shapes with grainy gradients,** in still and moving pictures alike: one big white-ringed eye, a few broad markings, two or three strokes on a fin. No glows or photos, and no gradients or grain outside illustrations. References: `docs/brand/inspo/lottie-inspo`. Pictures don't change with the theme (§2.6). The launch mark and the app icon stay flat (§14).
+- **Fish** are drawn on a 240 × 120 grid. The art lives in `src/theme/species.ts`: lists draw it still, and the Lotties bend the same art, so rebuild both after a change. SVG copies and a preview sheet are in `docs/brand/species/`; regenerate them with `node docs/brand/species/build-species.mjs`.
+- **Lotties** are in `ISDA/src/assets/lottie`: the water, the phone, one for each fish and four for empty states. Build them with `node docs/brand/lottie/build-lottie.mjs`; the files open in LottieFiles Creator. `LottiePicture` plays them with Skia's own player, so there is no Lottie library, and lays the grain over them (the files hold smooth gradients). Keep them 30 fps and seamless, with no images, fonts or expressions. The fish rig is in `docs/brand/lottie/fish.mjs`.
+- **Scenes:** `WaterScene` is sun, water and a tilapia. `PhoneScene` is a phone over water with the reticle and a lime shutter. Both are Lotties and sit on the brand surface.
+- **Empty states** sit on the screen's own ground, 240 × 180 (70% of that on a short phone or with large text): `checks` (a camera over a tilapia: no assessments yet), `areas` (a pin on a map, a milkfish: no saved areas), `trouble` (a rain cloud over a catfish: something would not load) and `missing` (a magnifier hunting a snakehead: not found). Reuse one of these before drawing another.
 - **Where fish appear:** the Home hero (tilapia), the Home rail, Fish cards, a fish's page, the guide, and a FishTile at the start of every result and survey row.
 - A fish is identity, never data: the suitability is carried by the class glyph and words beside it.
 - Pictures are decorative and hidden from screen readers, except a fish's page hero ("Illustration of a Common Carp").
@@ -458,7 +466,7 @@ Press haptics fire on release, never on press-in, so starting a scroll on a row 
 | Spacing | On the 4-pt grid (no `space[4] + 2` nudges) ✔ |
 | Raw hex or rgba outside `src/theme/` | 0 ✔ |
 | Emoji in chrome | 0 ✔ |
-| Gradients | 0 ✔ |
+| Gradients outside illustrations | 0 ✔ |
 | Duplicate labels per intent | 0 ✔ |
 | Touch targets under 44 | 0 ✔ |
 

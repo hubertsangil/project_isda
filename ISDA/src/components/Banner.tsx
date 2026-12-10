@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { createStyles, withTap, inset, motion, radius, shape, space, touch, useAnnouncement, useTheme } from '../theme';
+import { createStyles, withTap, inset, motion, radius, shape, space, touch, useAnnouncement, useTextScale, useTheme } from '../theme';
 import { Text } from './Text';
 import { Icon } from './Icon';
 
@@ -15,11 +15,13 @@ interface Props {
 /**
  * Inline status banner. Warning: "Not saved yet" (persistent until saved).
  * Error: "Couldn't save. Nothing was lost." + Try again.
+ * At large text sizes the action sits under the words.
  * Enters with fade + 8 pt rise, 200 ms (fade only under Reduce Motion).
  */
 export function Banner({ tone, title, detail, action }: Props) {
   const s = useStyles();
   const { reduceMotion } = useTheme();
+  const { large } = useTextScale();
   const t = useRef(new Animated.Value(0)).current;
   const fg = tone === 'warning' ? 'warningFg' : 'errorFg';
   // VoiceOver hears the banner when it appears, not only when swiped onto.
@@ -48,29 +50,31 @@ export function Banner({ tone, title, detail, action }: Props) {
     >
       <Icon name={tone === 'warning' ? 'warning' : 'info'} size={22} color={fg} strokeWidth={2} />
       {/* Title and detail read as one sentence; the action stays its own button. */}
-      <View style={s.text} accessible>
-        <Text variant="headline" color={fg}>
-          {title}
-        </Text>
-        {detail ? (
-          <Text variant="body" color={fg}>
-            {detail}
+      <View style={large ? s.bodyLarge : s.body}>
+        <View style={[s.text, large ? null : s.fill]} accessible>
+          <Text variant="headline" color={fg}>
+            {title}
           </Text>
+          {detail ? (
+            <Text variant="body" color={fg}>
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+        {action ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            onPress={withTap(action.onPress)}
+            hitSlop={space[8]}
+            style={({ pressed }) => [s.action, pressed ? s.actionPressed : null]}
+          >
+            <Text variant="headline" color={fg}>
+              {action.label}
+            </Text>
+          </Pressable>
         ) : null}
       </View>
-      {action ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          onPress={withTap(action.onPress)}
-          hitSlop={space[8]}
-          style={({ pressed }) => [s.action, pressed ? s.actionPressed : null]}
-        >
-          <Text variant="headline" color={fg}>
-            {action.label}
-          </Text>
-        </Pressable>
-      ) : null}
     </Animated.View>
   );
 }
@@ -86,7 +90,10 @@ const useStyles = createStyles(t => ({
   },
   warning: { backgroundColor: t.colors.warningBg },
   error: { backgroundColor: t.colors.errorBg },
-  text: { flex: 1, gap: space[4] },
+  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: inset.tight },
+  bodyLarge: { flex: 1, alignItems: 'flex-start', gap: space[4] },
+  text: { gap: space[4] },
+  fill: { flex: 1 },
   action: { minHeight: touch.min, justifyContent: 'center', paddingHorizontal: space[4] },
   actionPressed: { opacity: 0.6 },
 }));

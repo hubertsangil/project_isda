@@ -185,6 +185,7 @@ const useStyles = createStyles(t => ({
     alignItems: 'center',
     gap: space[12],
     minHeight: touch.primary,
+    paddingVertical: space[4],
     paddingHorizontal: space[16],
   },
   centered: { justifyContent: 'center' },
