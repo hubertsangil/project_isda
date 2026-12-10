@@ -1,5 +1,6 @@
 import {
   checkFraming,
+  checkFramingFrame,
   framingRegion,
   framingRegionFromFramePoints,
   framingRules,
@@ -156,4 +157,66 @@ describe('framingRegionFromFramePoints', () => {
     expect(framingRegionFromFramePoints([{x: NaN, y: 0}, {x: 10, y: 10}], buffer)).toBeNull();
     expect(framingRegionFromFramePoints([], buffer)).toBeNull();
   });
+});
+
+test('reads the packed Android RGB plane even when the HardwareBuffer path fails', () => {
+  const rgb = frame([150, 150, 145], {width: 32, height: 32, padding: 16});
+  const plane = {
+    bytesPerRow: rgb.bytesPerRow,
+    getPixelBuffer: () => rgb.pixels.buffer as ArrayBuffer,
+  };
+  const getPixelBuffer = jest.fn(() => {
+    throw new Error('ArrayBuffer(HardwareBuffer) requires minSdk >= 26');
+  });
+  const verdict = checkFramingFrame(
+    {
+      width: rgb.width,
+      height: rgb.height,
+      pixelFormat: 'rgb-rgba-8-bit',
+      bytesPerRow: 0,
+      getPixelBuffer,
+      getPlanes: () => [plane],
+    },
+    {x: 0, y: 0, width: rgb.width, height: rgb.height},
+    framingRules('sunny'),
+    true,
+  );
+  expect(verdict).toBe('not_water');
+  expect(getPixelBuffer).not.toHaveBeenCalled();
+});
+
+test('reads an iOS BGRA frame in the right channel order without checking planes', () => {
+  const rgb = [40, 60, 80];
+  const buffer = frame(rgb, {order: 'bgra'});
+  const getPlanes = jest.fn(() => []);
+  const getPixelBuffer = jest.fn(() => buffer.pixels.buffer as ArrayBuffer);
+  expect(verdictOf([rgb[2], rgb[1], rgb[0]])).toBe('not_water');
+  expect(checkFramingFrame(
+    {...buffer, pixelFormat: 'rgb-bgra-8-bit', getPlanes, getPixelBuffer},
+    whole(buffer), sunny, false,
+  )).toBe('water');
+  expect(getPixelBuffer).toHaveBeenCalledTimes(1);
+  expect(getPlanes).not.toHaveBeenCalled();
+});
+
+test('skips non-RGB frames without reading their pixels', () => {
+  const buffer = frame([120, 90, 60]);
+  const getPlanes = jest.fn(() => []);
+  const getPixelBuffer = jest.fn(() => buffer.pixels.buffer as ArrayBuffer);
+  expect(checkFramingFrame(
+    {...buffer, pixelFormat: 'yuv-420-8-bit-full', getPlanes, getPixelBuffer},
+    whole(buffer), sunny, true,
+  )).toBeNull();
+  expect(getPlanes).not.toHaveBeenCalled();
+  expect(getPixelBuffer).not.toHaveBeenCalled();
+});
+
+test('reads the Android frame when no RGB plane is available', () => {
+  const buffer = frame([120, 90, 60], {padding: 16});
+  const getPixelBuffer = jest.fn(() => buffer.pixels.buffer as ArrayBuffer);
+  expect(checkFramingFrame(
+    {...buffer, pixelFormat: 'rgb-rgba-8-bit', getPlanes: () => [], getPixelBuffer},
+    whole(buffer), sunny, true,
+  )).toBe('water');
+  expect(getPixelBuffer).toHaveBeenCalledTimes(1);
 });

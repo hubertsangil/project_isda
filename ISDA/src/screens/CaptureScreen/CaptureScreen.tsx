@@ -73,7 +73,7 @@ import {
 import { type CaptureMetadata, type PreviewGeometry, type Rect } from '../../services/capture/captureMetadata';
 import type { Illumination } from '../../services/opticalAnalysis';
 import {
-  checkFraming,
+  checkFramingFrame,
   framingRegion,
   framingRegionFromFramePoints,
   framingRules,
@@ -379,6 +379,7 @@ function reticleCorners({ x, y, width, height }: NonNullable<PreviewGeometry['re
  * so the two don't compose.
  */
 const MAP_THROUGH_CAMERA = Platform.OS === 'android';
+const LOG_FRAMING_ERRORS = __DEV__;
 
 /**
  * One camera session and its own outputs: each mount (first open, every Retake)
@@ -439,6 +440,12 @@ function CapturePreview({
 
   // Same session rule as the other outputs: created per mount, never re-attached.
   const lastCheck = useMemo(() => createSynchronizable(0), []);
+  const reportedReadError = useRef(false);
+  const reportReadError = useCallback((message: string) => {
+    if (reportedReadError.current) return;
+    reportedReadError.current = true;
+    console.warn('Camera framing frame could not be read:', message);
+  }, []);
   const onFrame = useCallback(
     (frame: Frame) => {
       'worklet';
@@ -446,8 +453,6 @@ function CapturePreview({
         const now = Date.now();
         if (reticle === null || now - lastCheck.getDirty() < FRAMING_INTERVAL_MS) return;
         lastCheck.setBlocking(now);
-        const format = frame.pixelFormat;
-        if (format !== 'rgb-bgra-8-bit' && format !== 'rgb-rgba-8-bit') return;
         const size = { width: frame.width, height: frame.height };
         let region: Rect | null = null;
         if (MAP_THROUGH_CAMERA) {
@@ -461,25 +466,17 @@ function CapturePreview({
         // The square can't be placed in this frame: say nothing rather than judge other pixels.
         const verdict = region === null
           ? null
-          : checkFraming(
-              {
-                pixels: new Uint8Array(frame.getPixelBuffer()),
-                ...size,
-                bytesPerRow: frame.bytesPerRow,
-                order: format === 'rgb-bgra-8-bit' ? 'bgra' : 'rgba',
-              },
-              region,
-              LIVE_RULES,
-            );
+          : checkFramingFrame(frame, region, LIVE_RULES, MAP_THROUGH_CAMERA);
         scheduleOnRN(onVerdict, verdict);
-      } catch {
+      } catch (error) {
+        if (LOG_FRAMING_ERRORS) scheduleOnRN(reportReadError, String(error));
         // Advisory only: a frame we can't read gives no hint, and clears an old one.
         scheduleOnRN(onVerdict, null);
       } finally {
         frame.dispose();
       }
     },
-    [lastCheck, preview, reticle, cameraCorners, previewStream, onVerdict],
+    [lastCheck, preview, reticle, cameraCorners, previewStream, onVerdict, reportReadError],
   );
   // Created on every mount so the hooks stay in order, but attached only `withFrames`.
   const frameOutput = useFrameOutput({

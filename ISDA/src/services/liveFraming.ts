@@ -1,3 +1,4 @@
+import type {Frame} from 'react-native-vision-camera';
 import type {Rect, Size} from './capture/captureMetadata';
 import {
   acceptedTileHue,
@@ -173,4 +174,35 @@ export function checkFraming(
     if (!Number.isNaN(hue)) return 'water';
   }
   return 'not_water';
+}
+
+type FramePixels = Pick<Frame, 'bytesPerRow' | 'getPixelBuffer'>;
+type FramingFrame = Pick<Frame, 'width' | 'height' | 'pixelFormat'> & FramePixels & {
+  getPlanes(): readonly FramePixels[];
+};
+
+export function checkFramingFrame(
+  frame: FramingFrame,
+  region: Rect,
+  rules: FramingRules,
+  android: boolean,
+): FramingVerdict | null {
+  'worklet';
+  const format = frame.pixelFormat;
+  if (format !== 'rgb-bgra-8-bit' && format !== 'rgb-rgba-8-bit') return null;
+  // VisionCamera 5.2.5 exposes one CPU plane for packed Android RGB even
+  // though getPlanes() does not promise a plane for non-planar frames.
+  // Reading that plane avoids Nitro's HardwareBuffer path (minSdk 26).
+  const pixelSource = (android ? frame.getPlanes()[0] : undefined) ?? frame;
+  return checkFraming(
+    {
+      pixels: new Uint8Array(pixelSource.getPixelBuffer()),
+      width: frame.width,
+      height: frame.height,
+      bytesPerRow: pixelSource.bytesPerRow,
+      order: format === 'rgb-bgra-8-bit' ? 'bgra' : 'rgba',
+    },
+    region,
+    rules,
+  );
 }
