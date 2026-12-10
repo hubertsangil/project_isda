@@ -1,13 +1,21 @@
 /**
  * Type ramp — Linaw design system §3.
- * Inter set like SF Pro; system font is the accepted swap until Inter is bundled
- * (see .claude/skills/linaw-design-system/references/react-native.md).
+ * Linaw Rounded: Google Sans Flex with rounded stroke ends, bundled in 400, 400
+ * italic, 500, 600 and 700 (docs/brand/fonts). Another weight or italic needs a new cut.
  * letterSpacing is in points: em × size.
  */
 import type { TextStyle } from 'react-native';
 
-/** Set once Inter is linked. undefined = system font (SF Pro on iOS). */
-export const fontFamily: string | undefined = undefined;
+/** The iOS family name, and the name MainApplication.kt registers on Android. */
+export const fontFamily = 'Linaw Rounded';
+
+/** React Navigation's fonts: native header titles, back buttons and the iOS tab bar. */
+export const navigationFonts = {
+  regular: { fontFamily, fontWeight: '400' },
+  medium: { fontFamily, fontWeight: '500' },
+  bold: { fontFamily, fontWeight: '600' },
+  heavy: { fontFamily, fontWeight: '700' },
+} as const;
 
 const track = (em: number, size: number) => Math.round(em * size * 100) / 100;
 

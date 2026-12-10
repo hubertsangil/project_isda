@@ -142,7 +142,7 @@ These don't change with the theme, so a picture reads the same in light and dark
 
 ## 3. Typography (`src/theme/typography.ts`)
 
-Inter (variable, optical size), set like SF Pro. Until Inter is bundled, the app uses the system font (SF Pro on iOS, Roboto on Android): the ramp is the same. The ramp is one step larger than iOS text styles, for outdoor reading (C1).
+**Linaw Rounded** on both platforms: Google Sans Flex (SIL OFL) with its stroke ends fully rounded, bundled in 400, 400 italic, 500, 600 and 700 (`docs/brand/fonts`). Its figures are proportional by default, so tabular numerals must be asked for. System alerts, action sheets and map labels keep their own fonts, and the logo stays outlined Inter. The ramp is one step larger than iOS text styles, for outdoor reading (C1).
 
 | Variant | Size / leading | Weight, tracking | Use |
 | --- | --- | --- | --- |
