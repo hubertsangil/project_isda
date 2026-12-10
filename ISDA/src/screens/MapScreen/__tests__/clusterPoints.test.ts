@@ -88,6 +88,44 @@ test('surveys at the very same spot are a same-spot stack; distinct ponds are no
   expect(sameSpot([PONDS[0]])).toBe(false);
 });
 
+test('a mixed stack splits only as far as it can, leaving the same-spot surveys stacked', () => {
+  // Two at one spot, the others about 430 m east and west.
+  const mixed = [at('e', 121.004, 14, 4), at('t1', 121, 14, 3), at('t2', 121, 14, 2), at('w', 120.996, 14, 1)];
+  const [cluster] = clusterPoints(mixed, 10);
+  expect(cluster.members).toHaveLength(4);
+  expect(sameSpot(cluster.members)).toBe(false);
+
+  // The twins don't push the zoom to the maximum: the nearest separable pair sets it.
+  const z = clusterZoom(cluster, 10);
+  expect(z).toBeCloseTo(separationZoom(mixed[0], mixed[1]) + 0.25);
+  expect(z).toBeLessThan(MIN_PIN_ZOOM);
+
+  const split = clusterPoints(mixed, z);
+  expect(split.map(c => c.key)).toEqual(['e', 't1|t2', 'w']);
+  expect(sameSpot(split[1].members)).toBe(true);
+});
+
+test('a stack whose surveys all share a spot stays whole and fans, jitter included', () => {
+  // About a metre apart: GPS jitter, still overlapping at the closest zoom.
+  const spot = [at('1', 121, 14, 3), at('2', 121, 14, 2), at('3', 121.00001, 14, 1)];
+  const [cluster, ...rest] = clusterPoints(spot, MAX_ZOOM);
+  expect(rest).toHaveLength(0);
+  expect(sameSpot(cluster.members)).toBe(true);
+});
+
+test('in a chain of near neighbours, every stack either splits on a tap or fans', () => {
+  // Neighbours about 4 m apart overlap at the closest zoom; the ends (8 m) don't.
+  const chain = (minutes: number[]) => minutes.map((m, i) => at(`${i}`, 121 + i * 0.00004, 14, m));
+  // Newest in the middle: it holds both ends even at the closest zoom, so it fans.
+  const [held] = clusterPoints(chain([1, 3, 2]), 10);
+  expect(clusterPoints(held.members, MAX_ZOOM)).toHaveLength(1);
+  expect(sameSpot(held.members)).toBe(true);
+  // Newest at one end: the far end breaks away.
+  const [splits] = clusterPoints(chain([3, 2, 1]), 10);
+  expect(sameSpot(splits.members)).toBe(false);
+  expect(clusterPoints(splits.members, clusterZoom(splits, 10)).map(c => c.key)).toEqual(['0|1', '2']);
+});
+
 test('fanned pins never overlap each other', () => {
   for (const count of [2, 3, 6, 7, 15]) {
     const offsets = fanOffsets(count);

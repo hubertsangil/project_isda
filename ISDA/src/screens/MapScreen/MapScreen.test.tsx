@@ -229,6 +229,56 @@ test('surveys at the very same spot fan out around it, and fold back on a map ta
   expect(markersOf(tree)).toHaveLength(1);
 });
 
+test('a stack where only some share a spot zooms in, leaving those as a smaller stack that fans', async () => {
+  const spot = { latitude: 14, longitude: 121 };
+  const mixed = [
+    point(1, spot),
+    point(2, spot),
+    point(3, { latitude: 14, longitude: 121.004 }),
+    point(4, { latitude: 14, longitude: 120.996 }),
+  ];
+  const tree = await render(mapScreen({ loadPoints: async () => mixed }));
+  const ids = () => markersOf(tree).map(m => m.props.id).sort();
+  const hints = () => markersOf(tree).map(m => m.findAll(n => n.props.accessibilityHint)[0].props.accessibilityHint);
+  expect(ids()).toEqual(['s-1|s-2|s-3|s-4']);
+  expect(hints()).toEqual(['Zooms in to separate them']);
+
+  await ReactTestRenderer.act(async () => markersOf(tree)[0].props.onPress());
+  const { zoom } = camera.flyTo.mock.calls[0][0];
+  expect(zoom).toBeLessThan(motion.map.minPinZoom);
+  await zoomTo(tree, zoom);
+  await ReactTestRenderer.act(() => new Promise(r => setTimeout(r, motion.map.pin + 50)));
+  expect(markersOf(tree).filter(m => m.props.offset)).toHaveLength(0);
+  expect(ids()).toEqual(['s-1|s-2', 's-3', 's-4']);
+
+  // The smaller stack fans on its own tap; each survey is drawn once.
+  const twins = markersOf(tree).find(m => m.props.id === 's-1|s-2')!;
+  expect(twins.findAll(n => n.props.accessibilityHint === 'Spreads them out')).not.toHaveLength(0);
+  await ReactTestRenderer.act(async () => twins.props.onPress());
+  await zoomTo(tree, motion.map.minPinZoom);
+  await ReactTestRenderer.act(() => new Promise(r => setTimeout(r, motion.map.pin + 50)));
+  expect(markersOf(tree).filter(m => m.props.offset).map(m => m.props.id).sort()).toEqual(['s-1', 's-2']);
+  expect(ids()).toEqual(['s-1', 's-2', 's-3', 's-4']);
+});
+
+test('a fanned survey is never also drawn in a stack that forms closer in', async () => {
+  // At zoom 10 survey 1 reaches its neighbour (2) but not the twins (3, 4) about
+  // 30 m further on; closer in, 2 leaves it and would stack with the twins.
+  const at = (n: number, longitude: number) =>
+    point(n, { latitude: 14, longitude, capturedAt: `2026-12-01T0${9 - n}:00:00.000Z` });
+  const surveys = [at(1, 121), at(2, 121.0465), at(3, 121.0468), at(4, 121.0468)];
+  expect(clusterPoints(surveys, 16).map(c => c.key)).toEqual(['s-1', 's-2|s-3|s-4']);
+
+  const tree = await render(mapScreen({ loadPoints: async () => surveys }));
+  const ids = () => markersOf(tree).map(m => m.props.id).sort();
+  await zoomTo(tree, 10);
+  expect(ids()).toEqual(['s-1|s-2', 's-3|s-4']);
+  await ReactTestRenderer.act(async () => markersOf(tree).find(m => m.props.id === 's-3|s-4')!.props.onPress());
+  await zoomTo(tree, motion.map.minPinZoom);
+  await ReactTestRenderer.act(() => new Promise(r => setTimeout(r, motion.map.pin + 50)));
+  expect(ids()).toEqual(['s-1', 's-2', 's-3', 's-4']);
+});
+
 test('plots each survey as a photo pin whose tip sits on its coordinates, labelled in words', async () => {
   const tree = await render(mapScreen());
   await zoomTo(tree, 18);
