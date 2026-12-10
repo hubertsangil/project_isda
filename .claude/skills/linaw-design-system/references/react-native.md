@@ -16,7 +16,7 @@
 | Fish and brand pictures | Vector or Lottie | Still fish are Skia shapes drawn from data on the 240 × 120 grid. Everything that moves is a Lottie built by `docs/brand/lottie` and played by Skia's Skottie, with grain from a small shader; no Lottie library, so no native rebuild | `src/theme/species.ts`, `FishIllustration.tsx`, `BrandArt.tsx`, `LottiePicture.tsx`, `src/assets/lottie` |
 | Blur materials | `expo-blur` BlurView | **94% fills**: `bar` paper, `float` white (or `card` in dark), and the dark material. Solid under Reduce Transparency | `src/components/Material.tsx` |
 | Haptics | `expo-haptics` | `react-native-haptic-feedback` 3.0, behind the wrapper | `src/theme/haptics.ts`, `src/theme/nativeHaptics.ts` |
-| Font | Inter, variable | **System font** (SF Pro on iOS, which the spec accepts; Roboto on Android) | `fontFamily` in `src/theme/typography.ts` |
+| Font | Linaw Rounded | Static cuts, built by `docs/brand/fonts/build-fonts.py`. iOS: `ios/ISDA/Fonts` and `UIAppFonts`. Android: `res/font/linaw_rounded.xml`, registered in `MainApplication.kt`. `fontWeight` picks the cut on both | `fontFamily` and `navigationFonts` in `src/theme/typography.ts` |
 | Reduce Motion / Transparency | — | `AccessibilityInfo` listeners | `src/theme/accessibility.ts` |
 | Shadows | `boxShadow` | RN `boxShadow` style (new architecture) | `elevation` in `layout.ts` |
 | Continuous corners | `borderCurve: 'continuous'` | The same (iOS only, ignored on Android) | `shape.continuous` |
@@ -36,7 +36,7 @@
 
 Each upgrade is a one-file change, because components only reach these through the wrapper.
 
-- **Inter:** add the Inter font files under `ISDA/assets/fonts/`, link them with `npx react-native-asset`, then set `fontFamily` in `typography.ts`. Android static fonts need per-weight family names (`Inter-SemiBold`…), so map the weight to a family there.
+- **Another weight or italic:** add it to `CUTS` in `docs/brand/fonts/build-fonts.py` and rebuild, then add it to `linaw_rounded.xml`, `UIAppFonts` and the Xcode project. It needs a native rebuild.
 - **Blur:** install `@react-native-community/blur` (bare RN), then render `BlurView blurType="chromeMaterial"` (iOS) inside `Material` when Reduce Transparency is off. Android keeps the 94% fill.
 - **Haptics (done):** `react-native-haptic-feedback` is installed. `installNativeHaptics()` in `nativeHaptics.ts` registers it once from `index.js`: selection → `selection`, light → `impactLight`, success, warning and error → the `notification*` types. It follows the phone's own touch-feedback setting and never falls back to the plain vibrator. Tests don't load it, so the wrapper stays silent there unless a test installs a spy with `setHapticsImpl()`.
 - **Reanimated (installed):** presses, scene changes, entrances and capture feedback run on it. Banner, page, swim and the Sheet still use core `Animated`; move them when you next touch them. Use Reanimated's own `Easing` in worklets (`EASE_OUT` from `components/PressableScale`), not React Native's.

@@ -88,7 +88,7 @@ The Forel-Ule water-colour scale (`forelUleScale`, FU 1–21) is data too: swatc
 
 ## 5. Typography (`typography.ts`)
 
-Inter (variable), set like SF Pro; the system font until Inter is bundled. One step larger than iOS text styles.
+Linaw Rounded (Google Sans Flex with rounded stroke ends), bundled in 400, 400 italic, 500, 600 and 700. One step larger than iOS text styles.
 
 | Variant | Size | Line | Weight | Tracking (em) | RN pt | Use |
 | --- | --- | --- | --- | --- | --- | --- |

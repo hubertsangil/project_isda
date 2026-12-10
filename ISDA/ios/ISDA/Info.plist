@@ -51,6 +51,14 @@
 	<string>Linaw saves where each water photo was taken, so results match the right pond.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>LinawRounded-Regular.ttf</string>
+		<string>LinawRounded-Italic.ttf</string>
+		<string>LinawRounded-Medium.ttf</string>
+		<string>LinawRounded-SemiBold.ttf</string>
+		<string>LinawRounded-Bold.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
