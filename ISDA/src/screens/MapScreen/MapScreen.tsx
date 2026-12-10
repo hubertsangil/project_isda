@@ -5,7 +5,8 @@
  * species and the class glyph. Pins that would overlap at the current zoom
  * cluster into a photo stack with the number of surveys. Tapping a pin or a
  * stack zooms in just far enough that no pins overlap (a pin then opens its
- * preview sheet); surveys at the very same spot fan out around it instead.
+ * preview sheet); a stack of surveys all at the very same spot fans out around
+ * it instead.
  *
  * The area pill at the top frames All surveys or a saved area (the default one
  * when the Map opens), pins a default, and starts New area: frame the map and
@@ -157,7 +158,11 @@ export function MapScreen({
 
   const list = useMemo(() => (points.status === 'ready' ? points.points : []), [points]);
   const visible = useMemo(() => filterPoints(list, filters), [list, filters]);
-  const clusters = useMemo(() => clusterPoints(visible, zoom), [visible, zoom]);
+  // Fanned surveys draw as their spread-out pins, so they never also cluster.
+  const clusters = useMemo(
+    () => clusterPoints(fanned ? visible.filter(p => !fanned.members.some(m => m.id === p.id)) : visible, zoom),
+    [visible, zoom, fanned],
+  );
 
   /** Put the fan away at once (the camera is about to move, or the pins changed). */
   const closeFan = useCallback(() => {
@@ -340,9 +345,9 @@ export function MapScreen({
   };
 
   /**
-   * A stack: zoom in just past the level where its pins stand apart. Pins at
-   * the very same spot never separate, so the map comes in close and fans
-   * them out around the spot instead.
+   * A stack: zoom in just past the level where its pins stand apart, leaving
+   * any taken at one spot as a smaller stack. When the whole stack is at one
+   * spot, the map comes in close and fans it out around the spot instead.
    */
   const openCluster = (cluster: Cluster) => {
     if (opening.current) clearTimeout(opening.current);
@@ -451,11 +456,10 @@ export function MapScreen({
     if (current) areas.remove(current.id).catch(error => console.warn('Map: could not cancel a download', error));
   };
 
-  // The selected pin draws last, so it sits over its neighbours; a fanned
-  // stack draws as its spread-out pins instead.
-  const shownClusters = clusters
-    .filter(c => !(fanned && c.key === fanned.key))
-    .sort((a, b) => Number(a.members[0].id === selected) - Number(b.members[0].id === selected));
+  // The selected pin draws last, so it sits over its neighbours.
+  const shownClusters = [...clusters].sort(
+    (a, b) => Number(a.members[0].id === selected) - Number(b.members[0].id === selected),
+  );
   const offsets = fanned ? fanOffsets(fanned.members.length) : [];
 
   const pinMarker = (point: SurveyMapPoint) => (

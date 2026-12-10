@@ -3,8 +3,9 @@
  *
  * Pins overlap when their tips are closer than `pin.separation` on screen.
  * At a given zoom, overlapping pins merge into one cluster (a photo stack).
- * Tapping a pin or a cluster zooms in just far enough that no pins overlap;
- * pins at the very same spot never separate, so the Map fans them out.
+ * Tapping a pin or a cluster zooms in just far enough that no pins overlap.
+ * Pins at the very same spot never separate: a cluster of only those fans out,
+ * and in a mixed cluster they stay behind as a smaller stack of their own.
  *
  * Projection is Web Mercator in MapLibre's 512-pixel world, so a distance at
  * zoom z is the distance at zoom 0 times 2^z.
@@ -52,18 +53,30 @@ export function separationZoom(a: LngLat, b: LngLat): number {
   return d === 0 ? Infinity : Math.log2(SEPARATION_PX / d);
 }
 
-/** The zoom from which every member stands alone. */
+/**
+ * The zoom from which every member that can stand alone does. Pairs that
+ * overlap even at MAX_ZOOM don't count, since zooming can't help them: from
+ * here on the members cluster as they do at MAX_ZOOM. -Infinity when no pair
+ * can separate.
+ */
 export function expansionZoom(members: readonly LngLat[]): number {
   let zoom = -Infinity;
   for (let i = 0; i < members.length; i++) {
-    for (let j = i + 1; j < members.length; j++) zoom = Math.max(zoom, separationZoom(members[i], members[j]));
+    for (let j = i + 1; j < members.length; j++) {
+      const z = separationZoom(members[i], members[j]);
+      if (z <= MAX_ZOOM) zoom = Math.max(zoom, z);
+    }
   }
   return zoom;
 }
 
-/** Pins that can't be told apart even at the closest zoom: they fan out instead. */
+/**
+ * A whole cluster that stays one stack even at the closest zoom: it fans out
+ * instead. Measured from the first (newest) member, as clusterPoints does, so
+ * a stack left at MAX_ZOOM always fans.
+ */
 export function sameSpot(members: readonly LngLat[]): boolean {
-  return members.length > 1 && expansionZoom(members) > MAX_ZOOM;
+  return members.length > 1 && members.slice(1).every(m => separationZoom(members[0], m) > MAX_ZOOM);
 }
 
 /**
@@ -81,7 +94,7 @@ export function pinZoom(point: SurveyMapPoint, others: readonly SurveyMapPoint[]
   return Math.min(zoom, MAX_ZOOM);
 }
 
-/** Where tapping a cluster flies: just past the zoom that splits it. */
+/** Where tapping a cluster flies: just past the zoom that splits it as far as it can split. */
 export function clusterZoom(cluster: Cluster, currentZoom: number): number {
   return Math.min(Math.max(currentZoom, expansionZoom(cluster.members) + 0.25), MAX_ZOOM);
 }

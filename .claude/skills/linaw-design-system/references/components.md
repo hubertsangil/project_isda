@@ -220,7 +220,7 @@ New icons go on the 24 grid with stroke 1.8 and round joins. No emoji in chrome,
 The Map's cluster (09 · Map): pins that would overlap at this zoom. `<PhotoStack photos count accessibilityLabel accessibilityHint? onAccessibilityTap?>` inside a MapLibre `Marker` with `anchor="bottom"`. Shares the frame, photo and tip with PhotoPin (`pinParts.tsx`), so a stack and a pin line up on the map.
 - Up to `pin.stackPhotos` (3) photos, newest in front; the two behind shift `pin.stackOffset` and tilt `pin.stackTilt` degrees either way.
 - The count sits in an ink (`primary`) disc with a card ring on the top corner, tabular, "99+" past 99. No glyph or fish: the label (`clusterLabel`) says the count and the classes in words.
-- Tapping zooms in until every pin in it stands alone (`clusterZoom`); pins at the same spot fan out instead (`fanOffsets`).
+- Tapping zooms in until every pin that can stand alone does (`clusterZoom`), leaving any at one spot as a smaller stack. Only a stack whose pins all share a spot (`sameSpot`) fans out instead (`fanOffsets`).
 
 ## Map filter sheet
 `screens/MapScreen/MapFilterCard.tsx`. Always up, full width, from the bottom edge behind the tab bar (`TabBarSpacer` from `app/navigation/tabBar` pads its content above the bar), `float` material, `radius.hero` on top, `elevation.sheet`.
