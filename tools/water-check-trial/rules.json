@@ -1,0 +1,16 @@
+{
+  "tile_share_below": 0.05,
+  "android": {
+    "views": ["full", "square"],
+    "apple_filter": false,
+    "labels": {
+      "Food": 0.8, "Cuisine": 0.6, "Meal": 0.6, "Fast food": 0.6, "Bread": 0.6, "Cake": 0.6, "Cookie": 0.6,
+      "Coffee": 0.6, "Cup": 0.6, "Cutlery": 0.6, "Saucer": 0.6, "Tableware": 0.6,
+      "Desk": 0.6, "Chair": 0.6, "Couch": 0.6, "Room": 0.6, "Wall": 0.6, "Tile": 0.6,
+      "Computer": 0.6, "Television": 0.6, "Mobile phone": 0.6, "Musical instrument": 0.6,
+      "Person": 0.6, "Hand": 0.6, "Nail": 0.6, "Skin": 0.6, "Flesh": 0.6, "Foot": 0.6, "Mouth": 0.6,
+      "Textile": 0.6, "Wool": 0.6, "Knitting": 0.6, "Crochet": 0.6, "Needlework": 0.6
+    }
+  },
+  "ios": { "views": ["full", "square"], "apple_filter": true, "labels": {} }
+}

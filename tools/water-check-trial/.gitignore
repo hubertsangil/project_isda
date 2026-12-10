@@ -1,0 +1,9 @@
+# Photos can show people and places: keep them, and everything made from them, out of git.
+photos/*/*
+!photos/*/.gitkeep
+work/
+__pycache__/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
