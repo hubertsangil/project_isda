@@ -29,12 +29,10 @@
   part('5b', {
     build(S, L) {
       intro(S, L, 'SANGIL', 'Hubert San Gil', 'Front-end', ['Capture screen', 'Map'], 2);
-      const ph = phone(S, { x: PX, y: PY, in: L(0), views: [[0, 'camera'], [L(5) - 0.2, 'reviewLight', 'cut']] });
+      const ph = HH.recPhone(S, { x: PX, y: PY, in: L(0), map: [[L(2), 0], [L(4), 5.4], [L(5), 9.2], [S.p.t1 - 0.4, 12.7]] });
       idea(S, { in: L(2), out: L(3) - 0.1, title: 'Put the water in the frame', body: 'The frame decides what the app reads.', ic: 'frame' });
       idea(S, { in: L(3), out: L(4) - 0.1, title: 'No water in the frame?', body: 'A hint shows at once. Move the phone.', ic: 'warning', bg: '#FFF1D2', color: '#5C3D00' });
-      padd(ph, `<div style="padding:14px 20px;border-radius:18px;background:rgba(0,0,0,.55);color:#fff;font-size:20px;font-weight:600;line-height:1.3">Point the camera at water</div>`, { x: 40, y: 640, w: 310, in: L(3), out: L(4) - 0.1, kind: 'rise' });
       idea(S, { in: L(4), out: L(5) - 0.1, title: 'Wait for the GPS fix', body: '20 meters or better.', ic: 'locate', extra: `<div style="position:absolute;right:40px;bottom:30px"><span class="tag tag-lime" style="height:64px;font-size:32px">Location ready ±9 m</span></div>` });
-      padd(ph, `<div style="padding:10px 16px;border-radius:16px;background:rgba(0,0,0,.55);color:#fff;font-size:20px;font-weight:600">Location ready ±9 m</div>`, { x: 78, y: 62, in: L(4) + 0.5, out: L(5) - 0.2, kind: 'rise' });
       card(S, { x: 120, y: 330, w: 900, h: 330, in: L(5), pad: 34, html: `<div style="font-size:42px;font-weight:700;letter-spacing:-0.02em;margin-bottom:24px">Light correction</div><div style="display:flex;gap:14px;padding:10px;border-radius:30px;background:${K.fill}"><div style="flex:1;height:110px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;gap:16px;font-size:44px;font-weight:700;box-shadow:0 1px 3px rgba(15,30,28,.14)">${icon('sun', 46, K.ink, 2)} Sunny</div><div style="flex:1;height:110px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:44px;font-weight:500;color:${K.slate}">${icon('cloud', 46, K.slate, 2)} Overcast</div></div>` });
     },
   });

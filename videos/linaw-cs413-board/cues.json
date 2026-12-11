@@ -1,10 +1,10 @@
 {
  "sr": 48000,
- "duration": 440,
+ "duration": 461,
  "measured": false,
  "cues": [
   {
-   "t": 30,
+   "t": 32.75,
    "type": "whoosh",
    "gain": 0.8,
    "pitch": 0.9,
@@ -12,7 +12,7 @@
    "what": "L2 1 to 2: cover peaks"
   },
   {
-   "t": 30.75,
+   "t": 33.5,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -20,7 +20,7 @@
    "what": "L2 1 to 2: new scene lands"
   },
   {
-   "t": 80,
+   "t": 81.5,
    "type": "whoosh",
    "gain": 0.8,
    "pitch": 0.9,
@@ -28,7 +28,7 @@
    "what": "L3 2 to 3: cover peaks"
   },
   {
-   "t": 80.75,
+   "t": 82.25,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -36,7 +36,7 @@
    "what": "L3 2 to 3: new scene lands"
   },
   {
-   "t": 150,
+   "t": 156,
    "type": "whoosh",
    "gain": 0.8,
    "pitch": 0.9,
@@ -44,7 +44,7 @@
    "what": "L1 3 to 4: cover peaks"
   },
   {
-   "t": 150.75,
+   "t": 156.75,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -52,7 +52,7 @@
    "what": "L1 3 to 4: new scene lands"
   },
   {
-   "t": 195,
+   "t": 207.75,
    "type": "whoosh",
    "gain": 0.8,
    "pitch": 0.9,
@@ -60,7 +60,7 @@
    "what": "L2 4 to 5a: cover peaks"
   },
   {
-   "t": 195.75,
+   "t": 208.5,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -68,7 +68,7 @@
    "what": "L2 4 to 5a: new scene lands"
   },
   {
-   "t": 214.6,
+   "t": 228.6,
    "type": "click",
    "gain": 0.7,
    "pitch": 1,
@@ -76,7 +76,7 @@
    "what": "L5 5a to 5b: shutter press"
   },
   {
-   "t": 215,
+   "t": 229,
    "type": "whoosh",
    "gain": 0.65,
    "pitch": 1.05,
@@ -84,7 +84,7 @@
    "what": "L5 5a to 5b: cover peaks"
   },
   {
-   "t": 215.75,
+   "t": 229.75,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -92,7 +92,7 @@
    "what": "L5 5a to 5b: new scene lands"
   },
   {
-   "t": 240,
+   "t": 250,
    "type": "whoosh",
    "gain": 0.65,
    "pitch": 1.05,
@@ -100,7 +100,7 @@
    "what": "L4 5b to 5c: cover peaks"
   },
   {
-   "t": 240.75,
+   "t": 250.75,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -108,7 +108,7 @@
    "what": "L4 5b to 5c: new scene lands"
   },
   {
-   "t": 264.6,
+   "t": 271.85,
    "type": "click",
    "gain": 0.7,
    "pitch": 1,
@@ -116,7 +116,7 @@
    "what": "L5 5c to 5d: shutter press"
   },
   {
-   "t": 265,
+   "t": 272.25,
    "type": "whoosh",
    "gain": 0.65,
    "pitch": 1.05,
@@ -124,7 +124,7 @@
    "what": "L5 5c to 5d: cover peaks"
   },
   {
-   "t": 265.75,
+   "t": 273,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -132,7 +132,7 @@
    "what": "L5 5c to 5d: new scene lands"
   },
   {
-   "t": 295,
+   "t": 305.25,
    "type": "whoosh",
    "gain": 0.8,
    "pitch": 0.9,
@@ -140,7 +140,7 @@
    "what": "L3 5d to 5e: cover peaks"
   },
   {
-   "t": 295.75,
+   "t": 306,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -148,7 +148,7 @@
    "what": "L3 5d to 5e: new scene lands"
   },
   {
-   "t": 311.5,
+   "t": 320.25,
    "type": "thump",
    "gain": 0.55,
    "pitch": 1.4,
@@ -156,7 +156,7 @@
    "what": "L6 5e to 5f: pin lands"
   },
   {
-   "t": 312,
+   "t": 320.75,
    "type": "whoosh",
    "gain": 0.65,
    "pitch": 1.05,
@@ -164,7 +164,7 @@
    "what": "L6 5e to 5f: cover peaks"
   },
   {
-   "t": 312.75,
+   "t": 321.5,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -172,7 +172,7 @@
    "what": "L6 5e to 5f: new scene lands"
   },
   {
-   "t": 330,
+   "t": 333.25,
    "type": "whoosh",
    "gain": 0.8,
    "pitch": 0.9,
@@ -180,7 +180,7 @@
    "what": "L1 5f to 5g: cover peaks"
   },
   {
-   "t": 330.75,
+   "t": 334,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -188,7 +188,7 @@
    "what": "L1 5f to 5g: new scene lands"
   },
   {
-   "t": 345,
+   "t": 350,
    "type": "whoosh",
    "gain": 0.8,
    "pitch": 0.9,
@@ -196,7 +196,7 @@
    "what": "L2 5g to 6: cover peaks"
   },
   {
-   "t": 345.75,
+   "t": 350.75,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -204,7 +204,7 @@
    "what": "L2 5g to 6: new scene lands"
   },
   {
-   "t": 379.5,
+   "t": 386.75,
    "type": "pop",
    "gain": 0.6,
    "pitch": 1.1,
@@ -212,7 +212,7 @@
    "what": "L7 6 to 7a: fish hops"
   },
   {
-   "t": 380,
+   "t": 387.25,
    "type": "whoosh",
    "gain": 0.65,
    "pitch": 1.05,
@@ -220,7 +220,7 @@
    "what": "L7 6 to 7a: cover peaks"
   },
   {
-   "t": 380.75,
+   "t": 388,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -228,7 +228,7 @@
    "what": "L7 6 to 7a: new scene lands"
   },
   {
-   "t": 397,
+   "t": 408,
    "type": "pop",
    "gain": 0.6,
    "pitch": 1.1,
@@ -236,7 +236,7 @@
    "what": "L7 7a to 7b: fish hops"
   },
   {
-   "t": 397.5,
+   "t": 408.5,
    "type": "whoosh",
    "gain": 0.65,
    "pitch": 1.05,
@@ -244,7 +244,7 @@
    "what": "L7 7a to 7b: cover peaks"
   },
   {
-   "t": 398.25,
+   "t": 409.25,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -252,7 +252,7 @@
    "what": "L7 7a to 7b: new scene lands"
   },
   {
-   "t": 411,
+   "t": 426.5,
    "type": "pop",
    "gain": 0.6,
    "pitch": 1.1,
@@ -260,7 +260,7 @@
    "what": "L7 7b to 7c: fish hops"
   },
   {
-   "t": 411.5,
+   "t": 427,
    "type": "whoosh",
    "gain": 0.65,
    "pitch": 1.05,
@@ -268,7 +268,7 @@
    "what": "L7 7b to 7c: cover peaks"
   },
   {
-   "t": 412.25,
+   "t": 427.75,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,
@@ -276,7 +276,7 @@
    "what": "L7 7b to 7c: new scene lands"
   },
   {
-   "t": 430,
+   "t": 449.75,
    "type": "whoosh",
    "gain": 0.65,
    "pitch": 1.05,
@@ -284,7 +284,7 @@
    "what": "L8 7c to 8: cover peaks"
   },
   {
-   "t": 430.5,
+   "t": 450.25,
    "type": "thump",
    "gain": 0.8,
    "pitch": 1,
@@ -292,7 +292,7 @@
    "what": "L8 7c to 8: end card lands"
   },
   {
-   "t": 430.75,
+   "t": 450.5,
    "type": "pop",
    "gain": 0.55,
    "pitch": 1,

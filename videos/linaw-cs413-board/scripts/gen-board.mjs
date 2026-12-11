@@ -6,8 +6,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), PROJ = path.resolve(HERE, '..'), ROOT = path.resolve(PROJ, '../..');
-const { PARTS: SCRIPT, TOTAL } = await import(pathToFileURL(path.join(ROOT, 'video/work/script.mjs')).href);
-const { shotT } = await import(pathToFileURL(path.join(HERE, 'shot-times.mjs')).href);
+const { TL, shotT } = await import(pathToFileURL(path.join(HERE, 'shot-times.mjs')).href);
+const TOTAL = TL.total;
+const SCRIPT = TL.parts.map((p) => ({ ...p, lines: p.lines.map((l) => ({ ...l, speaker: l.who, words: l.text.split(/\s+/).length })) }));
 const SH = await import(pathToFileURL(path.join(PROJ, 'board/shots.mjs')).href);
 const DIR = 'storyboard_7min', OUT = path.join(ROOT, 'docs', DIR);
 const FR = path.join(OUT, 'frames'), CL = path.join(OUT, 'clips');
@@ -35,7 +36,7 @@ if (py.status) throw new Error('frame conversion failed');
 fs.rmSync(path.join(PROJ, 'review/_conv.json'));
 
 // clips: H.264 copies (already yuv420p) with faststart
-const TR = SH.TRANSITIONS, LOT = SH.LOTTIES;
+const TR = TL.TR, LOT = SH.LOTTIES;
 const clipFiles = fs.readdirSync(path.join(PROJ, 'renders/transitions')).filter((f) => f.endsWith('.mp4')).sort();
 const clips = TR.map((x, i) => {
   const src = clipFiles[i] && path.join(PROJ, 'renders/transitions', clipFiles[i]);
@@ -139,7 +140,7 @@ footer{color:var(--sl);font-size:14px}
 <li>No crossfades. Scene changes are a Lottie cover or a hard cut on a half-beat.</li>
 <li>Lime only marks capture, progress and the forward button.</li></ul></div>
 <div class="card"><h3>Face-cams</h3><ul>
-<li>The face-cam boxes are placeholders until the team records its takes.</li>
+<li>The face-cams are the team's recorded takes, one per part.</li>
 <li>The trio opens and closes the video. Each presenter gets a card on their own parts.</li>
 <li>Lists and demo steps give the frame to the phone and the graphics.</li></ul></div>
 </div>
@@ -147,7 +148,7 @@ footer{color:var(--sl);font-size:14px}
 </div></div>
 <nav class="scroll" aria-label="Parts">${nav}<button id="mode" type="button" aria-pressed="false">Script only</button></nav>
 <div class="band" style="padding-top:0"><div class="wrap">${parts}
-<footer><p style="margin-top:40px">Sentence times are spread by word count. When the takes are recorded, their transcripts set the real times and the scenes follow them. Scores on screen come from the app's scoring rules for the script's reading (29 °C, 0 ppt). Built by videos/linaw-cs413-board/scripts/gen-board.mjs.</p></footer>
+<footer><p style="margin-top:40px">Times come from the recorded takes: each sentence starts where it is spoken in the take. The face-cams are the real footage; the capture screen in part 5b is the screen recording from testing at a pond. Scores on screen come from the app's scoring rules for the script's reading (29 °C, 0 ppt). Built by videos/linaw-cs413-board/scripts/gen-board.mjs.</p></footer>
 </div></div>
 <script>{const b=document.getElementById('mode');b.addEventListener('click',()=>{const on=document.body.classList.toggle('script');b.setAttribute('aria-pressed',on);b.textContent=on?'Show frames':'Script only'});}</script>
 </body></html>`;

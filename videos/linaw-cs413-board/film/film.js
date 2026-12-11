@@ -52,5 +52,7 @@
 
   C.start();
   const ready = window.READY;
-  window.READY = load().then(() => ready).then(() => { window.seek(0); return true; });
+  const paintNow = window.seek;
+  window.seek = async (t) => { await HH.ensure(Math.max(0, t)); paintNow(t); };
+  window.READY = load().then(() => ready).then(() => window.seek(0)).then(() => true);
 })();

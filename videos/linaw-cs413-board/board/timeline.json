@@ -1,0 +1,1001 @@
+{
+ "total": 460.75,
+ "parts": [
+  {
+   "key": "1",
+   "title": "Opening",
+   "t0": 0,
+   "t1": 32.75,
+   "take": {
+    "id": "1",
+    "who": "SANGIL",
+    "frames": 783,
+    "dur": 32.59
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "ALL",
+     "text": "Good day.",
+     "t0": 0,
+     "t1": 1.69
+    },
+    {
+     "who": "SAN GIL",
+     "text": "We are Busque, Cuasay, and San Gil, from CS 413.",
+     "t0": 1.69,
+     "t1": 5.71
+    },
+    {
+     "who": "SAN GIL",
+     "text": "This is our final project, Linaw.",
+     "t0": 5.71,
+     "t1": 8.33
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Linaw is a mobile app for Android and iOS.",
+     "t0": 8.33,
+     "t1": 11.21
+    },
+    {
+     "who": "SAN GIL",
+     "text": "It examines a photo of a water surface.",
+     "t0": 11.21,
+     "t1": 14.17
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Then it tells you which fish species can live in that water.",
+     "t0": 14.17,
+     "t1": 19.45
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Our documentation uses the old name, Project ISDA.",
+     "t0": 19.45,
+     "t1": 22.83
+    },
+    {
+     "who": "SAN GIL",
+     "text": "We changed the name because the app does not identify fish from photos.",
+     "t0": 22.83,
+     "t1": 27.53
+    },
+    {
+     "who": "SAN GIL",
+     "text": "\"Linaw\" means clarity in Filipino.",
+     "t0": 27.53,
+     "t1": 32.75
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "title": "Problem, objectives, and scope",
+   "t0": 32.75,
+   "t1": 81.5,
+   "take": {
+    "id": "2",
+    "who": "SANGIL",
+    "frames": 1167,
+    "dur": 48.59
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "SAN GIL",
+     "text": "If a fishpond operator stocks the wrong fish species, the fish can grow slowly or die.",
+     "t0": 32.75,
+     "t1": 38.56
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Each species can live only in a specific range of temperature and salinity.",
+     "t0": 38.56,
+     "t1": 42.6
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Most small growers cannot buy water test equipment.",
+     "t0": 42.6,
+     "t1": 45.74
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Linaw has three objectives.",
+     "t0": 45.74,
+     "t1": 47.52
+    },
+    {
+     "who": "SAN GIL",
+     "text": "First, it calculates the water color on the 21-step Forel-Ule scale from one photo.",
+     "t0": 47.52,
+     "t1": 51.56
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Second, it calculates a Habitat Suitability Index, or HSI, for five Philippine fish species.",
+     "t0": 51.56,
+     "t1": 57.98
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Third, it shows each survey on a map, and it exports the surveys as GeoJSON for QGIS and ArcGIS.",
+     "t0": 57.98,
+     "t1": 66.04
+    },
+    {
+     "who": "SAN GIL",
+     "text": "The users are fishpond operators, LGU fisheries officers, and fisheries students.",
+     "t0": 66.04,
+     "t1": 70.24
+    },
+    {
+     "who": "SAN GIL",
+     "text": "All analysis occurs on the phone, without a network connection.",
+     "t0": 70.24,
+     "t1": 75.04
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Linaw does not measure dissolved oxygen, pH, or chemical contaminants.",
+     "t0": 75.04,
+     "t1": 81.5
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "title": "System architecture",
+   "t0": 81.5,
+   "t1": 156,
+   "take": {
+    "id": "3",
+    "who": "BUSQUE",
+    "frames": 1787,
+    "dur": 74.41
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "BUSQUE",
+     "text": "I am Eon Busque, the full-stack developer.",
+     "t0": 81.5,
+     "t1": 84.13
+    },
+    {
+     "who": "BUSQUE",
+     "text": "I wrote the HSI engine, the local database, and the GeoJSON export.",
+     "t0": 84.13,
+     "t1": 89.09
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Linaw uses a layered Model-View-Controller architecture with an offline-first repository pattern.",
+     "t0": 89.09,
+     "t1": 93.53
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The View layer is the React Native screens.",
+     "t0": 93.53,
+     "t1": 97.85
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The Controller layer is a set of TypeScript services, for example the assessment flow service.",
+     "t0": 97.85,
+     "t1": 103.79
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The Model layer is an SQLite database on the phone.",
+     "t0": 103.79,
+     "t1": 107.79
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Only the repository functions access it, with parameterized SQL.",
+     "t0": 107.79,
+     "t1": 112.43
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Supabase is the cloud part.",
+     "t0": 112.43,
+     "t1": 116.09
+    },
+    {
+     "who": "BUSQUE",
+     "text": "We use it only for sign-in, species profile updates, and optional backup.",
+     "t0": 116.09,
+     "t1": 120.51
+    },
+    {
+     "who": "BUSQUE",
+     "text": "In one assessment, the camera and location services give the photo and the GPS position.",
+     "t0": 120.51,
+     "t1": 127.95
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The optical service calculates the water color.",
+     "t0": 127.95,
+     "t1": 130.85
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The HSI engine scores the five species.",
+     "t0": 130.85,
+     "t1": 134.65
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Then one SQLite transaction saves the survey and its five recommendations.",
+     "t0": 134.65,
+     "t1": 139.33
+    },
+    {
+     "who": "BUSQUE",
+     "text": "If one write fails, the app saves nothing.",
+     "t0": 139.33,
+     "t1": 143.55
+    },
+    {
+     "who": "BUSQUE",
+     "text": "We selected this design because many fishponds have a weak mobile signal.",
+     "t0": 143.55,
+     "t1": 148.89
+    },
+    {
+     "who": "BUSQUE",
+     "text": "All necessary data is on the phone.",
+     "t0": 148.89,
+     "t1": 152.55
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Because of this, the app operates offline.",
+     "t0": 152.55,
+     "t1": 156
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "title": "Reused and custom components",
+   "t0": 156,
+   "t1": 207.75,
+   "take": {
+    "id": "4",
+    "who": "BUSQUE",
+    "frames": 1238,
+    "dur": 51.54
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "BUSQUE",
+     "text": "We reused five main components.",
+     "t0": 156,
+     "t1": 159.59
+    },
+    {
+     "who": "BUSQUE",
+     "text": "React Native gives us one code base for Android and iOS.",
+     "t0": 159.59,
+     "t1": 164.37
+    },
+    {
+     "who": "BUSQUE",
+     "text": "op-sqlite is a fast database that operates offline.",
+     "t0": 164.37,
+     "t1": 168.13
+    },
+    {
+     "who": "BUSQUE",
+     "text": "MapLibre, with OpenFreeMap tiles, shows the map and keeps areas for offline use, at no cost.",
+     "t0": 168.13,
+     "t1": 173.81
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The Supabase client controls sign-in, because secure authentication is a high risk to write ourselves.",
+     "t0": 173.81,
+     "t1": 180.01
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Vision Camera and Skia take the photo and read its pixels.",
+     "t0": 180.01,
+     "t1": 184.85
+    },
+    {
+     "who": "BUSQUE",
+     "text": "We wrote the optical analysis, the HSI engine, the GeoJSON serializer, the assessment flow, and the capture screen.",
+     "t0": 184.85,
+     "t1": 193.75
+    },
+    {
+     "who": "BUSQUE",
+     "text": "No library does these tasks for Philippine fish.",
+     "t0": 193.75,
+     "t1": 197.19
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Each reused library is behind a thin service.",
+     "t0": 197.19,
+     "t1": 201.77
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Because of this, we can test or replace each library alone.",
+     "t0": 201.77,
+     "t1": 207.75
+    }
+   ]
+  },
+  {
+   "key": "5a",
+   "title": "Sign-in and offline session",
+   "t0": 207.75,
+   "t1": 229,
+   "take": {
+    "id": "5a",
+    "who": "CUASAY",
+    "frames": 509,
+    "dur": 21.18
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "CUASAY",
+     "text": "I am Genesis Cuasay, the back-end developer.",
+     "t0": 207.75,
+     "t1": 210.47
+    },
+    {
+     "who": "CUASAY",
+     "text": "I wrote the authentication, the optical analysis, the species profiles, and the backup.",
+     "t0": 210.47,
+     "t1": 216.55
+    },
+    {
+     "who": "CUASAY",
+     "text": "The app keeps the Supabase session in the Keychain or the Keystore.",
+     "t0": 216.55,
+     "t1": 219.33
+    },
+    {
+     "who": "CUASAY",
+     "text": "Now I turn on airplane mode, and I open the app again.",
+     "t0": 219.33,
+     "t1": 223.77
+    },
+    {
+     "who": "CUASAY",
+     "text": "The user stays signed in.",
+     "t0": 223.77,
+     "t1": 229
+    }
+   ]
+  },
+  {
+   "key": "5b",
+   "title": "Geotagged photo capture",
+   "t0": 229,
+   "t1": 250,
+   "take": {
+    "id": "5b",
+    "who": "SANGIL",
+    "frames": 501,
+    "dur": 20.83
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "SAN GIL",
+     "text": "I am Hubert San Gil, the front-end and UI/UX developer.",
+     "t0": 229,
+     "t1": 232.69
+    },
+    {
+     "who": "SAN GIL",
+     "text": "I wrote the capture screen and the map.",
+     "t0": 232.69,
+     "t1": 235.05
+    },
+    {
+     "who": "SAN GIL",
+     "text": "The user puts the water in the frame.",
+     "t0": 235.05,
+     "t1": 237.27
+    },
+    {
+     "who": "SAN GIL",
+     "text": "If the frame does not show water, a hint shows immediately.",
+     "t0": 237.27,
+     "t1": 240.67
+    },
+    {
+     "who": "SAN GIL",
+     "text": "The app waits for a GPS fix of 20 meters or better.",
+     "t0": 240.67,
+     "t1": 244.55
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Then the user selects \"Sunny\" or \"Overcast\" for the light correction.",
+     "t0": 244.55,
+     "t1": 250
+    }
+   ]
+  },
+  {
+   "key": "5c",
+   "title": "Optical analysis",
+   "t0": 250,
+   "t1": 272.25,
+   "take": {
+    "id": "5c",
+    "who": "CUASAY",
+    "frames": 530,
+    "dur": 22.06
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "CUASAY",
+     "text": "The optical service reads only the area inside the frame, and it removes the glare pixels.",
+     "t0": 250,
+     "t1": 255.89
+    },
+    {
+     "who": "CUASAY",
+     "text": "The WACODI method gives the hue angle.",
+     "t0": 255.89,
+     "t1": 258.07
+    },
+    {
+     "who": "CUASAY",
+     "text": "The hue angle gives a Forel-Ule class from 1 to 21.",
+     "t0": 258.07,
+     "t1": 262.47
+    },
+    {
+     "who": "CUASAY",
+     "text": "This photo has too much glare.",
+     "t0": 262.47,
+     "t1": 264.43
+    },
+    {
+     "who": "CUASAY",
+     "text": "The app stops, asks for a new photo, and saves no data.",
+     "t0": 264.43,
+     "t1": 272.25
+    }
+   ]
+  },
+  {
+   "key": "5d",
+   "title": "Conditions and HSI results",
+   "t0": 272.25,
+   "t1": 305.25,
+   "take": {
+    "id": "5d",
+    "who": "BUSQUE",
+    "frames": 792,
+    "dur": 32.96
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "BUSQUE",
+     "text": "The user enters the temperature and salinity.",
+     "t0": 272.25,
+     "t1": 278.26
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The app records if each value is measured or assumed.",
+     "t0": 278.26,
+     "t1": 282.96
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The HSI is the square root of the temperature index times the salinity index.",
+     "t0": 282.96,
+     "t1": 288.12
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The engine puts each species in one of four classes, from highly suitable to unsuitable.",
+     "t0": 288.12,
+     "t1": 296.46
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Equal scores show as equal.",
+     "t0": 296.46,
+     "t1": 298.32
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The Forel-Ule class does not change the score.",
+     "t0": 298.32,
+     "t1": 302.8
+    },
+    {
+     "who": "BUSQUE",
+     "text": "No published source connects water color to these five species.",
+     "t0": 302.8,
+     "t1": 305.25
+    }
+   ]
+  },
+  {
+   "key": "5e",
+   "title": "Survey history and GeoJSON export",
+   "t0": 305.25,
+   "t1": 320.75,
+   "take": {
+    "id": "5e",
+    "who": "BUSQUE",
+    "frames": 370,
+    "dur": 15.38
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "BUSQUE",
+     "text": "The survey is now in History.",
+     "t0": 305.25,
+     "t1": 308.46
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The user can add notes to it or delete it.",
+     "t0": 308.46,
+     "t1": 311.36
+    },
+    {
+     "who": "BUSQUE",
+     "text": "I export three surveys as GeoJSON, and I open the file in QGIS.",
+     "t0": 311.36,
+     "t1": 316.86
+    },
+    {
+     "who": "BUSQUE",
+     "text": "The points show at the correct locations.",
+     "t0": 316.86,
+     "t1": 320.75
+    }
+   ]
+  },
+  {
+   "key": "5f",
+   "title": "GIS habitat map",
+   "t0": 320.75,
+   "t1": 333.25,
+   "take": {
+    "id": "5f",
+    "who": "SANGIL",
+    "frames": 298,
+    "dur": 12.41
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "SAN GIL",
+     "text": "The Map shows each survey as a pin, with the top species and the photo.",
+     "t0": 320.75,
+     "t1": 326.2
+    },
+    {
+     "who": "SAN GIL",
+     "text": "The user downloads a map area before field work.",
+     "t0": 326.2,
+     "t1": 329.42
+    },
+    {
+     "who": "SAN GIL",
+     "text": "In airplane mode, the map still shows.",
+     "t0": 329.42,
+     "t1": 333.25
+    }
+   ]
+  },
+  {
+   "key": "5g",
+   "title": "Species library and backup",
+   "t0": 333.25,
+   "t1": 350,
+   "take": {
+    "id": "5g",
+    "who": "CUASAY",
+    "frames": 397,
+    "dur": 16.52
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "CUASAY",
+     "text": "The Fish tab shows the curves that the HSI engine uses.",
+     "t0": 333.25,
+     "t1": 337.92
+    },
+    {
+     "who": "CUASAY",
+     "text": "Administrators update them in Supabase.",
+     "t0": 337.92,
+     "t1": 340.96
+    },
+    {
+     "who": "CUASAY",
+     "text": "Backup is off until the user turns it on, and the photos stay on the phone.",
+     "t0": 340.96,
+     "t1": 350
+    }
+   ]
+  },
+  {
+   "key": "6",
+   "title": "Quality assurance and security",
+   "t0": 350,
+   "t1": 387.25,
+   "take": {
+    "id": "6",
+    "who": "CUASAY",
+    "frames": 889,
+    "dur": 37.01
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "CUASAY",
+     "text": "We test the logic with Jest: 556 tests in 51 test files.",
+     "t0": 350,
+     "t1": 356.3
+    },
+    {
+     "who": "CUASAY",
+     "text": "We also compare our optical code with a Python reference version of WACODI.",
+     "t0": 356.3,
+     "t1": 359.82
+    },
+    {
+     "who": "CUASAY",
+     "text": "GitHub Actions runs the type check, the lint, and all tests on each pull request.",
+     "t0": 359.82,
+     "t1": 365.04
+    },
+    {
+     "who": "CUASAY",
+     "text": "We tested the app with 200 surveys.",
+     "t0": 365.04,
+     "t1": 368.9
+    },
+    {
+     "who": "CUASAY",
+     "text": "If the disk becomes full during a save, the whole transaction rolls back.",
+     "t0": 368.9,
+     "t1": 373.68
+    },
+    {
+     "who": "CUASAY",
+     "text": "On the server, Row Level Security allows each user to read only their own backups.",
+     "t0": 373.68,
+     "t1": 378.4
+    },
+    {
+     "who": "CUASAY",
+     "text": "Our traceability matrix connects each requirement to its test cases.",
+     "t0": 378.4,
+     "t1": 387.25
+    }
+   ]
+  },
+  {
+   "key": "7a",
+   "title": "Technical decisions",
+   "t0": 387.25,
+   "t1": 408.5,
+   "take": {
+    "id": "7a",
+    "who": "CUASAY",
+    "frames": 506,
+    "dur": 21.07
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "CUASAY",
+     "text": "Our documentation planned to fork a Forel-Ule module.",
+     "t0": 387.25,
+     "t1": 391.68
+    },
+    {
+     "who": "CUASAY",
+     "text": "All usable code was under the GPL-3.0 license.",
+     "t0": 391.68,
+     "t1": 394.1
+    },
+    {
+     "who": "CUASAY",
+     "text": "Because of this, we wrote our own code from the published equations.",
+     "t0": 394.1,
+     "t1": 397.84
+    },
+    {
+     "who": "CUASAY",
+     "text": "We also removed turbidity.",
+     "t0": 397.84,
+     "t1": 399.82
+    },
+    {
+     "who": "CUASAY",
+     "text": "No published method calculates it from one phone photo without a grey card.",
+     "t0": 399.82,
+     "t1": 408.5
+    }
+   ]
+  },
+  {
+   "key": "7b",
+   "title": "Challenges",
+   "t0": 408.5,
+   "t1": 427,
+   "take": {
+    "id": "7b",
+    "who": "SANGIL",
+    "frames": 438,
+    "dur": 18.26
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "SAN GIL",
+     "text": "On Android, the GPS search sometimes did not stop.",
+     "t0": 408.5,
+     "t1": 413.52
+    },
+    {
+     "who": "SAN GIL",
+     "text": "On iOS, the Retake button closed the app.",
+     "t0": 413.52,
+     "t1": 416.52
+    },
+    {
+     "who": "SAN GIL",
+     "text": "We repaired both problems.",
+     "t0": 416.52,
+     "t1": 418.6
+    },
+    {
+     "who": "SAN GIL",
+     "text": "The OpenStreetMap tile server does not allow offline downloads.",
+     "t0": 418.6,
+     "t1": 422.64
+    },
+    {
+     "who": "SAN GIL",
+     "text": "Because of this, we changed to OpenFreeMap.",
+     "t0": 422.64,
+     "t1": 427
+    }
+   ]
+  },
+  {
+   "key": "7c",
+   "title": "Limitations and improvements",
+   "t0": 427,
+   "t1": 449.75,
+   "take": {
+    "id": "7c",
+    "who": "BUSQUE",
+    "frames": 542,
+    "dur": 22.55
+   },
+   "thanks": null,
+   "lines": [
+    {
+     "who": "BUSQUE",
+     "text": "The HSI uses only two values.",
+     "t0": 427,
+     "t1": 430.88
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Because of this, many species can have equal scores in fresh water.",
+     "t0": 430.88,
+     "t1": 435.76
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Some smooth green or brown surfaces can look like water.",
+     "t0": 435.76,
+     "t1": 440.46
+    },
+    {
+     "who": "BUSQUE",
+     "text": "Next, we will do field tests at real fishponds.",
+     "t0": 440.46,
+     "t1": 443.6
+    },
+    {
+     "who": "BUSQUE",
+     "text": "We will also add a grey-card turbidity mode and more species.",
+     "t0": 443.6,
+     "t1": 449.75
+    }
+   ]
+  },
+  {
+   "key": "8",
+   "title": "Closing",
+   "t0": 449.75,
+   "t1": 460.75,
+   "take": {
+    "id": "8",
+    "who": "SANGIL",
+    "frames": 254,
+    "dur": 10.59
+   },
+   "thanks": [
+    {
+     "id": "8bu",
+     "who": "BUSQUE",
+     "off": 8.49,
+     "frames": 69,
+     "dur": 2.84,
+     "end": 10.840000000000002
+    },
+    {
+     "id": "8sg",
+     "who": "SANGIL",
+     "off": 8.2,
+     "frames": 118,
+     "dur": 4.86,
+     "end": 10.76
+    },
+    {
+     "id": "8cu",
+     "who": "CUASAY",
+     "off": 8.52,
+     "frames": 172,
+     "dur": 7.15,
+     "end": 10.68
+    }
+   ],
+   "lines": [
+    {
+     "who": "SAN GIL",
+     "text": "Linaw gives fishpond operators a low-cost tool that operates offline.",
+     "t0": 449.75,
+     "t1": 454.62
+    },
+    {
+     "who": "SAN GIL",
+     "text": "It also gives LGUs a map record for their plans.",
+     "t0": 454.62,
+     "t1": 458.63
+    },
+    {
+     "who": "ALL",
+     "text": "Thank you.",
+     "t0": 458.63,
+     "t1": 460.75
+    }
+   ]
+  }
+ ],
+ "TR": [
+  {
+   "t": 32.75,
+   "id": "L2",
+   "from": "1",
+   "to": "2",
+   "why": "The title scene hands over to water: the pond rises."
+  },
+  {
+   "t": 81.5,
+   "id": "L3",
+   "from": "2",
+   "to": "3",
+   "why": "\"All analysis occurs on the phone\" leads into the architecture inside it."
+  },
+  {
+   "t": 156,
+   "id": "L1",
+   "from": "3",
+   "to": "4",
+   "why": "The custom tiles in scene 4 have fish under them; they swim in first."
+  },
+  {
+   "t": 207.75,
+   "id": "L2",
+   "from": "4",
+   "to": "5a",
+   "why": "The demo starts: a wave wash into the live demo."
+  },
+  {
+   "t": 229,
+   "id": "L5",
+   "from": "5a",
+   "to": "5b",
+   "why": "Capture starts: the lime shutter ripple (lime stays on capture)."
+  },
+  {
+   "t": 250,
+   "id": "L4",
+   "from": "5b",
+   "to": "5c",
+   "why": "Optical analysis reads colour: the 21 Forel-Ule bars sweep."
+  },
+  {
+   "t": 272.25,
+   "id": "L5",
+   "from": "5c",
+   "to": "5d",
+   "why": "A new sub-part: the lime ripple opens it."
+  },
+  {
+   "t": 305.25,
+   "id": "L3",
+   "from": "5d",
+   "to": "5e",
+   "why": "The result is saved: dive from the results into History."
+  },
+  {
+   "t": 320.75,
+   "id": "L6",
+   "from": "5e",
+   "to": "5f",
+   "why": "GeoJSON points become the Map tab: the pin drops."
+  },
+  {
+   "t": 333.25,
+   "id": "L1",
+   "from": "5f",
+   "to": "5g",
+   "why": "The Fish tab: the species swim in."
+  },
+  {
+   "t": 350,
+   "id": "L2",
+   "from": "5g",
+   "to": "6",
+   "why": "The phone leaves; a wave washes in the terminal and test results."
+  },
+  {
+   "t": 387.25,
+   "id": "L7",
+   "from": "6",
+   "to": "7a",
+   "why": "The face-cam parts start: Cuasay (olive #566A26 card edge)."
+  },
+  {
+   "t": 408.5,
+   "id": "L7",
+   "from": "7a",
+   "to": "7b",
+   "why": "San Gil takes over: the hop runs the other way (Lagoon #00548F card edge)."
+  },
+  {
+   "t": 427,
+   "id": "L7",
+   "from": "7b",
+   "to": "7c",
+   "why": "Busque takes over: the hop runs back (forest #2E5650 card edge)."
+  },
+  {
+   "t": 449.75,
+   "id": "L8",
+   "from": "7c",
+   "to": "8",
+   "why": "The mark rolls into the closing end card."
+  }
+ ]
+}

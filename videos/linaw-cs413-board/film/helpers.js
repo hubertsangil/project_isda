@@ -68,16 +68,51 @@
   const wellIcon = (ic, o = {}) => `<div style="width:${o.size || 84}px;height:${o.size || 84}px;border-radius:50%;background:${o.bg || '#E3EEF7'};display:flex;align-items:center;justify-content:center;flex:none">${icon(ic, (o.size || 84) * 0.5, o.color || COLOR.lagoon, 2)}</div>`;
 
   // ------------------------------------------------------------------ face-cams (placeholders until the takes exist)
+  // frames of the recorded takes: assets/fc/<id>/00001.jpg at 24 fps. seek() awaits HH.ensure(t) so every frame is decoded before it paints.
+  const FRAMES = new Map(), LIVE = [];
+  const frameUrl = (id, i) => `../assets/fc/${id}/${String(i).padStart(5, '0')}.jpg`;
+  /** Which take frame does this face-cam show at time t? null = no footage (placeholder). */
+  function takeFrame(S, who, t) {
+    const P = S.p;
+    if (P.thanks && t >= P.lines[2].t0 - 0.4) { const k = P.thanks.find((x) => x.who === who); if (k) return { id: k.id, i: Math.max(1, Math.min(k.frames, Math.floor((t - P.t0 - k.off) * 24) + 1)) }; }
+    if (P.take.who === who) return { id: P.take.id, i: Math.max(1, Math.min(P.take.frames, Math.floor((t - P.t0) * 24) + 1)) };
+    return null;
+  }
+  const visible = (o, t, P) => t >= (o.in ?? P.t0) - 0.05 && t <= (o.out ?? P.t1) + 0.05;
+  async function ensure(t) {
+    const want = [];
+    for (const e of LIVE) { const { S, o } = e; if (t < S.p.t0 - 0.5 || t > S.p.t1 + 0.5 || !visible(o, t, S.p)) continue; const f = takeFrame(S, o.who, t); if (f) want.push(f); }
+    if (S_REC.active && t >= S_REC.t0 - 0.5 && t <= S_REC.t1 + 0.5) want.push(...S_REC.need(t));
+    await Promise.all(want.map(({ id, i, url }) => {
+      const u = url || frameUrl(id, i);
+      if (FRAMES.has(u)) return 0;
+      return new Promise((ok) => { const im = new Image(); im.onload = () => { FRAMES.set(u, im); ok(); }; im.onerror = () => { console.warn('missing frame ' + u); FRAMES.set(u, null); ok(); }; im.src = u; });
+    }));
+    if (FRAMES.size > 600) for (const k of [...FRAMES.keys()].slice(0, FRAMES.size - 300)) FRAMES.delete(k);
+  }
+  const S_REC = { active: false, t0: 0, t1: 0, need: () => [] };
+  function drawCover(ctx, im, w, h) {
+    const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+    ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
   function fcam(S, o) {
     const [name, role, c1, c0] = SPK[o.who], w = o.w || 360, h = o.h || (o.round ? w : 440);
     const talk = [0, 1, 2, 3].map((i) => `<i data-bar="${i}" style="display:block;width:6px;height:18px;border-radius:3px;background:${COLOR.ink}"></i>`).join('');
-    const html = `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${o.round ? '50%' : '36px'};overflow:hidden;background:linear-gradient(160deg,${c0},${c1});display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(15,30,28,.06),0 16px 40px rgba(15,30,28,.18)">
-<div style="width:46%;color:rgba(255,255,255,.5)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8.4" r="4.3"/><path d="M3.4 21.4c.9-4.8 4.5-7.4 8.6-7.4s7.7 2.6 8.6 7.4z"/></svg></div>
-<div style="position:absolute;left:0;right:0;bottom:${o.round ? 14 : 18}px;text-align:center;font-size:24px;font-weight:600;color:rgba(255,255,255,.7)">face-cam</div></div>
+    const html = `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${o.round ? '50%' : '36px'};overflow:hidden;background:linear-gradient(160deg,${c0},${c1});box-shadow:0 2px 4px rgba(15,30,28,.06),0 16px 40px rgba(15,30,28,.18)">
+<canvas data-cam width="${w}" height="${h}" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px"></canvas></div>
 <div style="position:absolute;left:${o.round ? '50%' : '16px'};${o.round ? 'transform:translateX(-50%);' : ''}top:${h + 14}px;height:52px;padding:0 20px;border-radius:999px;background:#fff;color:${COLOR.ink};display:flex;align-items:center;gap:14px;font-size:28px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(15,30,28,.16)">${name}${o.role === false ? '' : `<span style="font-weight:500;color:${COLOR.slate}">${o.role || role}</span>`}<span style="display:flex;gap:4px;align-items:center;height:22px">${talk}</span></div>`;
     const e = add(S, html, { kind: 'grow', s0: 0.6, sp: 'default', ...o, w, h });
-    const bars = [...e.querySelectorAll('[data-bar]')];
-    S.fx.push((t) => bars.forEach((bar, i) => { const on = (o.in ?? 0) <= t && (o.out == null || t < o.out); put(bar, { sy: on ? 0.45 + 0.55 * Math.abs(Math.sin(t * 9 + i * 1.7)) : 0.3 }); }));
+    const bars = [...e.querySelectorAll('[data-bar]')], ctx = e.querySelector('[data-cam]').getContext('2d');
+    LIVE.push({ S, o });
+    S.fx.push((t) => {
+      const on = (o.in ?? 0) <= t && (o.out == null || t < o.out);
+      bars.forEach((bar, i) => put(bar, { sy: on ? 0.45 + 0.55 * Math.abs(Math.sin(t * 9 + i * 1.7)) : 0.3 }));
+      if (!visible(o, t, S.p)) return;
+      const f = takeFrame(S, o.who, t), im = f && FRAMES.get(frameUrl(f.id, f.i));
+      ctx.clearRect(0, 0, w, h);
+      if (im) drawCover(ctx, im, w, h);
+    });
     return e;
   }
 
@@ -111,6 +146,21 @@
     });
     for (const it of ph.items) anim(t, it);
   }
+  /** A phone that plays the screen recording (assets/rec, 24 fps). o.map = [[scene seconds, recording seconds], ...] piecewise linear. */
+  const recUrl = (r) => `../assets/rec/${String(Math.max(1, Math.min(312, Math.floor(r * 24) + 1))).padStart(4, '0')}.jpg`;
+  function recPhone(S, o) {
+    const e = el('div', { class: 'abs', style: `left:${o.x}px;top:${o.y}px;width:455px;height:955px;transform-origin:0 0` }, S.root,
+      '<div class="ph-s" style="transform-origin:0 0"><div class="scr"><canvas width="780" height="1688" style="width:390px;height:844px;display:block"></canvas></div></div>');
+    reg(e, { o: 0 });
+    const ctx = e.querySelector('canvas').getContext('2d'), scr = e.querySelector('.scr');
+    const ph = { e, o, views: [], scr, items: [] };
+    S.phones.push(ph);
+    const r = (t) => { const m = o.map; if (t <= m[0][0]) return m[0][1]; for (let i = 1; i < m.length; i++) if (t <= m[i][0]) return lerp(m[i - 1][1], m[i][1], (t - m[i - 1][0]) / (m[i][0] - m[i - 1][0])); return m[m.length - 1][1]; };
+    S_REC.active = true; S_REC.t0 = S.p.t0; S_REC.t1 = S.p.t1;
+    S_REC.need = (t) => [{ url: recUrl(r(t)) }];
+    S.fx.push((t) => { const im = FRAMES.get(recUrl(r(t))); if (im) ctx.drawImage(im, 0, 0, 780, 1688); });
+    return ph;
+  }
   /** Things that live inside the phone's screen, in the screen's own 390 x 844 space. */
   const padd = (ph, html, o = {}) => add({ items: ph.items, root: ph.scr }, html, { ...o, parent: ph.scr, list: ph.items });
   const tap = (ph, x, y, sec) => padd(ph, `<div style="width:90px;height:90px;border-radius:50%;border:5px solid ${COLOR.lagoon};background:rgba(0,84,143,.18)"></div>`, { x: x - 45, y: y - 45, in: sec, out: sec + 0.5, kind: 'grow', s0: 0.3 });
@@ -130,5 +180,5 @@
   }
 
   const mark = (pfx) => U.markHtml.replace(/mk-/g, pfx + '-');
-  window.HH = { mark, U, B, PART, Ls, Le, COLOR, SPK, icon, fish, glyph, part, add, anim, T, sub, tag, card, rowHtml, wellIcon, fcam, phone, padd, tap, bubblesBG };
+  window.HH = { ensure, S_REC, FRAMES, drawCover, mark, U, B, PART, Ls, Le, COLOR, SPK, icon, fish, glyph, part, add, anim, T, sub, tag, card, rowHtml, wellIcon, fcam, phone, padd, tap, bubblesBG, recPhone };
 })();

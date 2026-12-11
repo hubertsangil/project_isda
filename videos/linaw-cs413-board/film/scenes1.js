@@ -10,7 +10,7 @@
     bg: K.brand, dark: true,
     build(S, L) {
       T(S, 'Good day.', { x: 120, y: 110, size: 150, in: 0.3, out: L(1) - 0.1, color: '#fff' });
-      ['SANGIL', 'BUSQUE', 'CUASAY'].forEach((who, i) => fcam(S, { who, x: 220 + i * 520, y: 400, w: 440, h: 380, in: 0.5 + i * 0.12, out: L(2) - 0.15 }));
+      fcam(S, { who: 'SANGIL', x: 640, y: 340, w: 640, h: 470, in: 0.4, out: L(2) - 0.15 });
       T(S, 'CS 413 final project', { x: 120, y: 110, size: 110, in: L(1), out: L(2) - 0.1, color: '#fff' });
       // the logo builds
       add(S, HH.mark('m1'), { x: 120, y: 150, w: 380, h: 380, in: L(2), out: L(6) - 0.1, kind: 'grow', s0: 0.5, css: 'filter:drop-shadow(0 16px 30px rgba(10,30,60,.35))' });

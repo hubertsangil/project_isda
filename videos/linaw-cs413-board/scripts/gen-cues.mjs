@@ -4,7 +4,8 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-const { TRANSITIONS } = await import(pathToFileURL(path.resolve('board/shots.mjs')).href);
+const TL = JSON.parse(fs.readFileSync('board/timeline.json', 'utf8'));
+const TRANSITIONS = TL.TR;
 const cues = [];
 const add = (t, type, gain, pan, what, pitch = 1) => cues.push({ t: +t.toFixed(3), type, gain, pitch, pan, what });
 for (const x of TRANSITIONS) {
@@ -19,5 +20,5 @@ for (const x of TRANSITIONS) {
   add(t + 0.75, 'pop', 0.55, 0, `${tag}: new scene lands`);
 }
 cues.sort((a, b) => a.t - b.t);
-fs.writeFileSync('cues.json', JSON.stringify({ sr: 48000, duration: 440, measured: false, cues }, null, 1));
+fs.writeFileSync('cues.json', JSON.stringify({ sr: 48000, duration: Math.ceil(TL.total), measured: false, cues }, null, 1));
 console.log(cues.length, 'cues');

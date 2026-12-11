@@ -12,7 +12,8 @@ const S = await import(pathToFileURL(path.join(ROOT, 'video/work/script.mjs')).h
 const SH = await import(pathToFileURL(path.join(PROJ, 'board/shots.mjs')).href);
 const TRI = JSON.parse(fs.readFileSync(path.join(PROJ, 'assets/lottie/transitions.json'), 'utf8'));
 const STAMP = { '5a': 'Demonstration', '5d': 'Conditions and results' };
-const TR = SH.TRANSITIONS.map(x => ({ t: x.t, id: x.id, from: x.from, to: x.to, file: TRI.files[x.id === 'L7' ? ({ '7a': 'L7a', '7b': 'L7b', '7c': 'L7c' })[x.to] : x.id], stamp: x.id === 'L9' ? STAMP[x.to] : undefined }));
+const TL = JSON.parse(fs.readFileSync(path.join(PROJ, 'board/timeline.json'), 'utf8'));
+const TR = TL.TR.map(x => ({ t: x.t, id: x.id, from: x.from, to: x.to, file: TRI.files[x.id === 'L7' ? ({ '7a': 'L7a', '7b': 'L7b', '7c': 'L7c' })[x.to] : x.id], stamp: x.id === 'L9' ? STAMP[x.to] : undefined }));
 const p = 'x';
 const screens = {
   home: L.homeView(p), camera: L.cameraView(p), review: L.reviewView(p), checking: L.checkingView(p), conditions: L.conditionsView(p),
@@ -21,14 +22,11 @@ const screens = {
   provenance: K.provenanceView(p), detail: K.detailView(p), areas: K.areasView(p), settings: K.settingsView(p),
   fishMilk: K.fishDetailView(p, 'milkfish'),
 };
-const snap = t => Math.round(t * 4) / 4;
-const parts = S.PARTS.map(q => ({ key: q.key, title: q.title, t0: q.key === '7a' ? 380 : q.t0, t1: q.t1, lines: q.lines.map(l => ({ who: l.speaker, text: l.text, t0: snap(l.t0), t1: snap(l.t1) })) }));
-// 7b starts at the snapped cover 397.5
-parts.find(q => q.key === '7a').t1 = 397.5; parts.find(q => q.key === '7b').t0 = 397.5;
+const parts = TL.parts;
 const css = L.CSS.replace(/@font-face\{[^}]*\}/g, '').replace(/#root/g, '.uiroot');
 const kitcss = K.XCSS;
 const data = {
-  TR, TRI: { fps: TRI.fps, frames: TRI.frames, cover: TRI.cover }, parts, FU: L.FU, SPECIES: L.SPECIES.map(s => ({ id: s.id, common: s.common, local: s.local, sci: s.sci })), TINT: L.TINT,
+  TOTAL: TL.total, TR, TRI: { fps: TRI.fps, frames: TRI.frames, cover: TRI.cover }, parts, FU: L.FU, SPECIES: L.SPECIES.map(s => ({ id: s.id, common: s.common, local: s.local, sci: s.sci })), TINT: L.TINT,
   RESULTS: L.RESULTS.map(r => ({ id: r.id, common: r.common, local: r.local, h: +r.h.toFixed(2), cls: r.cls, tied: r.tied })),
   CLASS_LABEL: L.CLASS_LABEL, CLASS_COLOR: L.CLASS_COLOR, PERSON: L.PERSON, WORDMARK: L.WORDMARK, MARK_FISH: L.MARK_FISH, AIRPLANE: K.AIRPLANE,
   fishSvg: Object.fromEntries(L.SPECIES.map(s => [s.id, fs.existsSync(path.join(PROJ, `assets/species/${s.id}.svg`)) ? fs.readFileSync(path.join(PROJ, `assets/species/${s.id}.svg`), 'utf8') : ''])),

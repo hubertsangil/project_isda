@@ -1,7 +1,7 @@
 {
   "note": "Single source of truth for picture + sound. Everything is in BEATS on the measured grid (beats.json). film.js reads marks via data.js; sync.mjs turns sfx events into cues.json; music.py reads music.sections.",
   "title": "Linaw — reel",
-  "duration": 440,
+  "duration": 461,
   "fps": 60,
   "bpm": 120,
   "formats": [

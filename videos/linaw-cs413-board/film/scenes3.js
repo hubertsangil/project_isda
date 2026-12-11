@@ -89,7 +89,8 @@
       add(S, HH.mark('m8'), { x: 200, y: 110, w: 360, h: 360, in: L(0) + 0.3, kind: 'grow', s0: 0.5, css: 'filter:drop-shadow(0 16px 30px rgba(10,30,60,.35))' });
       add(S, U.wordHtml, { x: 640, y: 210, in: L(0) + 0.6, kind: 'rise' });
       sub(S, 'Clarity for fishponds. Offline.', { x: 640, y: 380, w: 1000, size: 50, color: K.mist, in: L(0) + 1.0 });
-      ['SANGIL', 'BUSQUE', 'CUASAY'].forEach((who, i) => fcam(S, { who, x: 330 + i * 480, y: 570, w: 400, h: 300, in: L(1) + 0.15 * i, role: false }));
+      ['SANGIL', 'BUSQUE', 'CUASAY'].forEach((who, i) => fcam(S, { who, x: 330 + i * 480, y: 570, w: 400, h: 300, in: L(2) - 0.3 + 0.12 * i, role: false }));
+      fcam(S, { who: 'SANGIL', x: 1380, y: 150, w: 440, h: 330, in: L(0) + 0.6, out: L(2) - 0.5, role: false });
       sub(S, 'CS 413 · github.com/hubertsangil/project_isda', { x: 330, y: 990, w: 1300, size: 36, color: K.mist, in: L(1) + 0.6 });
       T(S, 'Thank you.', { x: 1100, y: 110, size: 130, in: L(2) - 0.1, color: '#fff' });
     },

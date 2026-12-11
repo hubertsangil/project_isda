@@ -93,7 +93,7 @@ async function openFilm(fmt) {
   const cdp = await page.context().newCDPSession(page);
   const info = await page.evaluate(() => ({ DUR: window.DURATION, FPS: window.FPS, CUTS: window.CUTS || [], BEATS: window.BEATS || {} }));
   const png = async (t) => {
-    await page.evaluate((t) => { window.seek(t); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }, t);
+    await page.evaluate((t) => { return Promise.resolve(window.seek(t)).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); }, t);
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true });
     return Buffer.from(data, 'base64');
   };
