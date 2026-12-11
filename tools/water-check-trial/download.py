@@ -3,7 +3,8 @@
     python download.py
 
 Uses Wikimedia's standard 1920 px copies, one every few seconds, and stops if
-the server keeps refusing. Photos that already exist are skipped. Needs Pillow.
+the server keeps refusing. Photos that already exist aren't downloaded again,
+but every photo is checked against the SHA-256 in sources.csv. Needs Pillow.
 """
 
 import io
@@ -16,7 +17,7 @@ import urllib.request
 
 from PIL import Image, ImageOps
 
-from trial import PHOTOS, ROOT, read_csv
+from trial import PHOTOS, ROOT, read_csv, sha256_of
 
 HEADERS = {"User-Agent": "water-photo-trial/1.0 (one-off research script)"}
 WIDTH = 1920
@@ -41,14 +42,16 @@ def get(url):
     raise SystemExit("The server keeps refusing. Try again later.")
 
 
-def standard_copy_url(page):
+def commons_file(page):
+    """(url of the 1920 px copy, SHA-1 of the uploaded original) for the file's latest upload."""
     title = urllib.parse.unquote(page.rsplit("/wiki/", 1)[1])
     query = urllib.parse.urlencode({
-        "action": "query", "titles": title, "prop": "imageinfo", "iiprop": "url",
+        "action": "query", "titles": title, "prop": "imageinfo", "iiprop": "url|sha1",
         "iiurlwidth": WIDTH, "format": "json", "formatversion": 2,
     })
     reply = json.loads(get(f"https://commons.wikimedia.org/w/api.php?{query}"))
-    return reply["query"]["pages"][0]["imageinfo"][0]["thumburl"]
+    info = reply["query"]["pages"][0]["imageinfo"][0]
+    return info["thumburl"], info["sha1"]
 
 
 def aim(data, crop):
@@ -65,17 +68,29 @@ def aim(data, crop):
 
 def main():
     sources = read_csv(ROOT / "sources.csv")
+    differ = []
     for number, row in enumerate(sources, 1):
         target = PHOTOS / row["photo"]
-        if target.exists():
-            continue
-        data = get(standard_copy_url(row["source"]))
-        if row["crop"]:
-            image, profile = aim(data, row["crop"])
-            image.save(target, icc_profile=profile, compress_level=1)
-        else:
-            target.write_bytes(data)
-        print(f"{number}/{len(sources)} {row['photo']}")
+        if not target.exists():
+            url, sha1 = commons_file(row["source"])
+            if sha1 != row["commons_sha1"]:
+                raise SystemExit(f"{row['photo']}: someone uploaded a new version on Commons since the "
+                                 "trial, so it is a different photo. Ask for the trial's copy instead.")
+            data = get(url)
+            if row["crop"]:
+                image, profile = aim(data, row["crop"])
+                image.save(target, icc_profile=profile, compress_level=1)
+            else:
+                target.write_bytes(data)
+            print(f"{number}/{len(sources)} {row['photo']}")
+        if sha256_of(target) != row["sha256"]:
+            differ.append(row["photo"])
+    if differ:
+        raise SystemExit(
+            f"{len(differ)} of the photos aren't byte for byte the ones the trial used, so prepare.py will "
+            "refuse them. Commons may have remade its 1920 px copies, or Pillow saved a crop "
+            "differently. Ask for the trial's copies instead:\n  " + "\n  ".join(differ))
+    print(f"All {len(sources)} photos match the trial's.")
 
 
 if __name__ == "__main__":

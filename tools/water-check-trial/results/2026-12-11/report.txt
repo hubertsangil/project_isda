@@ -1,0 +1,30 @@
+Held-out half: 71 photos, each checked against work/manifest.csv
+
+Accepted by today's colour rules:
+  water       24/28 (86%)
+  objects     26/30 (87%)
+  lookalikes  10/13 (77%)
+
+tile share (no ML)
+  water photos warned (max 5%)           8/28 (29%)
+  accepted objects caught (min 70%)      11/26 (42%)
+  accepted lookalikes caught (min 50%)   4/10 (40%)
+    false warning: water__a04ba0_1
+    false warning: water__a9180c_144
+    false warning: water__a9180c_67
+    false warning: water__a9180c_72
+    false warning: water__b5a89c_11
+    false warning: water__b5a89c_8
+    false warning: water__e2363a_15
+    false warning: water__e9d3bb_88
+  OUTSIDE THE LIMITS
+
+android
+  water photos warned (max 5%)           2/28 (7%)
+  accepted objects caught (min 70%)      19/26 (73%)
+  accepted lookalikes caught (min 50%)   1/10 (10%)
+    false warning: water__5c2bc2_69
+    false warning: water__a9180c_25
+  OUTSIDE THE LIMITS
+
+A labeler must also clearly beat the tile share check. The team decides that.

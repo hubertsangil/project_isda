@@ -14,6 +14,8 @@ To rebuild the first run's photos, for example to run the iOS script on them:
 python download.py
 ```
 
+It checks every photo, new or already there, against the SHA-256 in `sources.csv`, and refuses a file that someone has uploaded again on Commons. If a photo doesn't match, ask for the trial's copies instead.
+
 That half-and-half split has been scored, so use those photos only to add Apple Vision with rules chosen on its tuning half. For anything else, use new photos. Photos from the phones that run Linaw are best:
 
 Put original JPEGs in `photos/`. Git ignores them; share them privately.
@@ -22,7 +24,7 @@ Put original JPEGs in `photos/`. Git ignores them; share them privately.
 | --- | --- | --- |
 | `water` | 40 | Green, brown, calm and rippled water. Some with banks, boats or people at the edge. |
 | `objects` | 40 | Desk, hand, face, food, screen, floor, cloth, cardboard, in the centre of the photo |
-| `lookalikes` | 20 | Grass, soil, tarp, painted wall, algae mat |
+| `lookalikes` | 30 | Grass, soil, tarp, painted wall, algae mat |
 
 - Use the phone's rear camera at 4:3, aimed as you would in Linaw. On iPhone, choose Settings > Camera > Formats > Most Compatible.
 - Don't use photos sent through chat apps: compression changes the colour rules' result.
@@ -37,7 +39,11 @@ Needs Python 3.10+ and Pillow. Run everything from this folder. Everyone must us
 python prepare.py
 ```
 
+This also writes `work/manifest.csv`, the SHA-256 of every photo and of every copy made for the labelers. A photo named like one in `sources.csv` must match its SHA-256 there.
+
 ## 3. Label
+
+Both labelers record the SHA-256 of each image they read. `score.py` refuses labels made from any other images, or by an older labeler that didn't record them.
 
 **Android**, with an emulator or phone connected. The app contains the photos and has no internet permission.
 
@@ -79,11 +85,18 @@ When the rules are final:
 python score.py report
 ```
 
-This scores the other half. Changing the rules after seeing it makes the result worthless; collect new photos instead.
+This scores the other half and saves the report, with the files it scored (`current_rules.csv`, `manifest.csv`, the labelers' CSVs and `rules.json`), in `results/<date>/`. Commit that folder: it lets anyone check the figures against the exact images. Changing the rules after seeing the report makes the result worthless, so `score.py` refuses to report on photos that a folder in `results/` already scored. Collect new photos instead.
 
 ## Reading the result
 
-A labeler is worth building only if it warns on at most 5% of water photos, catches at least 70% of the objects that today's rules accept, and clearly beats the tile share check. The team still has to agree these limits.
+A labeler is worth building only if it:
+
+- warns on at most 5% of water photos
+- catches at least 70% of the objects that today's rules accept
+- catches at least 50% of the lookalikes that today's rules accept, because those are what defeat the colour rules
+- clearly beats the tile share check
+
+The team still has to agree these limits; the lookalike one was added after the first run and is only proposed. Deciding needs at least 20 held-out water photos, 10 accepted objects and 10 accepted lookalikes. A pass is a screening result: confirm it on new phone photos from other scenes before anything ships.
 
 If ML Kit passes, the team must also decide about privacy: its SDK sends usage metrics to Google, and Linaw's Privacy screen says the app sends no analytics.
 

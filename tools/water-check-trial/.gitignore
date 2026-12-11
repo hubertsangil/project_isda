@@ -1,4 +1,5 @@
-# Photos can show people and places: keep them, and everything made from them, out of git.
+# Photos can show people and places: keep them, and the image copies made from them, out of git.
+# results/ holds only photo names, labels, hashes and numbers, so it is committed.
 photos/*/*
 !photos/*/.gitkeep
 work/

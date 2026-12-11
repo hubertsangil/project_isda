@@ -2,6 +2,7 @@
 //   swift ios/label.swift work/prepared work/ios.csv
 // It also writes every label Vision knows next to the CSV, as ios_labels.txt.
 
+import CryptoKit
 import Foundation
 import ImageIO
 import Vision
@@ -21,9 +22,12 @@ let files = try FileManager.default.contentsOfDirectory(at: folder, includingPro
   .filter { $0.pathExtension == "jpg" }
   .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
-var csv = "file,label,confidence,precise,ms\n"
+var csv = "file,label,confidence,precise,ms,sha256\n"
 for file in files {
-  guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+  // Read once, so the hash is of the very bytes Vision sees. score.py checks it.
+  let bytes = try Data(contentsOf: file)
+  let sha256 = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+  guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),
     let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
   else { fatalError("Cannot read \(file.lastPathComponent)") }
   let request = VNClassifyImageRequest()
@@ -32,12 +36,12 @@ for file in files {
   let ms = Int(Date().timeIntervalSince(start) * 1000)
   let labels = (request.results ?? []).filter { $0.confidence >= 0.1 }
   // Always one row, so "no labels" differs from "not run".
-  if labels.isEmpty { csv += "\(file.lastPathComponent),,0,0,\(ms)\n" }
+  if labels.isEmpty { csv += "\(file.lastPathComponent),,0,0,\(ms),\(sha256)\n" }
   for label in labels {
     // Apple's high-precision filter, from its image classification sample.
     let precise = label.hasMinimumRecall(0.01, forPrecision: 0.9) ? 1 : 0
     let confidence = String(format: "%.4f", label.confidence)
-    csv += "\(file.lastPathComponent),\(label.identifier),\(confidence),\(precise),\(ms)\n"
+    csv += "\(file.lastPathComponent),\(label.identifier),\(confidence),\(precise),\(ms),\(sha256)\n"
   }
 }
 try csv.write(to: output, atomically: true, encoding: .utf8)

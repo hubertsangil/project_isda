@@ -8,8 +8,14 @@ ROOT = Path(__file__).resolve().parent
 PHOTOS = ROOT / "photos"
 WORK = ROOT / "work"
 PREPARED = WORK / "prepared"
+MANIFEST = WORK / "manifest.csv"
+RESULTS = ROOT / "results"
 CATEGORIES = ("water", "objects", "lookalikes")
 EXTENSIONS = {".jpg", ".jpeg", ".png"}
+
+
+def sha256_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def photo_id(path: Path) -> str:
