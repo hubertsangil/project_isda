@@ -1,0 +1,45 @@
+// Linaw (formerly ISDA) preset for the CS 413 final-project video storyboard.
+// Source of truth: docs/DESIGN_SYSTEM.md (v1.0, "Lagoon + lime"). The Linaw design system wins over the skill's "one accent" rule:
+// Lagoon is the accent; lime is spent only on capture, progress and the forward button.
+{
+  "name": "Linaw",
+  "brand": {
+    "product": "Linaw",
+    "url": "",
+    "promise": "Image-based water assessment and fish habitat suitability mapping. Offline.",
+    "hook": "Linaw.",
+    "cta": "Linaw: clarity for fishponds",
+    "audience": "CS 413 final project video, 1080p MP4, 7:20, narrated by the team",
+    "reference": "",
+    "must_show": "the 8 script scenes, speaker and face-cam state per sentence, the nine Lottie transitions",
+    "must_avoid": "claiming surveys upload to the cloud; claiming Linaw identifies fish from photos; lime as text or data colour"
+  },
+  "colors": {
+    "bg": "#F4F3EE",
+    "ink": "#0F1E1C",
+    "ink2": "#45514F",
+    "accent": "#00548F",
+    "card": "#FFFFFF"
+  },
+  // Linaw Rounded (Google Sans Flex, SIL OFL, stroke ends rounded). TTFs are wired into film/index.html after scaffold
+  // because no woff2 encoder (brotli) is installed.
+  "fonts": {
+    "display": { "file": "", "family": "Linaw Rounded", "weight": 700, "tracking": "-0.03em" },
+    "ui": { "file": "", "family": "Linaw Rounded" }
+  },
+  "timeline": {
+    "duration": 440,
+    "fps": 60,
+    "bpm": 120,
+    "formats": ["16x9"],
+    "music": { "source": "none", "chords": [], "seed": 413 }
+  },
+  "voiceover": { "provider": "none", "voice": "", "style": "" },
+  "notes": [
+    "Palette: paper #F4F3EE, ink #0F1E1C, slate #45514F, Lagoon #00548F, brand surface #005A9C, dark ground #0A1312, lime #CBEA5B (signal only).",
+    "Illustration water ramp #0A4A80 #1E73B5 #5FA3DA #A9CDEB, sun #F6C445. Suitability colours are data only.",
+    "Shape lock 8/12/16/24/32/full. Shadows from the elevation table. Never glow.",
+    "Pictures (fish, water, Lotties) are grainy; they move only at transitions and hero moments, never in lists or around data.",
+    "Face-cams are dashed placeholders until the real clips exist."
+  ]
+}
