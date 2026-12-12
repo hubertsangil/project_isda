@@ -1,0 +1,20 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "com.linaw.watertrial"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.linaw.watertrial"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1"
+    }
+    // The prepared photos ship inside this throwaway app, so nothing is copied by hand.
+    sourceSets.main.assets.srcDirs = ["../../work/prepared"]
+}
+
+dependencies {
+    // Bundled model: works offline. The play-services artifact downloads its model later.
+    implementation "com.google.mlkit:image-labeling:17.0.9"
+}

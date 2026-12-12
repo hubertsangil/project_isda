@@ -1,0 +1,10 @@
+# Photos can show people and places: keep them, and the image copies made from them, out of git.
+# results/ holds only photo names, labels, hashes and numbers, so it is committed.
+photos/*/*
+!photos/*/.gitkeep
+work/
+__pycache__/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
