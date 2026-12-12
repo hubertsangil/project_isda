@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/logo/linaw-logo.png" alt="Linaw logo" width="360">
+  <img src="docs/readme/banner.png" alt="Linaw logo on a blue backdrop with the five fish species" width="100%">
 </p>
 
 <p align="center">
